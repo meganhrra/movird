@@ -39,10 +39,15 @@ export class FavoritosService {
     this.ids.set(nuevos);
     await this.almacenamiento.guardar(CLAVE, [...nuevos]);
 
-    // Todo cambio pasa por la cola, haya o no internet, para que se envíe siempre igual
-    await this.sincronizacion.agregar(id, favorito);
+    // Todo cambio pasa por la cola, haya o no internet, para que se envíe siempre igual.
+    // Con internet se envía enseguida y sin avisar; sin internet espera a que vuelva la conexión.
+    await this.sincronizacion.agregar('favoritos', id, favorito);
+    const sinConexion = !this.red.conectado();
+    if (!sinConexion) {
+      void this.sincronizacion.sincronizar();
+    }
 
-    return { sinConexion: !this.red.conectado() };
+    return { sinConexion };
   }
 
   private async cargar(): Promise<void> {

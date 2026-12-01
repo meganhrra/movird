@@ -4,7 +4,7 @@ import { addIcons } from 'ionicons';
 import { chevronDownCircle, trashOutline } from 'ionicons/icons';
 import { Parqueo } from '../../data/parqueos';
 import { FavoritosService } from '../../services/favoritos.service';
-import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
+import { MENSAJE_SIN_CONEXION, SincronizacionService } from '../../services/sincronizacion.service';
 
 @Component({
   selector: 'app-favoritos',
@@ -15,6 +15,7 @@ import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
 export class FavoritosPage {
   private toastCtrl = inject(ToastController);
   private favoritosService = inject(FavoritosService);
+  private sincronizacion = inject(SincronizacionService);
 
   favoritos = this.favoritosService.lista;
 
@@ -41,7 +42,9 @@ export class FavoritosPage {
     await aviso.present();
   }
 
-  actualizarFavoritos(event: RefresherCustomEvent) {
-    setTimeout(() => event.target.complete(), 800);
+  // Tirar para refrescar también envía lo pendiente, por si el usuario no quiere esperar
+  async actualizarFavoritos(event: RefresherCustomEvent) {
+    await this.sincronizacion.sincronizar({ avisar: true });
+    await event.target.complete();
   }
 }

@@ -1,4 +1,7 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { environment } from '../../environments/environment';
 import { AlmacenamientoFalso, proveerAlmacenamientoFalso } from '../testing/almacenamiento-falso';
 import { RedFalsa, proveerRedFalsa } from '../testing/red-falsa';
 import { AlmacenamientoService } from './almacenamiento.service';
@@ -12,7 +15,12 @@ describe('FavoritosService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [proveerAlmacenamientoFalso(), proveerRedFalsa()],
+      providers: [
+        proveerAlmacenamientoFalso(),
+        proveerRedFalsa(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     almacenamiento = TestBed.inject(AlmacenamientoService) as unknown as AlmacenamientoFalso;
     red = TestBed.inject(NetworkService) as unknown as RedFalsa;
@@ -52,12 +60,27 @@ describe('FavoritosService', () => {
     expect(servicio.lista().map((p) => p.id)).toEqual([1, 2, 3]);
   });
 
-  it('anota cada cambio en la cola de pendientes', async () => {
+  it('sin conexión anota el cambio en la cola de pendientes', async () => {
+    red.conectado.set(false);
     const servicio = TestBed.inject(FavoritosService);
 
     await servicio.cambiar(4, true);
 
-    expect(TestBed.inject(SincronizacionService).pendientes()).toEqual({ 4: true });
+    expect(TestBed.inject(SincronizacionService).pendientes()).toEqual({
+      favoritos: { 4: true },
+    });
+  });
+
+  it('con internet envía el cambio a Firebase enseguida', async () => {
+    const servicio = TestBed.inject(FavoritosService);
+    const http = TestBed.inject(HttpTestingController);
+
+    await servicio.cambiar(4, true);
+    await vi.waitFor(() => {
+      const peticion = http.expectOne(`${environment.firebaseUrl}/favoritos.json`);
+      expect(peticion.request.body).toEqual({ 4: true });
+      peticion.flush({ 4: true });
+    });
   });
 
   it('avisa si el cambio se hizo sin conexión', async () => {

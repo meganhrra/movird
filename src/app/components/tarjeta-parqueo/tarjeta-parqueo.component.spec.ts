@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ToastController } from '@ionic/angular/lazy';
@@ -22,6 +24,9 @@ describe('TarjetaParqueoComponent', () => {
         provideRouter([]),
         proveerAlmacenamientoFalso(),
         proveerRedFalsa(),
+        // Servidor simulado: las pruebas nunca envían datos a Firebase
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: ToastController, useValue: { create: crearAviso } },
       ],
     });
