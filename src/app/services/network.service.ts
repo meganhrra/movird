@@ -1,22 +1,22 @@
-import { Injectable } from '@angular/core';
-import { Network } from '@capacitor/network';
-import { BehaviorSubject } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
+import { Network, type ConnectionType } from '@capacitor/network';
 
 @Injectable({
   providedIn: 'root',
 })
 export class NetworkService {
-  private connectedSubject = new BehaviorSubject<boolean>(true);
-
-  connected$ = this.connectedSubject.asObservable();
+  conectado = signal(true);
+  tipoConexion = signal<ConnectionType>('unknown');
 
   constructor() {
     Network.getStatus().then((status) => {
-      this.connectedSubject.next(status.connected);
+      this.conectado.set(status.connected);
+      this.tipoConexion.set(status.connectionType);
     });
 
     Network.addListener('networkStatusChange', (status) => {
-      this.connectedSubject.next(status.connected);
+      this.conectado.set(status.connected);
+      this.tipoConexion.set(status.connectionType);
     });
   }
 }

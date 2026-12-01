@@ -8,6 +8,7 @@ import { InicioPageRoutingModule } from './inicio-routing.module';
 import { InicioPage } from './inicio.page';
 
 import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
+import { SharedModule } from '../../shared/shared-module';
 
 @NgModule({
   imports: [
@@ -16,6 +17,7 @@ import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjet
     IonicModule,
     InicioPageRoutingModule,
     TarjetaParqueoComponent,
+    SharedModule,
   ],
   declarations: [InicioPage],
 })
