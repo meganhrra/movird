@@ -1,18 +1,12 @@
-
-<div class="network-status" [class.offline]="!conectado()">
-  @if (conectado()) {
-    <span>
-      En línea ·
-      {{
-        tipoConexion() === 'wifi'
-          ? 'WiFi'
-          : tipoConexion() === 'cellular'
-            ? 'Datos móviles'
-            : 'Conexión disponible'
-      }}
-    </span>
-  } @else {
-    <span>Sin conexión</span>
+<div role="status">
+  @if (visible()) {
+    <div
+      class="network-status"
+      [class.offline]="!conectado()"
+      animate.enter="aparecer"
+      animate.leave="ocultar"
+    >
+      {{ texto() }}
+    </div>
   }
 </div>
-

@@ -1,13 +1,42 @@
 .network-status {
   padding: 6px 12px;
+  overflow: hidden;
   text-align: center;
-  background: #d8f5df;
-  color: #176b2c;
+  background: var(--movird-ok-bg);
+  color: var(--movird-ok-text);
   font-size: 14px;
   font-weight: 500;
 }
 
 .network-status.offline {
-  background: #ffe0e0;
-  color: #a32020;
+  background: var(--movird-coral-soft);
+  color: var(--movird-red-dark);
+}
+
+// Aparece y se oculta de a poco para que el contenido de abajo no salte de golpe
+.aparecer {
+  animation: desplegar 200ms ease-out;
+}
+
+.ocultar {
+  animation: desplegar 200ms ease-in reverse;
+}
+
+@keyframes desplegar {
+  from {
+    max-height: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: 40px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aparecer,
+  .ocultar {
+    animation: none;
+  }
 }
