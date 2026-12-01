@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import { ResultadosPage } from './resultados.page';
 
 describe('ResultadosPage', () => {
@@ -8,7 +9,7 @@ describe('ResultadosPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), proveerAlmacenamientoFalso()],
     });
     fixture = TestBed.createComponent(ResultadosPage);
     component = fixture.componentInstance;

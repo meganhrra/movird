@@ -1,12 +1,4 @@
-import {
-  ChangeDetectorRef,
-  Component,
-  EventEmitter,
-  Input,
-  OnDestroy,
-  Output,
-  inject,
-} from '@angular/core';
+import { Component, Input, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionSheetController, IonicModule, ToastController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
@@ -19,6 +11,7 @@ import {
   mapOutline,
 } from 'ionicons/icons';
 import { Parqueo } from '../../data/parqueos';
+import { FavoritosService } from '../../services/favoritos.service';
 
 @Component({
   selector: 'app-tarjeta-parqueo',
@@ -29,12 +22,11 @@ import { Parqueo } from '../../data/parqueos';
 })
 export class TarjetaParqueoComponent implements OnDestroy {
   @Input({ required: true }) parqueo!: Parqueo;
-  @Output() favoritoChange = new EventEmitter<Parqueo>();
 
   private actionSheetCtrl = inject(ActionSheetController);
   private toastCtrl = inject(ToastController);
   private router = inject(Router);
-  private cdr = inject(ChangeDetectorRef);
+  private favoritos = inject(FavoritosService);
 
   private temporizador?: ReturnType<typeof setTimeout>;
   private inicioX = 0;
@@ -80,13 +72,16 @@ export class TarjetaParqueoComponent implements OnDestroy {
     }
   }
 
+  esFavorito(): boolean {
+    return this.favoritos.esFavorito(this.parqueo.id);
+  }
+
   async cambiarFavorito() {
-    this.parqueo.favorito = !this.parqueo.favorito;
-    this.favoritoChange.emit(this.parqueo);
-    this.cdr.markForCheck();
+    const favorito = !this.esFavorito();
+    await this.favoritos.cambiar(this.parqueo.id, favorito);
 
     const aviso = await this.toastCtrl.create({
-      message: this.parqueo.favorito ? 'Guardado en favoritos' : 'Quitado de favoritos',
+      message: favorito ? 'Guardado en favoritos' : 'Quitado de favoritos',
       duration: 1500,
       position: 'bottom',
     });
@@ -108,8 +103,8 @@ export class TarjetaParqueoComponent implements OnDestroy {
           },
         },
         {
-          text: this.parqueo.favorito ? 'Quitar de favoritos' : 'Guardar en favoritos',
-          icon: this.parqueo.favorito ? 'heart-outline' : 'heart',
+          text: this.esFavorito() ? 'Quitar de favoritos' : 'Guardar en favoritos',
+          icon: this.esFavorito() ? 'heart-outline' : 'heart',
           handler: () => {
             this.cambiarFavorito();
           },
