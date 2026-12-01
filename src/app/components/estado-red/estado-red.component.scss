@@ -1,0 +1,13 @@
+.network-status {
+  padding: 6px 12px;
+  text-align: center;
+  background: #d8f5df;
+  color: #176b2c;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.network-status.offline {
+  background: #ffe0e0;
+  color: #a32020;
+}

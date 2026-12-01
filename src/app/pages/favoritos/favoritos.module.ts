@@ -7,6 +7,7 @@ import { IonicModule } from '@ionic/angular/lazy';
 import { FavoritosPageRoutingModule } from './favoritos-routing.module';
 import { FavoritosPage } from './favoritos.page';
 import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
+import { SharedModule } from '../../shared/shared-module';
 
 @NgModule({
   imports: [
@@ -15,6 +16,7 @@ import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjet
     IonicModule,
     FavoritosPageRoutingModule,
     TarjetaParqueoComponent,
+    SharedModule,
   ],
   declarations: [FavoritosPage],
 })
