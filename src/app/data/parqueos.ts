@@ -8,7 +8,6 @@ export interface Parqueo {
   abre: number; // hora en formato 24 h
   cierra: number;
   disponibilidad: 'disponible' | 'no_confirmada';
-  favorito: boolean;
 }
 
 export interface Filtros {
@@ -31,7 +30,6 @@ export const PARQUEOS: Parqueo[] = [
     abre: 0,
     cierra: 24,
     disponibilidad: 'disponible',
-    favorito: true,
   },
   {
     id: 2,
@@ -43,7 +41,6 @@ export const PARQUEOS: Parqueo[] = [
     abre: 7,
     cierra: 22,
     disponibilidad: 'no_confirmada',
-    favorito: true,
   },
   {
     id: 3,
@@ -55,7 +52,6 @@ export const PARQUEOS: Parqueo[] = [
     abre: 6,
     cierra: 23,
     disponibilidad: 'disponible',
-    favorito: true,
   },
   {
     id: 4,
@@ -67,7 +63,6 @@ export const PARQUEOS: Parqueo[] = [
     abre: 7,
     cierra: 17,
     disponibilidad: 'no_confirmada',
-    favorito: false,
   },
   {
     id: 5,
@@ -79,9 +74,11 @@ export const PARQUEOS: Parqueo[] = [
     abre: 0,
     cierra: 24,
     disponibilidad: 'disponible',
-    favorito: false,
   },
 ];
+
+// Favoritos de demostración para la primera vez que se abre la app
+export const FAVORITOS_INICIALES: readonly number[] = [1, 2, 3];
 
 // Quita tildes y mayúsculas para que "publico" encuentre "Público"
 function normalizar(texto: string): string {

@@ -18,11 +18,11 @@
     <ion-button
       fill="clear"
       class="corazon"
-      [attr.aria-label]="parqueo.favorito ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+      [attr.aria-label]="esFavorito() ? 'Quitar de favoritos' : 'Guardar en favoritos'"
       (pointerdown)="$event.stopPropagation()"
       (click)="cambiarFavorito()"
     >
-      <ion-icon slot="icon-only" [name]="parqueo.favorito ? 'heart' : 'heart-outline'"></ion-icon>
+      <ion-icon slot="icon-only" [name]="esFavorito() ? 'heart' : 'heart-outline'"></ion-icon>
     </ion-button>
   </ion-card-header>
 

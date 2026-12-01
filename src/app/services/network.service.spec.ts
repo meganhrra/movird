@@ -8,13 +8,13 @@ describe('NetworkService', () => {
 
   beforeEach(() => {
     // Plugin simulado: la app abre sin conexión y se guarda el listener para avisar cambios
-    const pluginFalso = {
-      getStatus: async () => ({ connected: false, connectionType: 'none' }),
-      addListener: async (_evento: string, listener: (estado: ConnectionStatus) => void) => {
+    const pluginFalso: PluginRed = {
+      estadoActual: async () => ({ connected: false, connectionType: 'none' }),
+      escucharCambios: async (listener) => {
         avisarCambio = listener;
         return { remove: async () => undefined };
       },
-    } as unknown as PluginRed;
+    };
 
     TestBed.configureTestingModule({
       providers: [{ provide: PLUGIN_RED, useValue: pluginFalso }],

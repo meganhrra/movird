@@ -1,21 +1,21 @@
 import { Injectable, InjectionToken, inject, signal } from '@angular/core';
-import {
-  Network,
-  type ConnectionStatus,
-  type ConnectionType,
-  type NetworkPlugin,
-} from '@capacitor/network';
+import type { PluginListenerHandle } from '@capacitor/core';
+import { Network, type ConnectionStatus, type ConnectionType } from '@capacitor/network';
 
-export type PluginRed = Pick<NetworkPlugin, 'getStatus' | 'addListener'>;
+// Lo que la app necesita del plugin de red
+export interface PluginRed {
+  estadoActual(): Promise<ConnectionStatus>;
+  escucharCambios(listener: (estado: ConnectionStatus) => void): Promise<PluginListenerHandle>;
+}
 
 // En la app usa el plugin real; las pruebas lo reemplazan por uno simulado.
 // Se envuelve en un objeto simple porque el plugin de Capacitor responde a cualquier
 // nombre de método, y Angular intentaría llamarle ngOnDestroy() al cerrarse.
 export const PLUGIN_RED = new InjectionToken<PluginRed>('PLUGIN_RED', {
   providedIn: 'root',
-  factory: () => ({
-    getStatus: () => Network.getStatus(),
-    addListener: (evento, listener) => Network.addListener(evento, listener),
+  factory: (): PluginRed => ({
+    estadoActual: () => Network.getStatus(),
+    escucharCambios: (listener) => Network.addListener('networkStatusChange', listener),
   }),
 });
 
@@ -34,8 +34,8 @@ export class NetworkService {
 
   constructor() {
     // El listener solo avisa cuando la red cambia; getStatus() da el estado al abrir la app
-    this.plugin.getStatus().then((estado) => this.actualizar(estado));
-    this.plugin.addListener('networkStatusChange', (estado) => this.actualizar(estado));
+    this.plugin.estadoActual().then((estado) => this.actualizar(estado));
+    this.plugin.escucharCambios((estado) => this.actualizar(estado));
   }
 
   private actualizar(estado: ConnectionStatus) {

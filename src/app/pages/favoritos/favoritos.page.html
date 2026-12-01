@@ -27,8 +27,7 @@
       @for (p of favoritos(); track p.id) {
         <ion-item-sliding (ionSwipe)="quitarFavorito(p)">
           <ion-item class="item-tarjeta">
-            <app-tarjeta-parqueo [parqueo]="p" (favoritoChange)="alCambiarFavorito($event)">
-            </app-tarjeta-parqueo>
+            <app-tarjeta-parqueo [parqueo]="p"></app-tarjeta-parqueo>
           </ion-item>
 
           <ion-item-options side="end">
