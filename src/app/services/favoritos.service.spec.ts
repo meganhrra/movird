@@ -1,14 +1,21 @@
 import { TestBed } from '@angular/core/testing';
 import { AlmacenamientoFalso, proveerAlmacenamientoFalso } from '../testing/almacenamiento-falso';
+import { RedFalsa, proveerRedFalsa } from '../testing/red-falsa';
 import { AlmacenamientoService } from './almacenamiento.service';
 import { FavoritosService } from './favoritos.service';
+import { NetworkService } from './network.service';
+import { SincronizacionService } from './sincronizacion.service';
 
 describe('FavoritosService', () => {
   let almacenamiento: AlmacenamientoFalso;
+  let red: RedFalsa;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [proveerAlmacenamientoFalso()] });
+    TestBed.configureTestingModule({
+      providers: [proveerAlmacenamientoFalso(), proveerRedFalsa()],
+    });
     almacenamiento = TestBed.inject(AlmacenamientoService) as unknown as AlmacenamientoFalso;
+    red = TestBed.inject(NetworkService) as unknown as RedFalsa;
   });
 
   it('usa los favoritos de demostración la primera vez', async () => {
@@ -43,5 +50,22 @@ describe('FavoritosService', () => {
     await servicio.cambiar(2, true);
 
     expect(servicio.lista().map((p) => p.id)).toEqual([1, 2, 3]);
+  });
+
+  it('anota cada cambio en la cola de pendientes', async () => {
+    const servicio = TestBed.inject(FavoritosService);
+
+    await servicio.cambiar(4, true);
+
+    expect(TestBed.inject(SincronizacionService).pendientes()).toEqual({ 4: true });
+  });
+
+  it('avisa si el cambio se hizo sin conexión', async () => {
+    const servicio = TestBed.inject(FavoritosService);
+
+    expect(await servicio.cambiar(4, true)).toEqual({ sinConexion: false });
+
+    red.conectado.set(false);
+    expect(await servicio.cambiar(5, true)).toEqual({ sinConexion: true });
   });
 });

@@ -1,0 +1,52 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { ToastController } from '@ionic/angular/lazy';
+
+import { PARQUEOS } from '../../data/parqueos';
+import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
+import { NetworkService } from '../../services/network.service';
+import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
+import { RedFalsa, proveerRedFalsa } from '../../testing/red-falsa';
+import { TarjetaParqueoComponent } from './tarjeta-parqueo.component';
+
+describe('TarjetaParqueoComponent', () => {
+  let fixture: ComponentFixture<TarjetaParqueoComponent>;
+  let red: RedFalsa;
+  const crearAviso = vi.fn();
+
+  beforeEach(() => {
+    crearAviso.mockReset().mockResolvedValue({ present: async () => undefined });
+    TestBed.configureTestingModule({
+      imports: [TarjetaParqueoComponent],
+      providers: [
+        provideRouter([]),
+        proveerAlmacenamientoFalso(),
+        proveerRedFalsa(),
+        { provide: ToastController, useValue: { create: crearAviso } },
+      ],
+    });
+    red = TestBed.inject(NetworkService) as unknown as RedFalsa;
+    fixture = TestBed.createComponent(TarjetaParqueoComponent);
+    // Parqueo Las Carreras: no es favorito de demostración
+    fixture.componentRef.setInput('parqueo', PARQUEOS[3]);
+    fixture.detectChanges();
+  });
+
+  it('con internet confirma que se guardó en favoritos', async () => {
+    await fixture.componentInstance.cambiarFavorito();
+
+    expect(crearAviso).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Guardado en favoritos' }),
+    );
+  });
+
+  it('sin conexión avisa que los datos se guardan en el teléfono', async () => {
+    red.conectado.set(false);
+
+    await fixture.componentInstance.cambiarFavorito();
+
+    expect(crearAviso).toHaveBeenCalledWith(
+      expect.objectContaining({ message: MENSAJE_SIN_CONEXION }),
+    );
+  });
+});

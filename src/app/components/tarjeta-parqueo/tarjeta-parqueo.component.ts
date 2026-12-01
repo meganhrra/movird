@@ -12,6 +12,7 @@ import {
 } from 'ionicons/icons';
 import { Parqueo } from '../../data/parqueos';
 import { FavoritosService } from '../../services/favoritos.service';
+import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
 
 @Component({
   selector: 'app-tarjeta-parqueo',
@@ -78,11 +79,12 @@ export class TarjetaParqueoComponent implements OnDestroy {
 
   async cambiarFavorito() {
     const favorito = !this.esFavorito();
-    await this.favoritos.cambiar(this.parqueo.id, favorito);
+    const { sinConexion } = await this.favoritos.cambiar(this.parqueo.id, favorito);
 
+    const accion = favorito ? 'Guardado en favoritos' : 'Quitado de favoritos';
     const aviso = await this.toastCtrl.create({
-      message: favorito ? 'Guardado en favoritos' : 'Quitado de favoritos',
-      duration: 1500,
+      message: sinConexion ? MENSAJE_SIN_CONEXION : accion,
+      duration: sinConexion ? 3000 : 1500,
       position: 'bottom',
     });
     await aviso.present();

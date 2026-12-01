@@ -4,6 +4,7 @@ import { addIcons } from 'ionicons';
 import { chevronDownCircle, trashOutline } from 'ionicons/icons';
 import { Parqueo } from '../../data/parqueos';
 import { FavoritosService } from '../../services/favoritos.service';
+import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
 
 @Component({
   selector: 'app-favoritos',
@@ -22,14 +23,19 @@ export class FavoritosPage {
   }
 
   async quitarFavorito(parqueo: Parqueo) {
-    await this.favoritosService.cambiar(parqueo.id, false);
+    const { sinConexion } = await this.favoritosService.cambiar(parqueo.id, false);
 
     const aviso = await this.toastCtrl.create({
-      message: `${parqueo.nombre} se quitó de favoritos`,
+      message: sinConexion ? MENSAJE_SIN_CONEXION : `${parqueo.nombre} se quitó de favoritos`,
       duration: 3000,
       position: 'bottom',
       buttons: [
-        { text: 'Deshacer', handler: () => this.favoritosService.cambiar(parqueo.id, true) },
+        {
+          text: 'Deshacer',
+          handler: () => {
+            void this.favoritosService.cambiar(parqueo.id, true);
+          },
+        },
       ],
     });
     await aviso.present();
