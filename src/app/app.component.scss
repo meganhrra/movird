@@ -117,3 +117,16 @@ ion-split-pane {
   --side-max-width: 240px;
   --border: 1px solid var(--movird-border);
 }
+
+.network-status {
+  padding: 6px 12px;
+  text-align: center;
+  background: #d8f5df;
+  color: #176b2c;
+  font-size: 14px;
+}
+
+.network-status.offline {
+  background: #ffe0e0;
+  color: #a32020;
+}
