@@ -23,6 +23,8 @@ import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
 })
 export class TarjetaParqueoComponent implements OnDestroy {
   @Input({ required: true }) parqueo!: Parqueo;
+  // Id de un botón flotante de la pantalla, para que el aviso salga encima y no lo tape
+  @Input() anclaAviso?: string;
 
   private actionSheetCtrl = inject(ActionSheetController);
   private toastCtrl = inject(ToastController);
@@ -86,6 +88,7 @@ export class TarjetaParqueoComponent implements OnDestroy {
       message: sinConexion ? MENSAJE_SIN_CONEXION : accion,
       duration: sinConexion ? 3000 : 1500,
       position: 'bottom',
+      positionAnchor: this.anclaAviso,
     });
     await aviso.present();
   }

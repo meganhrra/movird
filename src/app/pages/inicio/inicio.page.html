@@ -62,14 +62,14 @@
   <ion-list lines="none" class="lista">
     @for (p of opciones(); track p.id) {
       <ion-item class="item-tarjeta">
-        <app-tarjeta-parqueo [parqueo]="p"></app-tarjeta-parqueo>
+        <app-tarjeta-parqueo [parqueo]="p" anclaAviso="fab-cerca-de-mi"></app-tarjeta-parqueo>
       </ion-item>
     } @empty {
       <p class="vacio">No hay parqueos que coincidan.</p>
     }
   </ion-list>
 
-  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+  <ion-fab id="fab-cerca-de-mi" slot="fixed" vertical="bottom" horizontal="end">
     <ion-fab-button class="fab-ubicacion" routerLink="/mapa" aria-label="Cerca de mí">
       <ion-icon name="locate-outline"></ion-icon>
     </ion-fab-button>

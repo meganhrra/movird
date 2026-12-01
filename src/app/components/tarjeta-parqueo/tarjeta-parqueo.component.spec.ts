@@ -49,4 +49,14 @@ describe('TarjetaParqueoComponent', () => {
       expect.objectContaining({ message: MENSAJE_SIN_CONEXION }),
     );
   });
+
+  it('si la pantalla tiene un botón flotante, el aviso sale encima de él', async () => {
+    fixture.componentRef.setInput('anclaAviso', 'fab-cerca-de-mi');
+
+    await fixture.componentInstance.cambiarFavorito();
+
+    expect(crearAviso).toHaveBeenCalledWith(
+      expect.objectContaining({ positionAnchor: 'fab-cerca-de-mi' }),
+    );
+  });
 });
