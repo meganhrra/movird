@@ -9,8 +9,9 @@ const CLAVE = 'pendientes';
 
 export const MENSAJE_SIN_CONEXION = 'Estás sin conexión, tus datos se guardarán localmente.';
 
-// Tipos de datos que se sincronizan; cada uno va a su propia ruta en Firebase (/favoritos.json).
-// Para sincronizar otro tipo de dato basta con agregarlo aquí.
+// Tipos de datos que se sincronizan; cada uno va a su propia ruta en Firebase Realtime Database
+// (/favoritos.json). Para sincronizar otro tipo de dato hay que agregarlo aquí, anotar sus cambios
+// con agregar() desde su servicio (como FavoritosService) y permitir su ruta en las reglas.
 export const COLECCIONES = ['favoritos'] as const;
 export type Coleccion = (typeof COLECCIONES)[number];
 

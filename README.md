@@ -63,7 +63,7 @@ src/
 - Cada cambio se guarda primero en el teléfono (Ionic Storage) y se anota en una cola de pendientes.
 - Con internet, la cola se envía a Firebase enseguida; sin internet, se envía sola al volver la conexión o al abrir la app.
 - Si el envío falla, se reintenta a los 5 s, 10 s, 20 s... hasta cada 5 minutos.
-- Para sincronizar otro tipo de dato, se agrega a `COLECCIONES` en `sincronizacion.service.ts`.
+- Para sincronizar otro tipo de dato: agregarlo a `COLECCIONES` en `sincronizacion.service.ts`, anotar sus cambios con `agregar()` desde su servicio (como `favoritos.service.ts`) y permitir su ruta en las reglas de Firebase Realtime Database.
 
 ## Forma de trabajo
 
