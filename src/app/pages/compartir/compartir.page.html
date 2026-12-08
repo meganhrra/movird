@@ -1,0 +1,215 @@
+<ion-header class="movird-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Compartir</ion-title>
+    <div class="header-spacer" slot="end"></div>
+  </ion-toolbar>
+  <app-estado-red></app-estado-red>
+</ion-header>
+
+<ion-content class="ion-padding contenido-centrado">
+  <h1 class="titulo">Compartir parqueos</h1>
+  <p class="ayuda">Envía y recibe parqueos por Bluetooth, sin internet.</p>
+
+  @if (!disponible) {
+    <p class="vacio">Para compartir parqueos, usa la app de MoviRD en tu teléfono.</p>
+  } @else {
+    <ion-segment [value]="pestana()" (ionChange)="cambiarPestana($event.detail.value)">
+      <ion-segment-button value="recibir"><ion-label>Recibir</ion-label></ion-segment-button>
+      <ion-segment-button value="enviar"><ion-label>Enviar</ion-label></ion-segment-button>
+      <ion-segment-button value="historial"><ion-label>Historial</ion-label></ion-segment-button>
+    </ion-segment>
+
+    @if (pestana() !== 'recibir') {
+      <ion-searchbar
+        placeholder="Buscar parqueo"
+        class="buscador"
+        [value]="busqueda()"
+        (ionInput)="busqueda.set($event.detail.value ?? '')"
+      ></ion-searchbar>
+    }
+
+    @switch (pestana()) {
+      @case ('recibir') {
+        <p class="solo-lector" role="status">{{ mensaje() }}</p>
+
+        @if (mostrado(); as parqueo) {
+          @let favorito = esFavorito(parqueo.id);
+          <div class="recibido">
+            <h2>Te enviaron este parqueo</h2>
+            <app-tarjeta-parqueo [parqueo]="parqueo"></app-tarjeta-parqueo>
+            <div class="acciones">
+              @if (favorito) {
+                <p class="nota">Ya está en tus favoritos.</p>
+              } @else {
+                <ion-button expand="block" class="accion" (click)="guardar(parqueo)">
+                  <ion-icon aria-hidden="true" slot="start" name="heart"></ion-icon>
+                  Guardar en favoritos
+                </ion-button>
+              }
+              <ion-button
+                expand="block"
+                fill="outline"
+                class="accion"
+                (click)="verEnMapa(parqueo.id)"
+              >
+                <ion-icon aria-hidden="true" slot="start" name="map-outline"></ion-icon>
+                Ver en el mapa
+              </ion-button>
+              <div class="fila">
+                @if (!favorito) {
+                  <ion-button fill="clear" (click)="descartar(parqueo)">Descartar</ion-button>
+                }
+                <ion-button fill="clear" (click)="recibir()">Recibir otro</ion-button>
+              </div>
+            </div>
+          </div>
+        } @else if (hayProblema()) {
+          <div class="panel">
+            <app-problema-bluetooth
+              [estado]="estado()"
+              (reintentar)="recibir()"
+            ></app-problema-bluetooth>
+          </div>
+        } @else {
+          @switch (estado()) {
+            @case ('preparando') {
+              <div class="panel aviso">
+                <ion-spinner name="crescent"></ion-spinner>
+                <p>Preparando el Bluetooth…</p>
+              </div>
+            }
+            @case ('esperando') {
+              <div class="panel aviso">
+                <div class="onda">
+                  <ion-icon name="bluetooth-outline" aria-hidden="true"></ion-icon>
+                </div>
+                <h2>Esperando un parqueo…</h2>
+                <p>En el otro teléfono, entra a <strong>Compartir › Enviar</strong>.</p>
+                <p class="nota">Mantén esta pantalla abierta.</p>
+                <ion-button fill="clear" (click)="detener()">
+                  <ion-icon aria-hidden="true" slot="start" name="stop-circle-outline"></ion-icon>
+                  Detener
+                </ion-button>
+              </div>
+            }
+            @case ('tiempo-agotado') {
+              <div class="panel aviso">
+                <ion-icon class="icono" name="time-outline" aria-hidden="true"></ion-icon>
+                <h2>No llegó ningún parqueo</h2>
+                <p>Se detuvo para cuidar la batería.</p>
+                <ion-button fill="outline" class="accion" (click)="recibir()">
+                  <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+                  Esperar otra vez
+                </ion-button>
+              </div>
+            }
+            @case ('error') {
+              <div class="panel aviso">
+                <ion-icon class="icono" name="alert-circle-outline" aria-hidden="true"></ion-icon>
+                <h2>No se pudo preparar el Bluetooth</h2>
+                <ion-button fill="outline" class="accion" (click)="recibir()">
+                  <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+                  Intentar de nuevo
+                </ion-button>
+              </div>
+            }
+            @default {
+              <div class="panel aviso">
+                <div class="onda quieta">
+                  <ion-icon name="bluetooth-outline" aria-hidden="true"></ion-icon>
+                </div>
+                <ion-button class="accion" (click)="recibir()">Empezar a recibir</ion-button>
+              </div>
+            }
+          }
+        }
+      }
+      @case ('enviar') {
+        @for (grupo of gruposParaEnviar(); track grupo.titulo) {
+          <h2 class="grupo">{{ grupo.titulo }}</h2>
+          <div class="tarjetas">
+            @for (p of grupo.parqueos; track p.id) {
+              <app-tarjeta-parqueo [parqueo]="p">
+                <ion-button
+                  expand="block"
+                  fill="outline"
+                  class="enviar"
+                  [attr.aria-label]="'Enviar ' + p.nombre"
+                  (pointerdown)="$event.stopPropagation()"
+                  (click)="enviar(p)"
+                >
+                  <ion-icon aria-hidden="true" slot="start" name="paper-plane-outline"></ion-icon>
+                  Enviar
+                </ion-button>
+              </app-tarjeta-parqueo>
+            }
+          </div>
+        } @empty {
+          <p class="vacio">No hay parqueos que coincidan.</p>
+        }
+      }
+      @case ('historial') {
+        @if (historial().length > 0) {
+          @if (historialFiltrado().length > 0) {
+            <!-- Sin ion-list, para que la fecha y su tarjeta sean un solo elemento de la lista -->
+            <div class="tarjetas" role="list">
+              @for (r of historialFiltrado(); track r.parqueo.id) {
+                <div role="listitem">
+                  <div class="cuando">
+                    <span>
+                      <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                      Recibido {{ haceCuanto(r.fecha) }}
+                    </span>
+                    <ion-button
+                      fill="clear"
+                      size="small"
+                      class="quitar"
+                      [attr.aria-label]="'Quitar ' + r.parqueo.nombre + ' del historial'"
+                      (click)="quitarDelHistorial(r)"
+                    >
+                      <ion-icon aria-hidden="true" slot="icon-only" name="trash-outline"></ion-icon>
+                    </ion-button>
+                  </div>
+
+                  <!-- Solo se desliza la tarjeta, igual que en Favoritos -->
+                  <ion-item-sliding (ionSwipe)="quitarDelHistorial(r)">
+                    <ion-item class="item-tarjeta" lines="none">
+                      <app-tarjeta-parqueo [parqueo]="r.parqueo"></app-tarjeta-parqueo>
+                    </ion-item>
+
+                    <ion-item-options side="end">
+                      <ion-item-option
+                        color="danger"
+                        expandable="true"
+                        (click)="quitarDelHistorial(r)"
+                      >
+                        <ion-icon aria-hidden="true" slot="start" name="trash-outline"></ion-icon>
+                        Eliminar
+                      </ion-item-option>
+                    </ion-item-options>
+                  </ion-item-sliding>
+                </div>
+              }
+            </div>
+            <!-- Al buscar se oculta, para que no parezca que solo borra los resultados -->
+            @if (!busqueda().trim()) {
+              <div class="centro">
+                <ion-button fill="clear" (click)="borrarHistorial()">Borrar historial</ion-button>
+              </div>
+            }
+          } @else {
+            <p class="vacio">No hay parqueos que coincidan.</p>
+          }
+        } @else {
+          <div class="vacio-caja">
+            <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
+            <p>Todavía no te han enviado parqueos.</p>
+          </div>
+        }
+      }
+    }
+  }
+</ion-content>

@@ -26,6 +26,11 @@ const routes: Routes = [
       import('./pages/resultados/resultados.module').then((m) => m.ResultadosPageModule),
   },
   {
+    path: 'compartir',
+    loadChildren: () =>
+      import('./pages/compartir/compartir.module').then((m) => m.CompartirPageModule),
+  },
+  {
     path: '**',
     redirectTo: 'inicio',
   },

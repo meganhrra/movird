@@ -1,6 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { addIcons } from 'ionicons';
-import { closeOutline, heartOutline, homeOutline, mapOutline } from 'ionicons/icons';
+import {
+  closeOutline,
+  heartOutline,
+  homeOutline,
+  mapOutline,
+  shareSocialOutline,
+} from 'ionicons/icons';
+import { BluetoothService } from './services/bluetooth.service';
 
 interface MenuPage {
   title: string;
@@ -15,13 +22,19 @@ interface MenuPage {
   standalone: false,
 })
 export class AppComponent {
+  private bluetooth = inject(BluetoothService);
+
   protected readonly appPages: MenuPage[] = [
     { title: 'Inicio', url: '/inicio', icon: 'home' },
     { title: 'Mapa', url: '/mapa', icon: 'map' },
     { title: 'Favoritos', url: '/favoritos', icon: 'heart' },
+    // Compartir por Bluetooth no existe en el navegador
+    ...(this.bluetooth.disponible
+      ? [{ title: 'Compartir', url: '/compartir', icon: 'share-social' }]
+      : []),
   ];
 
   constructor() {
-    addIcons({ closeOutline, heartOutline, homeOutline, mapOutline });
+    addIcons({ closeOutline, heartOutline, homeOutline, mapOutline, shareSocialOutline });
   }
 }

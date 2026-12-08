@@ -1,0 +1,23 @@
+import { NgModule } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+import { IonicModule } from '@ionic/angular/lazy';
+
+import { CompartirPageRoutingModule } from './compartir-routing.module';
+import { CompartirPage } from './compartir.page';
+import { ProblemaBluetoothComponent } from '../../components/problema-bluetooth/problema-bluetooth.component';
+import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
+import { SharedModule } from '../../shared/shared-module';
+
+@NgModule({
+  imports: [
+    CommonModule,
+    IonicModule,
+    CompartirPageRoutingModule,
+    ProblemaBluetoothComponent,
+    TarjetaParqueoComponent,
+    SharedModule,
+  ],
+  declarations: [CompartirPage],
+})
+export class CompartirPageModule {}
