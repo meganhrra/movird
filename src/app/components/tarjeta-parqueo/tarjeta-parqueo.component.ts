@@ -1,6 +1,11 @@
 import { Component, Input, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionSheetController, IonicModule, ToastController } from '@ionic/angular/lazy';
+import {
+  ActionSheetController,
+  IonicModule,
+  ModalController,
+  ToastController,
+} from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import {
   carSportOutline,
@@ -9,10 +14,13 @@ import {
   heart,
   heartOutline,
   mapOutline,
+  paperPlaneOutline,
 } from 'ionicons/icons';
 import { Parqueo } from '../../data/parqueos';
+import { BluetoothService } from '../../services/bluetooth.service';
 import { FavoritosService } from '../../services/favoritos.service';
 import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
+import { abrirEnviarParqueo } from '../compartir-cerca/compartir-cerca.component';
 
 @Component({
   selector: 'app-tarjeta-parqueo',
@@ -27,6 +35,8 @@ export class TarjetaParqueoComponent implements OnDestroy {
   @Input() anclaAviso?: string;
 
   private actionSheetCtrl = inject(ActionSheetController);
+  private modalCtrl = inject(ModalController);
+  private bluetooth = inject(BluetoothService);
   private toastCtrl = inject(ToastController);
   private router = inject(Router);
   private favoritos = inject(FavoritosService);
@@ -43,6 +53,7 @@ export class TarjetaParqueoComponent implements OnDestroy {
       heart,
       heartOutline,
       mapOutline,
+      paperPlaneOutline,
     });
   }
 
@@ -114,6 +125,17 @@ export class TarjetaParqueoComponent implements OnDestroy {
             this.cambiarFavorito();
           },
         },
+        ...(this.bluetooth.disponible
+          ? [
+              {
+                text: 'Enviar a un teléfono cercano',
+                icon: 'paper-plane-outline',
+                handler: () => {
+                  void abrirEnviarParqueo(this.modalCtrl, this.parqueo);
+                },
+              },
+            ]
+          : []),
         { text: 'Cancelar', icon: 'close-outline', role: 'cancel' },
       ],
     });
