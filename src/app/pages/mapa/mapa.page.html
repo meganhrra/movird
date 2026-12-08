@@ -43,13 +43,13 @@
       aria-label="Filtrar parqueos"
       (click)="abrirFiltros()"
     >
-      <ion-icon slot="icon-only" name="options-outline"></ion-icon>
+      <ion-icon aria-hidden="true" slot="icon-only" name="options-outline"></ion-icon>
     </ion-button>
   </div>
 
   <ion-fab slot="fixed" vertical="top" horizontal="end" class="fab-ruta">
     <ion-fab-button size="small" color="light" aria-label="Centrar mapa" (click)="recentrarMapa()">
-      <ion-icon name="navigate-outline"></ion-icon>
+      <ion-icon aria-hidden="true" name="navigate-outline"></ion-icon>
     </ion-fab-button>
   </ion-fab>
 
@@ -73,27 +73,30 @@
     <p class="panel-titulo">
       {{ busqueda().trim() || hayFiltros() ? 'Resultados' : 'Cerca de aquí' }}
     </p>
-    <ion-list lines="none" class="cercanos">
-      @for (p of cercanos(); track p.id) {
-        <ion-item
-          button
-          detail="false"
-          [class.activo]="p.id === seleccionado().id"
-          (click)="seleccionado.set(p)"
-        >
-          <ion-icon name="location-sharp" slot="start"></ion-icon>
-          <ion-label>{{ p.nombre }}</ion-label>
-          <ion-note slot="end">{{ p.distancia }}</ion-note>
-        </ion-item>
-      } @empty {
-        <p class="sin-resultados">No hay parqueos que coincidan.</p>
-      }
-    </ion-list>
+    @if (cercanos().length > 0) {
+      <ion-list lines="none" class="cercanos">
+        @for (p of cercanos(); track p.id) {
+          <ion-item
+            button
+            detail="false"
+            [class.activo]="p.id === seleccionado().id"
+            (click)="seleccionado.set(p)"
+          >
+            <ion-icon aria-hidden="true" name="location-sharp" slot="start"></ion-icon>
+            <ion-label>{{ p.nombre }}</ion-label>
+            <ion-note slot="end">{{ p.distancia }}</ion-note>
+          </ion-item>
+        }
+      </ion-list>
+    } @else {
+      <p class="sin-resultados">No hay parqueos que coincidan.</p>
+    }
   </div>
 </ion-content>
 
 <ion-modal
   class="modal-filtros"
+  aria-label="Filtros"
   [isOpen]="filtrosAbiertos()"
   [initialBreakpoint]="0.5"
   [breakpoints]="[0, 0.5, 0.75]"
@@ -111,7 +114,11 @@
 
     <ion-content class="ion-padding">
       <p class="filtros-titulo">Tipo de parqueo</p>
-      <ion-segment [value]="filtros().tipo" (ionChange)="elegirTipo($event.detail.value)">
+      <ion-segment
+        class="selector"
+        [value]="filtros().tipo"
+        (ionChange)="elegirTipo($event.detail.value)"
+      >
         <ion-segment-button value="todos"><ion-label>Todos</ion-label></ion-segment-button>
         <ion-segment-button value="Público"><ion-label>Públicos</ion-label></ion-segment-button>
         <ion-segment-button value="Privado"><ion-label>Privados</ion-label></ion-segment-button>

@@ -144,12 +144,16 @@ ion-content {
   ion-note {
     font-size: 12px;
   }
+}
 
-  .sin-resultados {
-    margin: 8px 4px;
-    font-size: 13px;
-    color: var(--movird-muted);
-  }
+// Mismo alto que la lista, para que el panel no cambie cuando no hay resultados
+.sin-resultados {
+  box-sizing: border-box;
+  height: 120px;
+  margin: 0;
+  padding: 8px 4px;
+  font-size: 13px;
+  color: var(--movird-muted);
 }
 
 @media (min-width: 768px) {
@@ -161,7 +165,6 @@ ion-content {
 }
 
 .modal-filtros {
-  ion-segment-button,
   ion-button {
     text-transform: none;
   }
@@ -179,10 +182,6 @@ ion-content {
     font-size: 13px;
     font-weight: 700;
     color: var(--movird-ink);
-  }
-
-  ion-segment {
-    --background: var(--movird-white);
   }
 
   .filtros-lista {

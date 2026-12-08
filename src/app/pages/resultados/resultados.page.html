@@ -23,13 +23,15 @@
     cercano al más lejano
   </p>
 
-  <ion-list lines="none" class="lista">
-    @for (p of resultados(); track p.id) {
-      <ion-item class="item-tarjeta">
-        <app-tarjeta-parqueo [parqueo]="p"></app-tarjeta-parqueo>
-      </ion-item>
-    } @empty {
-      <p class="vacio">No hay parqueos con este filtro.</p>
-    }
-  </ion-list>
+  @if (resultados().length > 0) {
+    <ion-list lines="none" class="lista">
+      @for (p of resultados(); track p.id) {
+        <ion-item class="item-tarjeta">
+          <app-tarjeta-parqueo [parqueo]="p"></app-tarjeta-parqueo>
+        </ion-item>
+      }
+    </ion-list>
+  } @else {
+    <p class="vacio">No hay parqueos con este filtro.</p>
+  }
 </ion-content>

@@ -8,6 +8,7 @@ import { PARQUEOS } from '../../data/parqueos';
 import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
 import { NetworkService } from '../../services/network.service';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
+import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { PluginBluetoothFalso, proveerBluetoothFalso } from '../../testing/bluetooth-falso';
 import { RedFalsa, proveerRedFalsa } from '../../testing/red-falsa';
 import { TarjetaParqueoComponent } from './tarjeta-parqueo.component';
@@ -65,6 +66,10 @@ describe('TarjetaParqueoComponent', () => {
     expect(crearAviso).toHaveBeenCalledWith(
       expect.objectContaining({ positionAnchor: 'fab-cerca-de-mi' }),
     );
+  });
+
+  it('los íconos no se anuncian como imágenes sin nombre', () => {
+    expect(iconosSinOcultar(fixture.nativeElement)).toEqual([]);
   });
 });
 

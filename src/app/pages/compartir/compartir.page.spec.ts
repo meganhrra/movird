@@ -15,6 +15,7 @@ import { NetworkService } from '../../services/network.service';
 import { RecibidosService } from '../../services/recibidos.service';
 import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
+import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { PluginBluetoothFalso, proveerBluetoothFalso } from '../../testing/bluetooth-falso';
 import { RedFalsa, proveerRedFalsa } from '../../testing/red-falsa';
 import { CompartirPage } from './compartir.page';
@@ -199,6 +200,20 @@ describe('CompartirPage', () => {
         htmlAttributes: { 'aria-label': 'Enviar a un teléfono cercano' },
       }),
     );
+  });
+
+  it('en ninguna pestaña los íconos se anuncian como imágenes sin nombre', async () => {
+    crear();
+    await entrar();
+    llega(4);
+    await vi.waitFor(() => expect(TestBed.inject(RecibidosService).lista()).toHaveLength(1));
+    expect(iconosSinOcultar(fixture.nativeElement)).toEqual([]);
+
+    for (const pestana of ['enviar', 'historial'] as const) {
+      fixture.componentInstance.cambiarPestana(pestana);
+      fixture.detectChanges();
+      expect(iconosSinOcultar(fixture.nativeElement)).toEqual([]);
+    }
   });
 
   it('actualiza cada minuto el tiempo de los compartidos mientras se ve la pantalla', async () => {

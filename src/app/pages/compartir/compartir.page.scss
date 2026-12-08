@@ -14,24 +14,8 @@
   text-align: center;
 }
 ion-segment {
-  --background: var(--movird-white);
   margin-bottom: 20px;
-  padding: 4px;
-  border: 1px solid var(--movird-card-border);
-  border-radius: 14px;
 }
-ion-segment-button {
-  --background-checked: var(--movird-coral-soft);
-  --color: var(--movird-muted);
-  --color-checked: var(--movird-red-dark);
-  --border-radius: 10px;
-  --indicator-height: 0;
-  min-height: 42px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 600;
-}
-ion-segment-button,
 ion-button {
   text-transform: none;
   letter-spacing: normal;

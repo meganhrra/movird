@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ModalController } from '@ionic/angular/lazy';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
+import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { FavoritosPage } from './favoritos.page';
 
 describe('FavoritosPage', () => {
@@ -20,5 +21,14 @@ describe('FavoritosPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('los íconos no se anuncian como imágenes sin nombre', async () => {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('ion-item-option')).not.toBeNull();
+    });
+
+    expect(iconosSinOcultar(fixture.nativeElement)).toEqual([]);
   });
 });

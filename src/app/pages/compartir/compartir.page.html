@@ -16,7 +16,11 @@
   @if (!disponible) {
     <p class="vacio">Para compartir parqueos, usa la app de MoviRD en tu teléfono.</p>
   } @else {
-    <ion-segment [value]="pestana()" (ionChange)="cambiarPestana($event.detail.value)">
+    <ion-segment
+      class="selector"
+      [value]="pestana()"
+      (ionChange)="cambiarPestana($event.detail.value)"
+    >
       <ion-segment-button value="recibir"><ion-label>Recibir</ion-label></ion-segment-button>
       <ion-segment-button value="enviar"><ion-label>Enviar</ion-label></ion-segment-button>
       <ion-segment-button value="historial"><ion-label>Historial</ion-label></ion-segment-button>
