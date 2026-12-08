@@ -98,6 +98,34 @@ ion-item.item-tarjeta {
   --inner-padding-end: 0;
 }
 
+// Selector de opciones: pestañas de Compartir y tipo de parqueo en los filtros del Mapa
+ion-segment.selector {
+  --background: var(--movird-white);
+  padding: 4px;
+  border: 1px solid var(--movird-card-border);
+  border-radius: 14px;
+
+  ion-segment-button {
+    --background-checked: var(--movird-coral-soft);
+    --color: var(--movird-muted);
+    --color-checked: var(--movird-red-dark);
+    --border-radius: 10px;
+    --indicator-height: 0;
+    min-height: 42px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+}
+
+// La ✕ del buscador mide 22 px en Android; se agranda sin moverla para tocarla con facilidad
+ion-searchbar.md .searchbar-clear-button {
+  width: 32px;
+  inset-inline-end: 8px;
+}
+
 // Flecha y spinner del pull-to-refresh en el rojo de MoviRD
 ion-refresher-content ion-icon,
 ion-refresher-content ion-spinner {
@@ -134,4 +162,17 @@ ion-refresher-content ion-spinner {
   .action-sheet-icon {
     color: var(--movird-red);
   }
+}
+
+// Texto solo para lectores de pantalla (avisos que cambian, como el estado del Bluetooth)
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

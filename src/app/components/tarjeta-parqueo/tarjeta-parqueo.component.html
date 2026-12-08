@@ -9,7 +9,7 @@
 >
   <ion-card-header class="encabezado">
     <div class="caja-icono">
-      <ion-icon name="car-sport-outline"></ion-icon>
+      <ion-icon aria-hidden="true" name="car-sport-outline"></ion-icon>
     </div>
     <div class="info">
       <ion-card-title>{{ parqueo.nombre }}</ion-card-title>
@@ -22,7 +22,11 @@
       (pointerdown)="$event.stopPropagation()"
       (click)="cambiarFavorito()"
     >
-      <ion-icon slot="icon-only" [name]="esFavorito() ? 'heart' : 'heart-outline'"></ion-icon>
+      <ion-icon
+        aria-hidden="true"
+        slot="icon-only"
+        [name]="esFavorito() ? 'heart' : 'heart-outline'"
+      ></ion-icon>
     </ion-button>
   </ion-card-header>
 
@@ -45,8 +49,11 @@
       </span>
       <ion-button fill="clear" size="small" class="ver-detalles">
         Ver detalles
-        <ion-icon slot="end" name="chevron-forward-outline"></ion-icon>
+        <ion-icon aria-hidden="true" slot="end" name="chevron-forward-outline"></ion-icon>
       </ion-button>
     </div>
+
+    <!-- Acción extra que agrega la pantalla, como "Enviar" en Compartir -->
+    <ng-content></ng-content>
   </ion-card-content>
 </ion-card>

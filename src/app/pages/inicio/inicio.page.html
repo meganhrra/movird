@@ -37,7 +37,9 @@
         routerLink="/resultados"
         [queryParams]="{ filtro: c.id }"
       >
-        <span class="icono-categoria"><ion-icon [name]="c.icono"></ion-icon></span>
+        <span class="icono-categoria"
+          ><ion-icon aria-hidden="true" [name]="c.icono"></ion-icon
+        ></span>
         {{ c.texto }}
       </button>
     }
@@ -59,19 +61,22 @@
     <a routerLink="/resultados">Ver todas</a>
   </div>
 
-  <ion-list lines="none" class="lista">
-    @for (p of opciones(); track p.id) {
-      <ion-item class="item-tarjeta">
-        <app-tarjeta-parqueo [parqueo]="p" anclaAviso="fab-cerca-de-mi"></app-tarjeta-parqueo>
-      </ion-item>
-    } @empty {
-      <p class="vacio">No hay parqueos que coincidan.</p>
-    }
-  </ion-list>
+  <!-- El aviso va fuera de la lista: una lista solo debe tener elementos de lista -->
+  @if (opciones().length > 0) {
+    <ion-list lines="none" class="lista">
+      @for (p of opciones(); track p.id) {
+        <ion-item class="item-tarjeta">
+          <app-tarjeta-parqueo [parqueo]="p" anclaAviso="fab-cerca-de-mi"></app-tarjeta-parqueo>
+        </ion-item>
+      }
+    </ion-list>
+  } @else {
+    <p class="vacio">No hay parqueos que coincidan.</p>
+  }
 
   <ion-fab id="fab-cerca-de-mi" slot="fixed" vertical="bottom" horizontal="end">
     <ion-fab-button class="fab-ubicacion" routerLink="/mapa" aria-label="Cerca de mí">
-      <ion-icon name="locate-outline"></ion-icon>
+      <ion-icon aria-hidden="true" name="locate-outline"></ion-icon>
     </ion-fab-button>
   </ion-fab>
 </ion-content>

@@ -1,0 +1,203 @@
+.titulo {
+  margin: 8px 0 4px;
+  font-size: 26px;
+  color: var(--movird-ink);
+}
+.ayuda,
+.vacio {
+  margin: 0 0 24px;
+  font-size: 13px;
+  color: var(--movird-muted);
+}
+.vacio {
+  margin-top: 8px;
+  text-align: center;
+}
+ion-segment {
+  margin-bottom: 20px;
+}
+ion-button {
+  text-transform: none;
+  letter-spacing: normal;
+}
+// Las rutas como "Compartir › Enviar" no se parten en dos líneas
+strong {
+  white-space: nowrap;
+}
+.panel {
+  border: 1px solid var(--movird-card-border);
+  border-radius: 18px;
+  background: var(--movird-white);
+  box-shadow: 0 2px 10px rgba(var(--ion-color-primary-rgb), 0.06);
+}
+.aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 36px 24px 28px;
+  text-align: center;
+
+  ion-spinner {
+    color: var(--movird-red);
+  }
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  h2,
+  p {
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--movird-muted);
+  }
+  .nota {
+    font-size: 13px;
+  }
+}
+.icono {
+  font-size: 40px;
+  color: var(--movird-red);
+}
+.onda {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--movird-coral-soft);
+  color: var(--movird-red);
+  font-size: 36px;
+  animation: latido 1.6s ease-in-out infinite;
+}
+@keyframes latido {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(var(--ion-color-primary-rgb), 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 16px rgba(var(--ion-color-primary-rgb), 0);
+  }
+}
+// Sin latido cuando no se está esperando nada
+.onda.quieta {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .onda {
+    animation: none;
+  }
+}
+.recibido h2 {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+
+  .nota {
+    margin: 0;
+    font-size: 14px;
+    text-align: center;
+    color: var(--movird-muted);
+  }
+}
+.accion {
+  --border-radius: 12px;
+  min-height: 48px;
+  margin: 0;
+}
+.fila,
+.centro {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.centro {
+  margin-top: 16px;
+}
+.vacio-caja {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 24px;
+  border: 1px dashed var(--movird-card-border);
+  border-radius: 18px;
+  text-align: center;
+
+  ion-icon {
+    font-size: 32px;
+    color: var(--movird-coral);
+  }
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--movird-muted);
+  }
+}
+.buscador {
+  --background: var(--movird-white);
+  --border-radius: 16px;
+  --box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+  --placeholder-color: var(--movird-muted);
+  min-height: 52px;
+  margin-bottom: 20px;
+  padding: 0;
+}
+.grupo {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.tarjetas {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 0;
+  background: transparent;
+
+  & + .grupo {
+    margin-top: 32px;
+  }
+}
+.cuando {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 4px 4px;
+  font-size: 13px;
+  color: var(--movird-muted);
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  span ion-icon {
+    font-size: 15px;
+  }
+}
+.quitar {
+  --color: var(--movird-muted);
+  --padding-start: 6px;
+  --padding-end: 6px;
+  height: 32px;
+  margin: 0;
+  font-size: 13px;
+}
+.enviar {
+  --border-radius: 12px;
+  min-height: 44px;
+  margin: 12px 0 2px;
+}

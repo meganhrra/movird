@@ -1,0 +1,107 @@
+ion-toolbar {
+  --background: var(--movird-white);
+}
+ion-title {
+  font-size: 16px;
+}
+ion-content {
+  --background: var(--movird-white);
+}
+.parqueo {
+  margin: 4px 0 12px;
+  font-size: 14px;
+  color: var(--movird-muted);
+
+  strong {
+    color: var(--movird-ink);
+  }
+}
+.ayuda,
+.vacio {
+  margin: 0 0 24px;
+  font-size: 14px;
+  color: var(--movird-muted);
+
+  strong {
+    white-space: nowrap;
+  }
+}
+.vacio {
+  text-align: center;
+}
+.telefonos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 0;
+  background: transparent;
+
+  ion-item {
+    --background: var(--movird-cream);
+    --border-radius: 14px;
+    --min-height: 60px;
+  }
+  ion-icon {
+    color: var(--movird-red);
+  }
+  ion-note {
+    align-self: center;
+    margin: 0;
+    font-size: 12px;
+  }
+}
+.buscando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--movird-muted);
+
+  ion-spinner {
+    color: var(--movird-red);
+  }
+}
+.aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px 24px;
+  text-align: center;
+
+  ion-spinner {
+    color: var(--movird-red);
+  }
+  h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--movird-muted);
+  }
+  .cerrar {
+    width: 100%;
+    margin-top: 12px;
+  }
+}
+.icono {
+  font-size: 40px;
+  color: var(--movird-red);
+}
+.centro {
+  display: flex;
+  justify-content: center;
+}
+.listo {
+  font-size: 48px;
+  color: var(--movird-ok-text);
+}
+ion-button {
+  --border-radius: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+}

@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AppComponent } from './app.component';
 import { AppModule } from './app.module';
+import { iconosSinOcultar } from './testing/accesibilidad';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
@@ -32,5 +33,12 @@ describe('AppComponent', () => {
     expect(links.length).toEqual(3);
     expect(router.serializeUrl(links[0].urlTree!)).toEqual('/inicio');
     expect(router.serializeUrl(links[2].urlTree!)).toEqual('/favoritos');
+  });
+
+  it('los íconos del menú no se anuncian como imágenes sin nombre', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    expect(iconosSinOcultar(fixture.nativeElement)).toEqual([]);
   });
 });

@@ -11,6 +11,7 @@ Proyecto de Programación de Dispositivos Móviles (ISW-307), UAPA.
 - Capacitor (Android) con `@capacitor/network` para detectar la conexión
 - Ionic Storage para guardar datos en el teléfono
 - Firebase Realtime Database para sincronizar los datos guardados sin conexión
+- Bluetooth LE (`@capgo/capacitor-bluetooth-low-energy`) para enviar un parqueo a un teléfono cercano
 
 ## Cómo correrlo
 
@@ -37,16 +38,21 @@ src/
 │   ├── app.component.*      menú lateral y split-pane
 │   ├── app-routing.module.ts
 │   ├── components/
-│   │   ├── estado-red/      banner de conexión (sin conexión, en línea, sincronizado)
-│   │   └── tarjeta-parqueo/ tarjeta de cada parqueo
+│   │   ├── compartir-cerca/    ventana para enviar un parqueo por Bluetooth
+│   │   ├── estado-red/         banner de conexión (sin conexión, en línea, sincronizado)
+│   │   ├── problema-bluetooth/ aviso de Bluetooth apagado, sin permiso o no compatible
+│   │   └── tarjeta-parqueo/    tarjeta de cada parqueo
 │   ├── data/parqueos.ts     datos de demostración
 │   ├── pages/
 │   │   ├── inicio/
 │   │   ├── mapa/
 │   │   ├── favoritos/
+│   │   ├── compartir/       enviar y recibir parqueos por Bluetooth
 │   │   └── resultados/
 │   ├── services/
+│   │   ├── bluetooth.service.ts       enviar y recibir parqueos por Bluetooth LE
 │   │   ├── network.service.ts         estado de la red
+│   │   ├── recibidos.service.ts       parqueos compartidos contigo
 │   │   ├── almacenamiento.service.ts  Ionic Storage
 │   │   ├── favoritos.service.ts       favoritos guardados en el teléfono
 │   │   └── sincronizacion.service.ts  cola de pendientes y envío a Firebase
@@ -64,6 +70,14 @@ src/
 - Con internet, la cola se envía a Firebase enseguida; sin internet, se envía sola al volver la conexión o al abrir la app.
 - Si el envío falla, se reintenta a los 5 s, 10 s, 20 s... hasta cada 5 minutos.
 - Para sincronizar otro tipo de dato: agregarlo a `COLECCIONES` en `sincronizacion.service.ts`, anotar sus cambios con `agregar()` desde su servicio (como `favoritos.service.ts`) y permitir su ruta en las reglas de Firebase Realtime Database.
+
+## Compartir por Bluetooth
+
+- La sección **Compartir** del menú tiene tres pestañas: **Recibir**, **Enviar** e **Historial** (los parqueos compartidos contigo, guardados en el teléfono). También se puede enviar con la pulsación larga de una tarjeta.
+- Quien recibe se anuncia y monta un servidor GATT; quien envía lo busca, se conecta y le escribe el id del parqueo. No hace falta internet ni vincular los teléfonos.
+- Se usa `@capgo/capacitor-bluetooth-low-energy` porque `@capacitor-community/bluetooth-le` no puede anunciarse. `@capacitor/device` da la versión de Android (hasta Android 11, buscar necesita la ubicación encendida).
+- Android: los permisos están en `AndroidManifest.xml`. iOS: hay que agregar la plataforma (`npx cap add ios`, necesita una Mac) y la clave `NSBluetoothAlwaysUsageDescription` en `Info.plist`.
+- En el navegador no está disponible: la Web Bluetooth API no puede anunciarse.
 
 ## Forma de trabajo
 

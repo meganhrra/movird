@@ -1,0 +1,29 @@
+.problema {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 20px 24px;
+  text-align: center;
+}
+.icono {
+  font-size: 40px;
+  color: var(--movird-red);
+}
+h2 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  color: var(--movird-ink);
+}
+p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: balance;
+  color: var(--movird-muted);
+}
+ion-button {
+  --border-radius: 12px;
+  text-transform: none;
+  letter-spacing: normal;
+}
