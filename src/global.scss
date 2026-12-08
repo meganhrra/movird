@@ -56,6 +56,45 @@ ion-button {
   font-weight: 700;
 }
 
+// Botones de MoviRD. Primario: fill="solid" · Contorno: fill="outline" ·
+// Tonal: clase .tonal. Normal mide 48 de alto y .compacto 44
+ion-button.boton {
+  --border-radius: var(--movird-radius-pill);
+  --padding-start: 20px;
+  --padding-end: 20px;
+  --box-shadow: none;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+
+  &.compacto {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  &[fill='outline'] {
+    --background: var(--movird-white);
+    --border-width: 1px;
+    --border-color: var(--movird-red);
+    --color: var(--movird-red);
+  }
+
+  &.tonal {
+    --background: var(--movird-coral-soft);
+    --background-activated: var(--movird-coral);
+    --color: var(--movird-red-dark);
+  }
+
+  ion-icon[slot='start'] {
+    margin-inline: 0 8px;
+    font-size: 18px;
+  }
+}
+
 // Encabezado de las pantallas
 .movird-header ion-toolbar {
   --min-height: 64px;
@@ -68,15 +107,40 @@ ion-button {
   text-align: center;
 }
 
+// Botón redondo: círculo blanco de 40 con sombra y 4 de margen para tocarlo en 48
 .movird-header ion-menu-button,
-.movird-header ion-back-button {
+.movird-header ion-back-button,
+.boton-redondo {
   --background: var(--movird-white);
   --border-radius: 50%;
-  --color: var(--movird-ink);
+  --color: var(--movird-red);
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  box-shadow: 0 4px 14px rgba(74, 45, 42, 0.1);
+  box-shadow: var(--movird-shadow-float);
+}
+
+.boton-redondo {
+  flex-shrink: 0;
+  margin: 4px;
+}
+
+// Encabezado transparente sobre un mapa o una foto, con ion-content [fullscreen] (que da
+// --offset-top). El degradado mide lo que el encabezado: se lee la barra sin tapar controles
+ion-header.encabezado-flotante {
+  background: var(--movird-degradado-encabezado);
+
+  ion-toolbar {
+    --background: transparent;
+  }
+
+  .pastilla {
+    display: inline-block;
+    padding: 8px 18px;
+    border-radius: var(--movird-radius-pill);
+    background: var(--movird-white);
+    box-shadow: var(--movird-shadow-float);
+  }
 }
 
 // Compensa el ancho del botón de menú para centrar el título
@@ -96,27 +160,156 @@ ion-item.item-tarjeta {
   --background: var(--movird-cream);
   --padding-start: 0;
   --inner-padding-end: 0;
+  // Sin recorte, para que la sombra de la tarjeta se vea completa
+  overflow: visible;
+
+  &::part(native) {
+    overflow: visible;
+  }
 }
 
-// Selector de opciones: pestañas de Compartir y tipo de parqueo en los filtros del Mapa
+// Ícono rojo en caja coral (tarjeta, Detalles y Ventana de enviar); cada lugar ajusta el tamaño
+.caja-icono {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--movird-radius-m);
+  background: var(--movird-coral-soft);
+  color: var(--movird-red);
+  font-size: 20px;
+}
+
+// Lista inset de Ionic como tarjeta blanca de datos. Cada fila tiene 16 a los lados, así la
+// línea de separación no llega al borde. Con .list-inset para ganarle al margen y a las esquinas
+// que Ionic les pone a las listas inset (.list-md.list-inset)
+ion-list.lista-datos.list-inset {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--movird-card-border);
+  border-radius: var(--movird-radius-l);
+  background: var(--movird-white);
+  box-shadow: var(--movird-shadow-soft);
+
+  ion-item {
+    --background: var(--movird-white);
+    --border-color: var(--movird-border);
+    --min-height: 64px;
+    --padding-start: 0;
+    --inner-padding-end: 0;
+    margin-inline: 16px;
+  }
+
+  ion-item:last-child {
+    --border-width: 0;
+  }
+
+  .caja-icono {
+    margin-inline-end: 14px;
+  }
+
+  .titulo {
+    margin: 0 0 2px;
+    color: var(--movird-muted);
+    font-size: 13px;
+  }
+
+  .valor {
+    margin: 0;
+    color: var(--movird-ink);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: normal;
+  }
+}
+
+// Selector: pestañas de Compartir, Lista / Mapa y tipo de parqueo en los filtros
 ion-segment.selector {
   --background: var(--movird-white);
   padding: 4px;
   border: 1px solid var(--movird-card-border);
-  border-radius: 14px;
+  border-radius: var(--movird-radius-pill);
 
   ion-segment-button {
     --background-checked: var(--movird-coral-soft);
     --color: var(--movird-muted);
     --color-checked: var(--movird-red-dark);
-    --border-radius: 10px;
+    --border-radius: var(--movird-radius-pill);
     --indicator-height: 0;
-    min-height: 42px;
-    border-radius: 10px;
+    min-height: 44px;
+    border-radius: var(--movird-radius-pill);
     font-size: 15px;
     font-weight: 600;
     text-transform: none;
     letter-spacing: normal;
+  }
+
+  ion-segment-button ion-icon {
+    margin: 0 8px 0 0;
+    font-size: 20px;
+  }
+}
+
+// Hojas con el alto de su contenido (filtros y Enviar a un teléfono cercano). Ionic pone el
+// contenido en un .ion-page que por defecto ocupa todo el alto; así crece con lo que tenga
+ion-modal.hoja-auto {
+  --height: auto;
+}
+
+ion-modal.hoja-auto .ion-page {
+  position: relative;
+  contain: content;
+}
+
+// Buscador: píldora blanca de 52; en .buscador-fila va junto al botón de filtros
+ion-searchbar.buscador {
+  --background: var(--movird-white);
+  --border-radius: var(--movird-radius-pill);
+  --box-shadow: var(--movird-shadow-soft);
+  --placeholder-color: var(--movird-muted);
+  --placeholder-opacity: 1;
+  min-height: 52px;
+  padding: 0;
+}
+
+.buscador-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .buscador {
+    flex: 1;
+  }
+}
+
+ion-button.boton-filtro {
+  --background: var(--movird-red);
+  --border-radius: var(--movird-radius-pill);
+  --color: var(--movird-white);
+  --padding-start: 0;
+  --padding-end: 0;
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  // Punto blanco cuando hay filtros puestos
+  &.activo::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--movird-white);
   }
 }
 

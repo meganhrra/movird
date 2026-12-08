@@ -2,15 +2,15 @@
   padding: 6px 12px;
   overflow: hidden;
   text-align: center;
-  background: var(--movird-ok-bg);
-  color: var(--movird-ok-text);
+  background: var(--movird-online-bg);
+  color: var(--movird-online-text);
   font-size: 14px;
   font-weight: 500;
 }
 
 .network-status.offline {
-  background: var(--movird-coral-soft);
-  color: var(--movird-red-dark);
+  background: var(--movird-offline-bg);
+  color: var(--movird-offline-text);
 }
 
 // Aparece y se oculta de a poco para que el contenido de abajo no salte de golpe
