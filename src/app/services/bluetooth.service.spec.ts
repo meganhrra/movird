@@ -57,7 +57,7 @@ describe('BluetoothService', () => {
   });
 
   describe('enviar', () => {
-    it('busca solo teléfonos con MoviRD y los ordena por señal', async () => {
+    it('busca teléfonos con MoviRD y los ordena por señal', async () => {
       const buscando = servicio.buscarCercanos();
       expect(servicio.estado()).toBe('preparando');
       await buscando;
@@ -66,17 +66,46 @@ describe('BluetoothService', () => {
         metodo: 'initialize',
         opciones: { mode: 'central' },
       });
-      expect(plugin.llamadas).toContainEqual({
-        metodo: 'startScan',
-        opciones: { services: [SERVICIO_MOVIRD] },
-      });
+      expect(plugin.llamo('startScan')).toBe(true);
       expect(servicio.estado()).toBe('buscando');
 
-      plugin.emitir('deviceScanned', { device: { deviceId: 'A', name: null, rssi: -80 } });
-      plugin.emitir('deviceScanned', { device: { deviceId: 'B', name: 'Tablet', rssi: -40 } });
-      plugin.emitir('deviceScanned', { device: { deviceId: 'A', name: null, rssi: -60 } });
+      const servicios = [SERVICIO_MOVIRD];
+      plugin.emitir('deviceScanned', {
+        device: { deviceId: 'A', name: null, rssi: -80, serviceUuids: servicios },
+      });
+      plugin.emitir('deviceScanned', {
+        device: { deviceId: 'B', name: 'Tablet', rssi: -40, serviceUuids: servicios },
+      });
+      // Si el mismo teléfono aparece otra vez, se actualiza y no se repite
+      plugin.emitir('deviceScanned', {
+        device: { deviceId: 'A', name: null, rssi: -60, serviceUuids: servicios },
+      });
 
       expect(servicio.cercanos().map((t) => t.id)).toEqual(['B', 'A']);
+    });
+
+    it('ignora los dispositivos que no anuncian el servicio de MoviRD', async () => {
+      await servicio.buscarCercanos();
+
+      plugin.emitir('deviceScanned', { device: { deviceId: 'R', name: 'Reloj', rssi: -40 } });
+      plugin.emitir('deviceScanned', {
+        device: {
+          deviceId: 'S',
+          name: 'Bocina',
+          rssi: -45,
+          serviceUuids: ['0000180d-0000-1000-8000-00805f9b34fb'],
+        },
+      });
+      plugin.emitir('deviceScanned', {
+        device: {
+          deviceId: 'M',
+          name: null,
+          rssi: -50,
+          serviceUuids: [SERVICIO_MOVIRD.toUpperCase()],
+        },
+      });
+
+      expect(servicio.cercanos().map((t) => t.id)).toEqual(['M']);
     });
 
     it('deja de buscar pasado el tiempo de búsqueda', async () => {

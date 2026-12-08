@@ -125,6 +125,10 @@ function mismoUuid(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
+function anunciaMoviRD(device: BleDevice): boolean {
+  return device.serviceUuids?.some((uuid) => mismoUuid(uuid, SERVICIO_MOVIRD)) ?? false;
+}
+
 function conLimite<T>(promesa: Promise<T>, ms: number): Promise<T> {
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   const limite = new Promise<never>((_, rechazar) => {
@@ -168,12 +172,14 @@ export class BluetoothService {
       }
       this.escuchas.push(
         await this.plugin.addListener('deviceScanned', ({ device }) => {
-          if (this.vigente(op)) {
+          if (this.vigente(op) && anunciaMoviRD(device)) {
             this.agregarCercano(device);
           }
         }),
       );
-      await this.plugin.startScan({ services: [SERVICIO_MOVIRD] });
+      // Sin filtro: el del plugin lo hace el chip Bluetooth, y en algunos (como el del emulador)
+      // falla sin avisar y la búsqueda no arranca. Por eso se filtra en anunciaMoviRD()
+      await this.plugin.startScan();
       if (this.vigente(op)) {
         this._estado.set('buscando');
         this.temporizador = setTimeout(() => void this.terminarBusqueda(op), TIEMPO_BUSQUEDA_MS);
