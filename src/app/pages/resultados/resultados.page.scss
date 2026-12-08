@@ -6,8 +6,8 @@ ion-content {
 .barra-controles {
   --background: var(--movird-cream);
   --min-height: 0;
-  --padding-top: 4px;
-  --padding-bottom: 12px;
+  --padding-top: 0;
+  --padding-bottom: 0;
   --padding-start: 16px;
   --padding-end: 16px;
 }
@@ -22,8 +22,17 @@ ion-content {
 
 .controles {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  // Aquí y no en la barra: en iOS, Ionic quita el relleno vertical de una barra con buscador
+  padding: 4px 0 12px;
+}
+
+// En iOS, Ionic centra el selector dentro de la barra con su ancho mínimo
+.lista-o-mapa {
+  width: 100%;
 }
 
 // Con la lista bajada, las tarjetas se desvanecen al pasar por debajo de los controles
