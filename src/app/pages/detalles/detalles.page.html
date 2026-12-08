@@ -1,0 +1,181 @@
+@let p = parqueo();
+
+<!-- Transparente sobre la foto; al bajar se vuelve sólido y muestra el nombre -->
+<ion-header class="movird-header encabezado-flotante ion-no-border" [class.solido]="bajado()">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/inicio" text="" aria-label="Volver"></ion-back-button>
+    </ion-buttons>
+    <ion-title aria-hidden="true">{{ p.nombre }}</ion-title>
+    <div class="header-spacer" slot="end"></div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" [scrollEvents]="true" (ionScroll)="alDeslizar($event)">
+  <div class="foto">
+    <img src="assets/img/parqueo-detalles.webp" alt="" />
+    <span class="credito">Foto ilustrativa · Unsplash</span>
+  </div>
+
+  <div class="hoja">
+    <div class="nombre">
+      <div class="textos">
+        <h1>{{ p.nombre }}</h1>
+        <p class="tipo">{{ p.tipo }}</p>
+        <app-horario-parqueo class="horario" [parqueo]="p"></app-horario-parqueo>
+      </div>
+      <ion-button
+        fill="clear"
+        class="favorito"
+        [attr.aria-label]="esFavorito() ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+        (click)="cambiarFavorito()"
+      >
+        <span class="circulo">
+          <ion-icon aria-hidden="true" [name]="esFavorito() ? 'heart' : 'heart-outline'"></ion-icon>
+        </span>
+      </ion-button>
+    </div>
+
+    <p class="precio">
+      <strong>{{ p | precio }}</strong> por hora
+    </p>
+
+    <ion-card class="disponibilidad" aria-label="Disponibilidad">
+      <ion-card-content>
+        @if (p.disponibilidad.estado === 'confirmada') {
+          <p class="estado">
+            <span class="confirmada">Disponibilidad confirmada</span>
+            <span class="hace">{{ textoHace(p.disponibilidad.haceMin) }}</span>
+          </p>
+          <p class="espacios">
+            <strong>{{ p.disponibilidad.libres }}</strong> espacios libres de {{ p.capacidad }}
+          </p>
+          <div
+            class="ocupacion"
+            role="img"
+            [attr.aria-label]="p.disponibilidad.libres + ' de ' + p.capacidad + ' espacios libres'"
+          >
+            <span [style.width.%]="(p.disponibilidad.libres / p.capacidad) * 100"></span>
+          </div>
+        } @else {
+          <p class="estado">
+            <span class="sin-confirmar">Disponibilidad sin confirmar</span>
+          </p>
+          <p class="espacios">
+            <strong>{{ p.capacidad }}</strong> espacios en total
+          </p>
+        }
+      </ion-card-content>
+    </ion-card>
+
+    <h2>Dónde queda</h2>
+    <ion-list class="lista-datos" inset="true" lines="full">
+      <ion-item
+        class="mini-mapa"
+        button
+        detail="false"
+        lines="none"
+        [routerLink]="['/mapa']"
+        [queryParams]="{ id: p.id }"
+        [attr.aria-label]="'Ver ' + p.nombre + ' en el mapa'"
+      >
+        <app-mapa-parqueo [parqueo]="p" [ancla]="0.57"></app-mapa-parqueo>
+      </ion-item>
+      <ion-item>
+        <span slot="start" class="caja-icono"
+          ><ion-icon aria-hidden="true" name="location-sharp"></ion-icon
+        ></span>
+        <ion-label
+          ><p class="titulo">Dirección</p>
+          <h3 class="valor">{{ p.direccion }}</h3></ion-label
+        >
+      </ion-item>
+      <ion-item>
+        <span slot="start" class="caja-icono"
+          ><ion-icon aria-hidden="true" name="locate-outline"></ion-icon
+        ></span>
+        <ion-label
+          ><p class="titulo">Distancia</p>
+          <h3 class="valor">{{ p | distancia }} de ti</h3></ion-label
+        >
+      </ion-item>
+      <ion-item>
+        <span slot="start" class="caja-icono"
+          ><ion-icon aria-hidden="true" name="enter-outline"></ion-icon
+        ></span>
+        <ion-label
+          ><p class="titulo">Entrada</p>
+          <h3 class="valor">{{ p.entrada }}</h3></ion-label
+        >
+      </ion-item>
+    </ion-list>
+
+    <h2>Antes de ir</h2>
+    <ion-list class="lista-datos" inset="true" lines="full">
+      <ion-item>
+        <span slot="start" class="caja-icono"
+          ><ion-icon aria-hidden="true" name="time-outline"></ion-icon
+        ></span>
+        <ion-label
+          ><p class="titulo">Horario</p>
+          <h3 class="valor">{{ horarioSemana() }}</h3></ion-label
+        >
+      </ion-item>
+      <ion-item>
+        <span slot="start" class="caja-icono"
+          ><ion-icon aria-hidden="true" name="car-outline"></ion-icon
+        ></span>
+        <ion-label
+          ><p class="titulo">Vehículos</p>
+          <h3 class="valor">{{ p.vehiculos }}</h3></ion-label
+        >
+      </ion-item>
+      <ion-item>
+        <span slot="start" class="caja-icono"
+          ><ion-icon aria-hidden="true" name="card-outline"></ion-icon
+        ></span>
+        <ion-label
+          ><p class="titulo">Pago</p>
+          <h3 class="valor">{{ p.pago }}</h3></ion-label
+        >
+      </ion-item>
+    </ion-list>
+    <p class="nota">Consulta las condiciones directamente al llegar.</p>
+
+    <h2>Contacto</h2>
+    <ion-list class="lista-datos" inset="true" lines="full">
+      <ion-item>
+        <span slot="start" class="caja-icono"
+          ><ion-icon aria-hidden="true" name="call-outline"></ion-icon
+        ></span>
+        <ion-label
+          ><p class="titulo">Teléfono</p>
+          <h3 class="valor">{{ p.telefono }}</h3></ion-label
+        >
+        <ion-button
+          slot="end"
+          class="boton compacto tonal"
+          [href]="telefono()"
+          [attr.aria-label]="'Llamar a ' + p.nombre"
+        >
+          Llamar
+        </ion-button>
+      </ion-item>
+    </ion-list>
+  </div>
+</ion-content>
+
+<ion-footer class="ion-no-border">
+  <div class="acciones">
+    @if (puedeEnviar) {
+      <ion-button fill="outline" class="boton" (click)="enviar()">
+        <ion-icon aria-hidden="true" slot="start" name="paper-plane-outline"></ion-icon>
+        Enviar
+      </ion-button>
+    }
+    <ion-button class="boton" [routerLink]="['/parqueo', p.id, 'como-llegar']">
+      <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
+      Cómo llegar
+    </ion-button>
+  </div>
+</ion-footer>

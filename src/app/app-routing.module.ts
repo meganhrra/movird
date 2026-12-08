@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
+import { parqueoExiste } from './shared/parqueo-existe.guard';
 
 const routes: Routes = [
   {
@@ -24,6 +25,18 @@ const routes: Routes = [
     path: 'resultados',
     loadChildren: () =>
       import('./pages/resultados/resultados.module').then((m) => m.ResultadosPageModule),
+  },
+  {
+    path: 'parqueo/:id/como-llegar',
+    canActivate: [parqueoExiste],
+    loadChildren: () =>
+      import('./pages/como-llegar/como-llegar.module').then((m) => m.ComoLlegarPageModule),
+  },
+  {
+    path: 'parqueo/:id',
+    canActivate: [parqueoExiste],
+    loadChildren: () =>
+      import('./pages/detalles/detalles.module').then((m) => m.DetallesPageModule),
   },
   {
     path: 'compartir',

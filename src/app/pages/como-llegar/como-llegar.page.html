@@ -1,0 +1,64 @@
+@let p = parqueo();
+
+<ion-header class="movird-header encabezado-flotante ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button
+        [defaultHref]="'/parqueo/' + p.id"
+        text=""
+        aria-label="Volver"
+      ></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" [scrollY]="false">
+  <!-- La ubicación y la ruta son de ejemplo hasta la Unidad VI -->
+  <app-mapa-parqueo
+    class="mapa"
+    [parqueo]="p"
+    [ruta]="ruta()"
+    [escala]="0.44"
+    [ancla]="0.55"
+  ></app-mapa-parqueo>
+</ion-content>
+
+<ion-footer class="ion-no-border">
+  <section class="hoja" aria-labelledby="como-llegar-nombre">
+    <span class="asa" aria-hidden="true"></span>
+    <h1 id="como-llegar-nombre">{{ p.nombre }}</h1>
+    <p class="direccion">{{ p.direccion }}</p>
+    <p class="distancia">
+      <strong>{{ p | distancia }}</strong> de ti, en línea recta
+    </p>
+
+    <ion-button expand="block" class="boton seguir" (click)="seguir()">
+      <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
+      Seguir en MoviRD
+    </ion-button>
+
+    <p class="abrelo">O ábrelo en</p>
+    <div class="apps">
+      <ion-button
+        fill="outline"
+        class="boton"
+        [href]="googleMaps()"
+        target="_blank"
+        rel="noopener"
+        aria-label="Abrir la ruta en Google Maps"
+      >
+        Google Maps
+      </ion-button>
+      <ion-button
+        fill="outline"
+        class="boton"
+        [href]="waze()"
+        target="_blank"
+        rel="noopener"
+        aria-label="Abrir la ruta en Waze"
+      >
+        Waze
+      </ion-button>
+    </div>
+  </section>
+</ion-footer>
