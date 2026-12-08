@@ -272,6 +272,8 @@ ion-searchbar.buscador {
   --placeholder-opacity: 1;
   min-height: 52px;
   padding: 0;
+  // En iOS, Ionic le pone contain: content y la sombra se corta en un rectángulo
+  contain: none;
 }
 
 .buscador-fila {
