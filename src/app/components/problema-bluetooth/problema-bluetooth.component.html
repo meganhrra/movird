@@ -1,0 +1,34 @@
+<div class="problema">
+  <ion-icon class="icono" name="alert-circle-outline" aria-hidden="true"></ion-icon>
+  <h2>{{ titulo() }}</h2>
+
+  @switch (estado()) {
+    @case ('apagado') {
+      <ion-button fill="outline" (click)="bluetooth.abrirAjustesBluetooth()">
+        <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+        Abrir ajustes
+      </ion-button>
+    }
+    @case ('sin-permiso') {
+      <p>Solo se usa para enviar y recibir parqueos.</p>
+      <ion-button fill="outline" (click)="bluetooth.abrirPermisos()">
+        <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+        Abrir ajustes
+      </ion-button>
+    }
+    @case ('ubicacion-apagada') {
+      <p>Android la necesita para buscar por Bluetooth. MoviRD no guarda tu ubicación.</p>
+      <ion-button fill="outline" (click)="bluetooth.abrirAjustesUbicacion()">
+        <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+        Abrir ajustes
+      </ion-button>
+    }
+  }
+
+  @if (estado() !== 'no-compatible') {
+    <ion-button fill="clear" (click)="reintentar.emit()">
+      <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+      Intentar de nuevo
+    </ion-button>
+  }
+</div>
