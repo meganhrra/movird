@@ -1,15 +1,15 @@
-<ion-header class="movird-header ion-no-border">
+<ion-header class="movird-header encabezado-flotante ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-menu-button></ion-menu-button>
     </ion-buttons>
-    <ion-title>Mapa</ion-title>
+    <ion-title><span class="pastilla">Mapa</span></ion-title>
     <div class="header-spacer" slot="end"></div>
   </ion-toolbar>
   <app-estado-red></app-estado-red>
 </ion-header>
 
-<ion-content [scrollY]="false">
+<ion-content [fullscreen]="true" [scrollY]="false">
   <!-- Visor del mapa: con un dedo se mueve la imagen y con dos se acerca (pellizco) -->
   <div
     #visor
@@ -47,12 +47,6 @@
     </ion-button>
   </div>
 
-  <ion-fab slot="fixed" vertical="top" horizontal="end" class="fab-ruta">
-    <ion-fab-button size="small" color="light" aria-label="Centrar mapa" (click)="recentrarMapa()">
-      <ion-icon aria-hidden="true" name="navigate-outline"></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
-
   <div
     #panel
     class="panel-inferior"
@@ -60,6 +54,11 @@
     [class.arrastrando]="arrastrePanel() !== null"
     [style.transform]="arrastrePanel()"
   >
+    <!-- Va pegado al panel, justo encima, para no tapar los marcadores (como Google Maps) -->
+    <ion-button class="boton-redondo recentrar" aria-label="Centrar mapa" (click)="recentrarMapa()">
+      <ion-icon aria-hidden="true" slot="icon-only" name="navigate-outline"></ion-icon>
+    </ion-button>
+
     <!-- Se arrastra hacia abajo para ver más mapa (o se toca para bajar y subir) -->
     <button
       type="button"
@@ -68,7 +67,16 @@
       (click)="cambiarPanel(!panelBajado())"
     ></button>
 
-    <app-tarjeta-parqueo [parqueo]="seleccionado()"></app-tarjeta-parqueo>
+    <app-tarjeta-parqueo [parqueo]="seleccionado()">
+      <ion-button
+        class="boton compacto"
+        [routerLink]="['/parqueo', seleccionado().id, 'como-llegar']"
+        (pointerdown)="$event.stopPropagation()"
+      >
+        <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
+        Cómo llegar
+      </ion-button>
+    </app-tarjeta-parqueo>
 
     <p class="panel-titulo">
       {{ busqueda().trim() || hayFiltros() ? 'Resultados' : 'Cerca de aquí' }}
@@ -84,7 +92,7 @@
           >
             <ion-icon aria-hidden="true" name="location-sharp" slot="start"></ion-icon>
             <ion-label>{{ p.nombre }}</ion-label>
-            <ion-note slot="end">{{ p.distancia }}</ion-note>
+            <ion-note slot="end">{{ p | distancia }}</ion-note>
           </ion-item>
         }
       </ion-list>
@@ -94,60 +102,11 @@
   </div>
 </ion-content>
 
-<ion-modal
-  class="modal-filtros"
-  aria-label="Filtros"
-  [isOpen]="filtrosAbiertos()"
-  [initialBreakpoint]="0.5"
-  [breakpoints]="[0, 0.5, 0.75]"
-  (didDismiss)="filtrosAbiertos.set(false)"
->
-  <ng-template>
-    <ion-header class="ion-no-border">
-      <ion-toolbar>
-        <ion-title>Filtros</ion-title>
-        <ion-buttons slot="end">
-          <ion-button [disabled]="!hayFiltros()" (click)="limpiarFiltros()">Limpiar</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="ion-padding">
-      <p class="filtros-titulo">Tipo de parqueo</p>
-      <ion-segment
-        class="selector"
-        [value]="filtros().tipo"
-        (ionChange)="elegirTipo($event.detail.value)"
-      >
-        <ion-segment-button value="todos"><ion-label>Todos</ion-label></ion-segment-button>
-        <ion-segment-button value="Público"><ion-label>Públicos</ion-label></ion-segment-button>
-        <ion-segment-button value="Privado"><ion-label>Privados</ion-label></ion-segment-button>
-      </ion-segment>
-
-      <ion-list lines="none" class="filtros-lista">
-        <ion-item>
-          <ion-toggle
-            justify="space-between"
-            [checked]="filtros().soloAbiertos"
-            (ionChange)="cambiarFiltros({ soloAbiertos: $event.detail.checked })"
-          >
-            Abiertos ahora
-          </ion-toggle>
-        </ion-item>
-        <ion-item>
-          <ion-toggle
-            justify="space-between"
-            [checked]="filtros().soloConfirmados"
-            (ionChange)="cambiarFiltros({ soloConfirmados: $event.detail.checked })"
-          >
-            Solo disponibilidad confirmada
-          </ion-toggle>
-        </ion-item>
-      </ion-list>
-
-      <ion-button expand="block" class="ver-resultados" (click)="filtrosAbiertos.set(false)">
-        Ver {{ cercanos().length }} {{ cercanos().length === 1 ? 'parqueo' : 'parqueos' }}
-      </ion-button>
-    </ion-content>
-  </ng-template>
-</ion-modal>
+<app-hoja-filtros
+  [abierta]="filtrosAbiertos()"
+  [filtros]="filtros()"
+  [cantidad]="cercanos().length"
+  (cambiar)="cambiarFiltros($event)"
+  (limpiar)="limpiarFiltros()"
+  (cerrar)="filtrosAbiertos.set(false)"
+></app-hoja-filtros>

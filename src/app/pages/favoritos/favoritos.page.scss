@@ -1,25 +1,35 @@
+ion-content {
+  --padding-top: 12px;
+}
+
 .titulo {
-  margin: 8px 0 4px;
-  font-size: 26px;
+  margin: 0;
   color: var(--movird-ink);
+  font-size: 26px;
 }
 
-.ayuda,
-.vacio {
-  margin: 0 0 16px;
-  font-size: 13px;
+// 22 + los 2 de relleno del ítem = 24 hasta la tarjeta, como en Compartir
+.ayuda {
+  margin: 6px 0 22px;
   color: var(--movird-muted);
+  font-size: 13px;
 }
 
-.vacio {
-  margin-top: 32px;
-  text-align: center;
-}
-
+// ion-item-sliding recorta lo que sale del ítem (lo necesita para deslizar), así que la
+// sombra de la tarjeta va dentro del ítem: 2 + 12 de relleno y 2 de separación = 16 entre tarjetas
 .lista {
-  background: transparent;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 2px;
+  padding: 0;
+  background: transparent;
+
+  ion-item.item-tarjeta {
+    --padding-top: 2px;
+    --padding-bottom: 12px;
+  }
+}
+
+.vacio {
+  padding-top: 96px;
 }

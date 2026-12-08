@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  color: var(--movird-muted);
+  font-size: 13px;
+}
+
+.estado {
+  margin-inline-end: 1px;
+  color: var(--movird-ok-text);
+  font-weight: 500;
+}
+
+.estado.cerrado {
+  color: var(--movird-offline-text);
+}

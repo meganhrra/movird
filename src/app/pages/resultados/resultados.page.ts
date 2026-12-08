@@ -1,22 +1,41 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { ScrollCustomEvent, SegmentValue } from '@ionic/angular/lazy';
+import { addIcons } from 'ionicons';
+import {
+  carOutline,
+  listOutline,
+  mapOutline,
+  navigateOutline,
+  optionsOutline,
+} from 'ionicons/icons';
 import {
   Filtros,
   PARQUEOS,
   SIN_FILTROS,
+  coincideBusqueda,
+  combinarFiltros,
   cumpleFiltros,
+  hayFiltros,
   ordenarPorDistancia,
 } from '../../data/parqueos';
+import { RelojService } from '../../services/reloj.service';
 
-type Filtro = 'todos' | 'publicos' | 'privados' | 'abiertos';
+type Atajo = 'todos' | 'publicos' | 'privados' | 'abiertos';
+type Vista = 'lista' | 'mapa';
 
-const FILTROS: Record<Filtro, Filtros> = {
-  todos: SIN_FILTROS,
-  publicos: { ...SIN_FILTROS, tipo: 'Público' },
-  privados: { ...SIN_FILTROS, tipo: 'Privado' },
-  abiertos: { ...SIN_FILTROS, soloAbiertos: true },
+// Cada atajo de Inicio abre Resultados con una parte de los filtros ya puesta
+const ATAJOS: Record<Atajo, { titulo: string; filtros: Filtros }> = {
+  todos: { titulo: 'Cerca de ti', filtros: SIN_FILTROS },
+  publicos: { titulo: 'Públicos', filtros: { ...SIN_FILTROS, tipo: 'Público' } },
+  privados: { titulo: 'Privados', filtros: { ...SIN_FILTROS, tipo: 'Privado' } },
+  abiertos: { titulo: 'Abiertos ahora', filtros: { ...SIN_FILTROS, soloAbiertos: true } },
 };
+
+// Object.hasOwn y no "in": "in" también encuentra lo heredado, como ?filtro=toString
+function esAtajo(valor: string | undefined): valor is Atajo {
+  return valor !== undefined && Object.hasOwn(ATAJOS, valor);
+}
 
 @Component({
   selector: 'app-resultados',
@@ -25,44 +44,67 @@ const FILTROS: Record<Filtro, Filtros> = {
   standalone: false,
 })
 export class ResultadosPage {
-  readonly chips: { id: Filtro; texto: string }[] = [
-    { id: 'todos', texto: 'Todos' },
-    { id: 'publicos', texto: 'Públicos' },
-    { id: 'privados', texto: 'Privados' },
-    { id: 'abiertos', texto: 'Abiertos ahora' },
-  ];
+  // Llega en la ruta: /resultados?filtro=publicos (desde los atajos de Inicio)
+  readonly filtro = input<string>();
 
-  filtro = signal<Filtro>('todos');
-  private ahora = signal(new Date());
+  private reloj = inject(RelojService);
+  private router = inject(Router);
 
-  titulo = computed(() =>
-    this.filtro() === 'todos'
-      ? 'Cerca de ti'
-      : this.chips.find((c) => c.id === this.filtro())?.texto,
-  );
+  readonly vista = signal<Vista>('lista');
+  readonly filtrosAbiertos = signal(false);
+  readonly bajado = signal(false);
+  // Se vacían solos cuando cambia el atajo, pero se conservan al volver de Detalles
+  readonly busqueda = linkedSignal({ source: this.filtro, computation: () => '' });
+  readonly elegidos = linkedSignal<string | undefined, Filtros>({
+    source: this.filtro,
+    computation: () => SIN_FILTROS,
+  });
 
-  resultados = computed(() =>
-    ordenarPorDistancia(
-      PARQUEOS.filter((p) => cumpleFiltros(p, FILTROS[this.filtro()], this.ahora())),
-    ),
-  );
+  readonly atajo = computed(() => {
+    const filtro = this.filtro();
+    return ATAJOS[esAtajo(filtro) ? filtro : 'todos'];
+  });
+
+  readonly mostrarTipo = computed(() => this.atajo().filtros.tipo === 'todos');
+  readonly mostrarAbiertos = computed(() => !this.atajo().filtros.soloAbiertos);
+  readonly hayFiltros = computed(() => hayFiltros(this.elegidos()));
+
+  readonly resultados = computed(() => {
+    const filtros = combinarFiltros(this.atajo().filtros, this.elegidos());
+    const texto = this.busqueda();
+    const ahora = this.reloj.ahora();
+    return ordenarPorDistancia(
+      PARQUEOS.filter((p) => coincideBusqueda(p, texto) && cumpleFiltros(p, filtros, ahora)),
+    );
+  });
 
   constructor() {
-    // Los accesos de Inicio llegan con ?filtro=publicos, privados o abiertos
-    inject(ActivatedRoute)
-      .queryParamMap.pipe(takeUntilDestroyed())
-      .subscribe((params) => {
-        const chip = this.chips.find((c) => c.id === params.get('filtro'));
-        this.filtro.set(chip?.id ?? 'todos');
-      });
+    addIcons({ carOutline, listOutline, mapOutline, navigateOutline, optionsOutline });
   }
 
-  ionViewWillEnter() {
-    this.ahora.set(new Date());
+  alDeslizar(evento: ScrollCustomEvent) {
+    this.bajado.set(evento.detail.scrollTop > 0);
   }
 
-  elegirFiltro(id: Filtro) {
-    this.ahora.set(new Date());
-    this.filtro.set(id);
+  elegirVista(valor?: SegmentValue) {
+    if (valor === 'lista' || valor === 'mapa') {
+      this.vista.set(valor);
+      // Al cambiar de vista la lista vuelve arriba
+      this.bajado.set(false);
+    }
+  }
+
+  cambiarFiltros(cambio: Partial<Filtros>) {
+    this.elegidos.update((f) => ({ ...f, ...cambio }));
+  }
+
+  limpiarFiltros() {
+    this.elegidos.set(SIN_FILTROS);
+  }
+
+  verTodos() {
+    this.busqueda.set('');
+    this.elegidos.set(SIN_FILTROS);
+    void this.router.navigate(['/resultados'], { replaceUrl: true });
   }
 }

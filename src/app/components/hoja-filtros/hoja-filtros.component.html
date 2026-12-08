@@ -1,0 +1,63 @@
+<ion-modal
+  class="hoja-filtros hoja-auto"
+  aria-label="Filtros"
+  [isOpen]="abierta()"
+  [breakpoints]="[0, 1]"
+  [initialBreakpoint]="1"
+  (didDismiss)="cerrar.emit()"
+>
+  <ng-template>
+    <div class="contenido">
+      <div class="cabecera">
+        <h2>Filtros</h2>
+        <ion-button
+          fill="clear"
+          class="limpiar"
+          [disabled]="!hayFiltros()"
+          (click)="limpiar.emit()"
+        >
+          Limpiar
+        </ion-button>
+      </div>
+
+      @if (mostrarTipo()) {
+        <p class="subtitulo" id="hoja-filtros-tipo">Tipo de parqueo</p>
+        <ion-segment
+          class="selector"
+          aria-labelledby="hoja-filtros-tipo"
+          [value]="filtros().tipo"
+          (ionChange)="elegirTipo($event.detail.value)"
+        >
+          <ion-segment-button value="todos"><ion-label>Todos</ion-label></ion-segment-button>
+          <ion-segment-button value="Público"><ion-label>Públicos</ion-label></ion-segment-button>
+          <ion-segment-button value="Privado"><ion-label>Privados</ion-label></ion-segment-button>
+        </ion-segment>
+      }
+
+      <div class="opciones">
+        @if (mostrarAbiertos()) {
+          <ion-toggle
+            class="fila"
+            justify="space-between"
+            [checked]="filtros().soloAbiertos"
+            (ionChange)="cambiar.emit({ soloAbiertos: $event.detail.checked })"
+          >
+            Abiertos ahora
+          </ion-toggle>
+        }
+        <ion-toggle
+          class="fila"
+          justify="space-between"
+          [checked]="filtros().soloConfirmados"
+          (ionChange)="cambiar.emit({ soloConfirmados: $event.detail.checked })"
+        >
+          Solo disponibilidad confirmada
+        </ion-toggle>
+      </div>
+
+      <ion-button expand="block" class="boton ver" (click)="cerrar.emit()">
+        Ver {{ cantidad() }} {{ cantidad() === 1 ? 'parqueo' : 'parqueos' }}
+      </ion-button>
+    </div>
+  </ng-template>
+</ion-modal>

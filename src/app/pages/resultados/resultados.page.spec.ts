@@ -1,25 +1,180 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { ModalController } from '@ionic/angular/lazy';
+import { Router, provideRouter } from '@angular/router';
+import { ModalController, ScrollCustomEvent } from '@ionic/angular/lazy';
+import { RelojService } from '../../services/reloj.service';
+import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import { ResultadosPage } from './resultados.page';
+import { ResultadosPageModule } from './resultados.module';
 
 describe('ResultadosPage', () => {
-  let component: ResultadosPage;
   let fixture: ComponentFixture<ResultadosPage>;
+  let pagina: ResultadosPage;
 
-  beforeEach(() => {
+  const nombres = () => pagina.resultados().map((p) => p.nombre.replace('Parqueo ', ''));
+  const dom = () => fixture.nativeElement as HTMLElement;
+
+  function abrir(filtro?: string) {
     TestBed.configureTestingModule({
+      imports: [ResultadosPageModule],
       providers: [provideRouter([]), proveerAlmacenamientoFalso()],
     });
-    // La tarjeta puede abrir la ventana de Bluetooth; en estas pruebas no se abre ninguna
     TestBed.overrideProvider(ModalController, { useValue: { create: vi.fn() } });
+    // A las 6:00 p. m.: Las Carreras ya cerró (7:00 a. m. – 5:00 p. m.)
+    TestBed.inject(RelojService).ahora.set(new Date(2026, 11, 8, 18, 0));
     fixture = TestBed.createComponent(ResultadosPage);
-    component = fixture.componentInstance;
+    pagina = fixture.componentInstance;
+    fixture.componentRef.setInput('filtro', filtro);
     fixture.detectChanges();
+  }
+
+  it('sin atajo muestra todos, del más cercano al más lejano', () => {
+    abrir();
+
+    expect(dom().querySelector('ion-title')?.textContent?.trim()).toBe('Cerca de ti');
+    expect(nombres()).toEqual([
+      'Centro',
+      'Calle del Sol',
+      'Monumento',
+      'Las Carreras',
+      'Los Jardines',
+    ]);
+    expect(dom().querySelector('.resumen h2')?.textContent?.trim()).toBe('5 parqueos');
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('cada atajo de Inicio pone su título y su filtro', () => {
+    abrir('privados');
+    expect(dom().querySelector('ion-title')?.textContent?.trim()).toBe('Privados');
+    expect(nombres()).toEqual(['Calle del Sol', 'Los Jardines']);
+  });
+
+  it('un filtro que no existe en la dirección muestra todos', () => {
+    for (const filtro of ['otro', 'toString', 'constructor']) {
+      abrir(filtro);
+      expect(dom().querySelector('ion-title')?.textContent?.trim()).toBe('Cerca de ti');
+      expect(nombres()).toHaveLength(5);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('«Abiertos ahora» depende de la hora', () => {
+    abrir('abiertos');
+    expect(nombres()).not.toContain('Las Carreras');
+  });
+
+  it('la hoja no vuelve a ofrecer lo que ya fijó el atajo', () => {
+    abrir('publicos');
+    expect(pagina.mostrarTipo()).toBe(false);
+    expect(pagina.mostrarAbiertos()).toBe(true);
+
+    fixture.componentRef.setInput('filtro', 'abiertos');
+    expect(pagina.mostrarTipo()).toBe(true);
+    expect(pagina.mostrarAbiertos()).toBe(false);
+  });
+
+  it('los filtros de la hoja se suman al atajo y se pueden limpiar', () => {
+    abrir('publicos');
+
+    pagina.cambiarFiltros({ soloConfirmados: true });
+    expect(nombres()).toEqual(['Centro', 'Monumento']);
+    expect(pagina.hayFiltros()).toBe(true);
+
+    pagina.limpiarFiltros();
+    expect(nombres()).toEqual(['Centro', 'Monumento', 'Las Carreras']);
+  });
+
+  it('el buscador filtra dentro del atajo', () => {
+    abrir('publicos');
+
+    pagina.busqueda.set('jardines');
+    fixture.detectChanges();
+
+    expect(nombres()).toEqual([]);
+    expect(dom().querySelector('.vacio h2')?.textContent?.trim()).toBe(
+      'No hay parqueos con este filtro',
+    );
+  });
+
+  it('al cambiar de atajo se empieza sin búsqueda ni filtros', () => {
+    abrir('publicos');
+    pagina.busqueda.set('centro');
+    pagina.cambiarFiltros({ soloConfirmados: true });
+
+    fixture.componentRef.setInput('filtro', 'privados');
+
+    expect(pagina.busqueda()).toBe('');
+    expect(pagina.hayFiltros()).toBe(false);
+  });
+
+  it('«Ver todos» quita búsqueda, filtros y atajo', () => {
+    abrir('publicos');
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    pagina.busqueda.set('zzz');
+    pagina.cambiarFiltros({ soloAbiertos: true });
+
+    pagina.verTodos();
+
+    expect(pagina.busqueda()).toBe('');
+    expect(pagina.hayFiltros()).toBe(false);
+    expect(navegar).toHaveBeenCalledWith(['/resultados'], { replaceUrl: true });
+  });
+
+  it('en el mapa muestra la tarjeta del más cercano con «Cómo llegar»', () => {
+    abrir('privados');
+
+    pagina.elegirVista('mapa');
+    fixture.detectChanges();
+
+    const tarjeta = dom().querySelector('.tarjeta-flotante');
+    expect(tarjeta?.querySelector('ion-card-title')?.textContent?.trim()).toBe(
+      'Parqueo Calle del Sol',
+    );
+    expect(
+      Array.from(tarjeta!.querySelectorAll('.acciones ion-button')).map((b) =>
+        b.textContent?.trim(),
+      ),
+    ).toEqual(['Ver detalles', 'Cómo llegar']);
+    // El encabezado se vuelve transparente y el mapa pasa por detrás
+    expect(dom().querySelector('ion-header')?.classList).toContain('encabezado-flotante');
+    expect(dom().querySelector('ion-content')?.fullscreen).toBe(true);
+  });
+
+  it('el selector y el buscador van en el encabezado, para que no se vayan al bajar', () => {
+    abrir();
+    const encabezado = dom().querySelector('ion-header')!;
+    const contenido = dom().querySelector('ion-content')!;
+
+    expect(encabezado.querySelector('ion-segment.lista-o-mapa')).not.toBeNull();
+    expect(encabezado.querySelector('ion-searchbar')).not.toBeNull();
+    expect(encabezado.querySelector('.boton-filtro')).not.toBeNull();
+    expect(contenido.querySelector('ion-segment, ion-searchbar')).toBeNull();
+  });
+
+  it('al bajar por la lista aparece el difuminado bajo el encabezado, y se quita al cambiar de vista', () => {
+    abrir();
+    const encabezado = () => dom().querySelector('ion-header')!.classList;
+    const deslizar = (scrollTop: number) => {
+      pagina.alDeslizar({ detail: { scrollTop } } as ScrollCustomEvent);
+      fixture.detectChanges();
+    };
+
+    deslizar(0);
+    expect(encabezado()).not.toContain('con-difuminado');
+    deslizar(300);
+    expect(encabezado()).toContain('con-difuminado');
+
+    pagina.elegirVista('mapa');
+    pagina.elegirVista('lista');
+    fixture.detectChanges();
+    expect(encabezado()).not.toContain('con-difuminado');
+  });
+
+  it('los íconos no se anuncian como imágenes sin nombre', () => {
+    abrir();
+    expect(iconosSinOcultar(dom())).toEqual([]);
+
+    pagina.elegirVista('mapa');
+    fixture.detectChanges();
+    expect(iconosSinOcultar(dom())).toEqual([]);
   });
 });

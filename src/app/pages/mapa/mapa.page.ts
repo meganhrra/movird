@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { Gesture, GestureController, SegmentValue } from '@ionic/angular/lazy';
+import { Gesture, GestureController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import { locationSharp, navigateOutline, optionsOutline } from 'ionicons/icons';
 import {
@@ -20,19 +20,18 @@ import {
   SIN_FILTROS,
   coincideBusqueda,
   cumpleFiltros,
+  hayFiltros,
   ordenarPorDistancia,
 } from '../../data/parqueos';
+import { CENTRO_MARCADORES, IMAGEN_MAPA } from '../../data/mapa-imagen';
+import { RelojService } from '../../services/reloj.service';
 
-// Medidas de mapa-santiago.webp. Se muestra a 1 punto por cada 5 píxeles como mínimo,
-// así las calles se leen aunque el visor sea pequeño
-const ANCHO_IMAGEN = 3300;
-const ALTO_IMAGEN = 2795;
+// La imagen se muestra a 1 punto por cada 5 píxeles como mínimo, así las calles se leen
+// aunque el visor sea pequeño
 const PIXELES_POR_PUNTO = 5;
 const ESCALA_MAXIMA = 3;
-// Punto de la imagen (fracción del ancho y del alto) que queda en medio de los parqueos
-const CENTRO_PARQUEOS = { x: 0.6, y: 0.39 };
-// Alto que ocupa el buscador encima del mapa
-const ALTO_BUSCADOR = 64;
+// Alto que ocupan el encabezado (64) y el buscador (8 + 52 + 12) encima del mapa
+const ALTO_CONTROLES = 136;
 // Parte del panel que se sigue viendo cuando está bajado
 const PANEL_ASOMADO = 92; // igual que en .panel-inferior.bajado
 
@@ -70,7 +69,7 @@ export class MapaPage implements OnInit, OnDestroy {
   panelBajado = signal(false);
   arrastrePanel = signal<string | null>(null);
 
-  private ahora = signal(new Date());
+  private reloj = inject(RelojService);
   private gestureCtrl = inject(GestureController);
   private gestoPanel?: Gesture;
   private observador?: ResizeObserver;
@@ -80,16 +79,13 @@ export class MapaPage implements OnInit, OnDestroy {
   private distanciaInicial = 0;
   private escalaInicial = 1;
 
-  hayFiltros = computed(() => {
-    const f = this.filtros();
-    return f.tipo !== 'todos' || f.soloAbiertos || f.soloConfirmados;
-  });
+  hayFiltros = computed(() => hayFiltros(this.filtros()));
 
   // Sin búsqueda ni filtros, los 3 más cercanos; con alguno, todos los que coincidan
   cercanos = computed(() => {
     const texto = this.busqueda();
     const lista = ordenarPorDistancia(PARQUEOS).filter(
-      (p) => coincideBusqueda(p, texto) && cumpleFiltros(p, this.filtros(), this.ahora()),
+      (p) => coincideBusqueda(p, texto) && cumpleFiltros(p, this.filtros(), this.reloj.ahora()),
     );
     return texto.trim() || this.hayFiltros() ? lista : lista.slice(0, 3);
   });
@@ -146,14 +142,7 @@ export class MapaPage implements OnInit, OnDestroy {
   }
 
   abrirFiltros() {
-    this.ahora.set(new Date());
     this.filtrosAbiertos.set(true);
-  }
-
-  elegirTipo(valor?: SegmentValue) {
-    if (valor === 'todos' || valor === 'Público' || valor === 'Privado') {
-      this.cambiarFiltros({ tipo: valor });
-    }
   }
 
   cambiarFiltros(cambio: Partial<Filtros>) {
@@ -209,11 +198,11 @@ export class MapaPage implements OnInit, OnDestroy {
     this.vistaInicial = true;
     this.escalaMapa.set(1);
     const { clientWidth: ancho, clientHeight: alto } = this.visor.nativeElement;
-    const centroLibre = (ALTO_BUSCADOR + alto - this.altoPanelVisible()) / 2;
+    const centroLibre = (ALTO_CONTROLES + alto - this.altoPanelVisible()) / 2;
     this.posicionMapa.set(
       this.limitar({
-        x: ancho / 2 - this.anchoImagen() * CENTRO_PARQUEOS.x,
-        y: centroLibre - this.altoImagen() * CENTRO_PARQUEOS.y,
+        x: ancho / 2 - this.anchoImagen() * CENTRO_MARCADORES.x,
+        y: centroLibre - this.altoImagen() * CENTRO_MARCADORES.y,
       }),
     );
   }
@@ -236,9 +225,9 @@ export class MapaPage implements OnInit, OnDestroy {
       return;
     }
 
-    const proporcion = ANCHO_IMAGEN / ALTO_IMAGEN;
+    const proporcion = IMAGEN_MAPA.ancho / IMAGEN_MAPA.alto;
     const anchoQueCubre = ancho / alto <= proporcion ? alto * proporcion : ancho;
-    const anchoInicial = Math.max(anchoQueCubre, ANCHO_IMAGEN / PIXELES_POR_PUNTO);
+    const anchoInicial = Math.max(anchoQueCubre, IMAGEN_MAPA.ancho / PIXELES_POR_PUNTO);
     this.anchoImagen.set(anchoInicial);
     this.altoImagen.set(anchoInicial / proporcion);
 

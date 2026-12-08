@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, UrlTree, provideRouter } from '@angular/router';
 import { ActionSheetController, ModalController, ToastController } from '@ionic/angular/lazy';
 
 import { PARQUEOS } from '../../data/parqueos';
@@ -66,6 +66,38 @@ describe('TarjetaParqueoComponent', () => {
     expect(crearAviso).toHaveBeenCalledWith(
       expect.objectContaining({ positionAnchor: 'fab-cerca-de-mi' }),
     );
+  });
+
+  it('muestra los datos del parqueo como en el diseño', () => {
+    const tarjeta = fixture.nativeElement as HTMLElement;
+    const texto = (selector: string) =>
+      tarjeta.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+
+    expect(texto('ion-card-title')).toBe('Parqueo Las Carreras');
+    expect(texto('ion-card-subtitle')).toBe('Público · 1.6 km');
+    expect(texto('.precio')).toBe('RD$ 60 por hora');
+    expect(texto('.disponibilidad')).toBe('Sin confirmar');
+  });
+
+  it('«Ver detalles» lleva a la pantalla del parqueo', () => {
+    const router = TestBed.inject(Router);
+    const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '.acciones ion-button',
+    )!;
+
+    boton.click();
+
+    expect(boton.textContent?.trim()).toBe('Ver detalles');
+    expect(router.serializeUrl(navegar.mock.calls[0][0] as UrlTree)).toBe('/parqueo/4');
+  });
+
+  it('sin acciones no muestra «Ver detalles» (Compartir › Parqueo recibido)', () => {
+    fixture.componentRef.setInput('conAcciones', false);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.acciones')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.precio-estado')).not.toBeNull();
   });
 
   it('los íconos no se anuncian como imágenes sin nombre', () => {

@@ -14,7 +14,8 @@ import { SincronizacionService } from './services/sincronizacion.service';
   declarations: [AppComponent],
   imports: [
     BrowserModule,
-    IonicModule.forRoot(),
+    // Las ventanas de ModalController reciben componentProps en sus input()
+    IonicModule.forRoot({ useSetInputAPI: true }),
     IonicStorageModule.forRoot({ name: 'movird' }),
     AppRoutingModule,
   ],

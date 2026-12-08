@@ -1,0 +1,61 @@
+ion-modal {
+  --background: var(--movird-cream);
+  --border-radius: var(--movird-radius-xl);
+  --backdrop-opacity: 0.12;
+}
+
+.contenido {
+  padding: 14px 16px calc(32px + var(--ion-safe-area-bottom, 0px));
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h2 {
+    margin: 0;
+    color: var(--movird-ink);
+    font-size: 18px;
+  }
+}
+
+.limpiar {
+  --color: var(--movird-red);
+  --padding-start: 8px;
+  --padding-end: 8px;
+  min-height: 44px;
+  margin: -10px -8px -10px 0;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.subtitulo {
+  margin: 20px 0 8px;
+  color: var(--movird-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+ion-toggle.fila {
+  --track-background: var(--movird-field-border);
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: var(--movird-radius-l);
+  background: var(--movird-white);
+  font-size: 16px;
+}
+
+.ver {
+  margin-top: 24px;
+}

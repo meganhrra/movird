@@ -1,0 +1,65 @@
+import {
+  estadoHorario,
+  textoDistancia,
+  textoHace,
+  textoHora,
+  textoHorarioSemana,
+  textoPrecio,
+} from './formato-parqueo';
+import { PARQUEOS } from './parqueos';
+
+const centro = PARQUEOS[0]; // las 24 horas
+const calleDelSol = PARQUEOS[1]; // 7:00 a. m. – 10:00 p. m.
+
+const a = (hora: number, minuto = 0) => new Date(2026, 11, 8, hora, minuto);
+
+describe('textoHora', () => {
+  it('usa el formato de 12 horas', () => {
+    expect(textoHora(7)).toBe('7:00 a. m.');
+    expect(textoHora(12)).toBe('12:00 p. m.');
+    expect(textoHora(17)).toBe('5:00 p. m.');
+    expect(textoHora(0)).toBe('12:00 a. m.');
+    expect(textoHora(24)).toBe('12:00 a. m.');
+  });
+});
+
+describe('estadoHorario', () => {
+  it('un parqueo de 24 horas siempre está abierto', () => {
+    expect(estadoHorario(centro, a(3))).toEqual({ abierto: true, detalle: 'las 24 horas' });
+  });
+
+  it('abierto dice hasta qué hora', () => {
+    expect(estadoHorario(calleDelSol, a(21, 59))).toEqual({
+      abierto: true,
+      detalle: 'hasta las 10:00 p. m.',
+    });
+  });
+
+  it('cerrado dice cuándo vuelve a abrir, antes y después del horario', () => {
+    const cerrado = { abierto: false, detalle: 'hasta las 7:00 a. m.' };
+    expect(estadoHorario(calleDelSol, a(22))).toEqual(cerrado);
+    expect(estadoHorario(calleDelSol, a(6, 59))).toEqual(cerrado);
+  });
+});
+
+describe('textoHorarioSemana', () => {
+  it('muestra el horario completo', () => {
+    expect(textoHorarioSemana(centro)).toBe('Todos los días, 24 horas');
+    expect(textoHorarioSemana(calleDelSol)).toBe('Todos los días, de 7:00 a. m. a 10:00 p. m.');
+  });
+});
+
+describe('textos cortos', () => {
+  it('precio y distancia', () => {
+    expect(textoPrecio(centro)).toBe('RD$ 100');
+    expect(textoDistancia(centro)).toBe('0.5 km');
+    expect(textoDistancia({ ...centro, distanciaKm: 2 })).toBe('2.0 km');
+  });
+
+  it('hace cuánto se confirmó', () => {
+    expect(textoHace(0)).toBe('Ahora mismo');
+    expect(textoHace(10)).toBe('Hace 10 min');
+    expect(textoHace(60)).toBe('Hace 1 hora');
+    expect(textoHace(135)).toBe('Hace 2 horas');
+  });
+});

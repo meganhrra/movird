@@ -1,20 +1,26 @@
-import { Component, Input, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, OnDestroy, OnInit, computed, inject, input } from '@angular/core';
 import { IonicModule, ModalController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
+  bluetoothOutline,
+  carSportOutline,
   checkmarkCircle,
   closeOutline,
   phonePortraitOutline,
   refreshOutline,
 } from 'ionicons/icons';
 import { Parqueo } from '../../data/parqueos';
+import { DistanciaPipe } from '../../shared/distancia.pipe';
 import { BluetoothService, type TelefonoCercano } from '../../services/bluetooth.service';
 import {
   ProblemaBluetoothComponent,
   TITULOS_PROBLEMA,
   esProblemaBluetooth,
 } from '../problema-bluetooth/problema-bluetooth.component';
+
+const CERCANIA = ['Un poco lejos', 'Cerca', 'Muy cerca'] as const;
 
 // Abre la ventana como hoja desde cualquier pantalla (la tarjeta o la sección Compartir)
 export async function abrirEnviarParqueo(
@@ -24,8 +30,9 @@ export async function abrirEnviarParqueo(
   const ventana = await modalCtrl.create({
     component: CompartirCercaComponent,
     componentProps: { parqueo },
-    breakpoints: [0, 0.75, 1],
-    initialBreakpoint: 0.75,
+    cssClass: 'hoja-auto',
+    breakpoints: [0, 1],
+    initialBreakpoint: 1,
     // Ionic pasa este nombre a la ventana para el lector de pantalla
     htmlAttributes: { 'aria-label': 'Enviar a un teléfono cercano' },
   });
@@ -35,12 +42,12 @@ export async function abrirEnviarParqueo(
 @Component({
   selector: 'app-compartir-cerca',
   standalone: true,
-  imports: [IonicModule, ProblemaBluetoothComponent],
+  imports: [IonicModule, NgTemplateOutlet, ProblemaBluetoothComponent, DistanciaPipe],
   templateUrl: './compartir-cerca.component.html',
   styleUrls: ['./compartir-cerca.component.scss'],
 })
 export class CompartirCercaComponent implements OnInit, OnDestroy {
-  @Input({ required: true }) parqueo!: Parqueo;
+  readonly parqueo = input.required<Parqueo>();
 
   private modalCtrl = inject(ModalController);
   private bluetooth = inject(BluetoothService);
@@ -75,6 +82,8 @@ export class CompartirCercaComponent implements OnInit, OnDestroy {
   constructor() {
     addIcons({
       alertCircleOutline,
+      bluetoothOutline,
+      carSportOutline,
       checkmarkCircle,
       closeOutline,
       phonePortraitOutline,
@@ -96,18 +105,22 @@ export class CompartirCercaComponent implements OnInit, OnDestroy {
   }
 
   enviar(telefono: TelefonoCercano) {
-    void this.bluetooth.enviarParqueo(telefono, this.parqueo);
+    void this.bluetooth.enviarParqueo(telefono, this.parqueo());
   }
 
   cerrar() {
     void this.modalCtrl.dismiss();
   }
 
-  // Según la señal (RSSI): cuanto más cerca de 0, más cerca está el otro teléfono
   cercania(telefono: TelefonoCercano): string {
+    return CERCANIA[this.barras(telefono) - 1];
+  }
+
+  // Según la señal (RSSI): cuanto más cerca de 0, más cerca está el otro teléfono
+  barras(telefono: TelefonoCercano): 1 | 2 | 3 {
     if (telefono.senal >= -60) {
-      return 'Muy cerca';
+      return 3;
     }
-    return telefono.senal >= -80 ? 'Cerca' : 'Un poco lejos';
+    return telefono.senal >= -80 ? 2 : 1;
   }
 }

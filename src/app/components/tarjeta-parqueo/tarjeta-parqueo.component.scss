@@ -2,17 +2,19 @@
   display: block;
   width: 100%;
 }
+
 .tarjeta {
   margin: 0;
-  padding: 14px 16px 10px;
-  border-radius: 18px;
-  background: var(--movird-white);
+  padding: 16px;
   border: 1px solid var(--movird-card-border);
-  box-shadow: 0 2px 10px rgba(var(--ion-color-primary-rgb), 0.06);
+  border-radius: var(--movird-radius-l);
+  background: var(--movird-white);
+  box-shadow: var(--movird-shadow-soft);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
 .encabezado {
   display: flex;
   flex-direction: row;
@@ -20,79 +22,110 @@
   gap: 12px;
   padding: 0;
 }
+
 .caja-icono {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: var(--movird-coral-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--movird-red);
   font-size: 22px;
 }
+
 .info {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
+
 ion-card-title {
   --color: var(--movird-ink);
   font-family: 'Manrope', sans-serif;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
 }
+
 ion-card-subtitle {
-  --color: var(--movird-red);
-  margin: 2px 0 0;
+  --color: var(--movird-muted);
+  margin: 0;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
   text-transform: uppercase;
 }
-.contenido {
-  padding: 0;
-}
+
+// El círculo se ve de 40, pero se puede tocar en 48 × 48
 .corazon {
   --color: var(--movird-red);
-  --padding-start: 6px;
-  --padding-end: 6px;
-  height: 36px;
-  margin: 0 -6px 0 0;
+  --padding-start: 0;
+  --padding-end: 0;
+  --border-radius: 50%;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  margin: 0 -4px 0 0;
 }
+
 .corazon ion-icon {
   font-size: 22px;
 }
-.datos {
-  margin: 12px 0 8px;
-  font-size: 12px;
-  color: var(--movird-muted);
+
+.contenido {
+  padding: 0;
 }
-.datos strong {
-  color: var(--movird-ink);
-}
-.pie {
+
+.precio-estado {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid var(--movird-card-border);
-  padding-top: 6px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--movird-border);
 }
-.etiqueta {
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 10px;
+
+.precio {
+  margin: 0;
+  color: var(--movird-muted);
+  font-size: 13px;
 }
-.etiqueta.no-confirmada {
+
+.precio strong {
+  margin-inline-end: 2px;
+  color: var(--movird-ink);
+  font-family: 'Manrope', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.disponibilidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--movird-radius-pill);
   background: var(--movird-warn-bg);
   color: var(--movird-warn-text);
-}
-.etiqueta.confirmada {
-  background: var(--movird-ok-bg);
-  color: var(--movird-ok-text);
-}
-.ver-detalles {
-  --color: var(--movird-red);
   font-size: 12px;
-  font-weight: 700;
-  text-transform: none;
-  letter-spacing: normal;
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.confirmada {
+    background: var(--movird-ok-bg);
+    color: var(--movird-ok-text);
+  }
+}
+
+// Grid: los botones que agrega la pantalla también ocupan la mitad, sin estilos de afuera
+.acciones {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 10px;
+  margin-top: 14px;
 }

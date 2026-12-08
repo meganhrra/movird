@@ -1,8 +1,18 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import {
   AlertController,
   ModalController,
+  ScrollCustomEvent,
   SegmentValue,
   ToastController,
 } from '@ionic/angular/lazy';
@@ -11,7 +21,7 @@ import {
   alertCircleOutline,
   bluetoothOutline,
   downloadOutline,
-  heart,
+  heartOutline,
   mapOutline,
   paperPlaneOutline,
   refreshOutline,
@@ -28,6 +38,7 @@ import { PARQUEOS, coincideBusqueda, type Parqueo } from '../../data/parqueos';
 import { BluetoothService } from '../../services/bluetooth.service';
 import { FavoritosService } from '../../services/favoritos.service';
 import { RecibidosService, haceCuanto, type Recibido } from '../../services/recibidos.service';
+import { RelojService } from '../../services/reloj.service';
 import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
 
 const PESTANAS = ['recibir', 'enviar', 'historial'] as const;
@@ -51,6 +62,7 @@ export class CompartirPage {
   private bluetooth = inject(BluetoothService);
   private favoritos = inject(FavoritosService);
   private recibidos = inject(RecibidosService);
+  private reloj = inject(RelojService);
 
   readonly disponible = this.bluetooth.disponible;
   readonly estado = this.bluetooth.estado;
@@ -83,10 +95,6 @@ export class CompartirPage {
     return this.historial().filter((r) => coincideBusqueda(r.parqueo, texto));
   });
 
-  // Hora de referencia para "hace 5 minutos"; se actualiza cada minuto mientras se ve la pantalla
-  private ahora = signal(Date.now());
-  private reloj?: ReturnType<typeof setInterval>;
-
   // Lo que anuncia el lector de pantalla cuando cambia el estado de Recibir
   readonly mensaje = computed(() => {
     const estado = this.estado();
@@ -106,12 +114,16 @@ export class CompartirPage {
     }
   });
 
+  private controles = viewChild<ElementRef<HTMLElement>>('controles');
+  // Los controles llegaron arriba: las tarjetas se desvanecen al pasar por debajo
+  readonly fijos = signal(false);
+
   constructor() {
     addIcons({
       alertCircleOutline,
       bluetoothOutline,
       downloadOutline,
-      heart,
+      heartOutline,
       mapOutline,
       paperPlaneOutline,
       refreshOutline,
@@ -126,28 +138,30 @@ export class CompartirPage {
       if (this.estado() === 'recibido' && parqueo) {
         untracked(() => {
           this.mostrado.set(parqueo);
-          this.ahora.set(Date.now());
           void this.recibidos.agregar(parqueo);
         });
       }
     });
-
-    // Por si la pantalla se destruye sin pasar por ionViewWillLeave
-    inject(DestroyRef).onDestroy(() => clearInterval(this.reloj));
   }
 
   // Ionic guarda las pantallas en memoria: solo se recibe mientras esta se ve
   ionViewDidEnter() {
-    this.ahora.set(Date.now());
-    clearInterval(this.reloj);
-    this.reloj = setInterval(() => this.ahora.set(Date.now()), 60_000);
     if (this.pestana() === 'recibir') {
       this.recibir();
     }
   }
 
+  alDeslizar(evento: ScrollCustomEvent) {
+    const controles = this.controles()?.nativeElement;
+    const contenido = evento.target as HTMLElement;
+    this.fijos.set(
+      !!controles &&
+        evento.detail.scrollTop > 0 &&
+        controles.getBoundingClientRect().top <= contenido.getBoundingClientRect().top + 1,
+    );
+  }
+
   ionViewWillLeave() {
-    clearInterval(this.reloj);
     void this.bluetooth.detener();
   }
 
@@ -222,7 +236,7 @@ export class CompartirPage {
   }
 
   haceCuanto(fecha: number): string {
-    return haceCuanto(fecha, this.ahora());
+    return haceCuanto(fecha, this.reloj.ahora().getTime());
   }
 
   async borrarHistorial() {

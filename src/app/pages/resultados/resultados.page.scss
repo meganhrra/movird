@@ -1,42 +1,126 @@
-.filtros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 4px 0 8px;
+ion-content {
+  --background: var(--movird-cream);
+  --padding-top: 12px;
+}
 
-  ion-chip {
-    --background: var(--movird-white);
-    --color: var(--movird-ink);
-    margin: 0;
-    border: 1px solid var(--movird-card-border);
-    font-size: 13px;
-    font-weight: 700;
+.barra-controles {
+  --background: var(--movird-cream);
+  --min-height: 0;
+  --padding-top: 4px;
+  --padding-bottom: 12px;
+  --padding-start: 16px;
+  --padding-end: 16px;
+}
+
+// Mismo margen que la lista (contenido-centrado)
+@media (min-width: 768px) {
+  .barra-controles {
+    --padding-start: max(24px, calc((100% - 720px) / 2));
+    --padding-end: max(24px, calc((100% - 720px) / 2));
+  }
+}
+
+.controles {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// Con la lista bajada, las tarjetas se desvanecen al pasar por debajo de los controles
+ion-header::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 20px;
+  background: linear-gradient(var(--movird-cream), transparent);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms;
+}
+
+ion-header.con-difuminado::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ion-header::after {
+    transition: none;
+  }
+}
+
+// En el mapa el degradado va solo detrás del título; los controles flotan sobre el mapa
+ion-header.encabezado-flotante {
+  background: none;
+
+  ion-toolbar:first-of-type {
+    background: var(--movird-degradado-encabezado);
   }
 
-  ion-chip.activo {
-    --background: var(--movird-red);
-    --color: var(--movird-white);
-    border-color: var(--movird-red);
+  .barra-controles {
+    --background: transparent;
   }
 }
 
 .resumen {
-  margin: 8px 0 16px;
-  font-size: 13px;
-  color: var(--movird-muted);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 12px;
+
+  h2 {
+    margin: 0;
+    color: var(--movird-ink);
+    font-size: 17px;
+  }
+
+  p {
+    margin: 0;
+    color: var(--movird-muted);
+    font-size: 13px;
+  }
 }
 
 .lista {
-  background: transparent;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  padding: 0 0 24px;
+  background: transparent;
 }
 
 .vacio {
-  margin: 32px 0;
-  text-align: center;
-  font-size: 13px;
-  color: var(--movird-muted);
+  padding-top: 72px;
+
+  // En el mapa el aviso va en una tarjeta abajo, como la tarjeta del parqueo
+  &.flotante {
+    position: absolute;
+    right: 16px;
+    bottom: calc(24px + var(--ion-safe-area-bottom, 0px));
+    left: 16px;
+    padding: 24px 16px;
+    border: 1px solid var(--movird-card-border);
+    border-radius: var(--movird-radius-l);
+    background: var(--movird-white);
+    box-shadow: var(--movird-shadow-soft);
+  }
+}
+
+.mapa {
+  position: absolute;
+  inset: 0;
+}
+
+.vacio-mapa {
+  background: var(--movird-map);
+}
+
+.tarjeta-flotante {
+  position: absolute;
+  right: max(16px, calc((100% - 720px) / 2));
+  bottom: calc(24px + var(--ion-safe-area-bottom, 0px));
+  left: max(16px, calc((100% - 720px) / 2));
+  z-index: 2;
+  width: auto;
 }

@@ -6,6 +6,7 @@ import { IonicModule } from '@ionic/angular/lazy';
 
 import { FavoritosPageRoutingModule } from './favoritos-routing.module';
 import { FavoritosPage } from './favoritos.page';
+import { EstadoVacioComponent } from '../../components/estado-vacio/estado-vacio.component';
 import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
 import { SharedModule } from '../../shared/shared-module';
 
@@ -16,6 +17,7 @@ import { SharedModule } from '../../shared/shared-module';
     IonicModule,
     FavoritosPageRoutingModule,
     TarjetaParqueoComponent,
+    EstadoVacioComponent,
     SharedModule,
   ],
   declarations: [FavoritosPage],

@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { ModalController } from '@ionic/angular/lazy';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
+import { PARQUEOS } from '../../data/parqueos';
 import { MapaPage } from './mapa.page';
 
 describe('MapaPage', () => {
@@ -10,13 +11,6 @@ describe('MapaPage', () => {
   let fixture: ComponentFixture<MapaPage>;
 
   beforeEach(() => {
-    // jsdom no trae ResizeObserver; para estas pruebas basta uno que no haga nada
-    globalThis.ResizeObserver ??= class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    };
-
     TestBed.configureTestingModule({
       providers: [provideRouter([]), proveerAlmacenamientoFalso()],
     });
@@ -44,8 +38,23 @@ describe('MapaPage', () => {
   });
 
   it('la ventana de filtros tiene nombre para el lector de pantalla', () => {
-    const ventana: HTMLElement = fixture.nativeElement.querySelector('ion-modal.modal-filtros');
+    const ventana: HTMLElement = fixture.nativeElement.querySelector('ion-modal.hoja-filtros');
+    // Cuando Ionic ya registró ion-modal, el nombre pasa del elemento al diálogo de adentro
+    const dialogo = ventana.shadowRoot?.querySelector('[role="dialog"]');
+    const nombre = ventana.getAttribute('aria-label') ?? dialogo?.getAttribute('aria-label');
 
-    expect(ventana.getAttribute('aria-label')).toBe('Filtros');
+    expect(nombre).toBe('Filtros');
+  });
+
+  it('la tarjeta del parqueo elegido ofrece «Cómo llegar»', () => {
+    component.seleccionado.set(PARQUEOS[2]);
+    fixture.detectChanges();
+
+    const botones = fixture.nativeElement.querySelectorAll(
+      'app-tarjeta-parqueo .acciones ion-button',
+    );
+    expect(
+      Array.from(botones as NodeListOf<HTMLElement>).map((b) => b.textContent?.trim()),
+    ).toEqual(['Ver detalles', 'Cómo llegar']);
   });
 });

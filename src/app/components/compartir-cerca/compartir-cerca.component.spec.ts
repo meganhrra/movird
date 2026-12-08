@@ -4,7 +4,7 @@ import { ModalController } from '@ionic/angular/lazy';
 import { PARQUEOS } from '../../data/parqueos';
 import { BluetoothService, SERVICIO_MOVIRD } from '../../services/bluetooth.service';
 import { PluginBluetoothFalso, proveerBluetoothFalso } from '../../testing/bluetooth-falso';
-import { iconosSinOcultar } from '../../testing/accesibilidad';
+import { iconosSinOcultar, titulosQueSaltan } from '../../testing/accesibilidad';
 import { CompartirCercaComponent } from './compartir-cerca.component';
 
 describe('CompartirCercaComponent', () => {
@@ -88,7 +88,7 @@ describe('CompartirCercaComponent', () => {
   it('el botón de cerrar cierra la ventana', async () => {
     await abrir();
 
-    fixture.nativeElement.querySelector('ion-toolbar ion-button').click();
+    fixture.nativeElement.querySelector('ion-toolbar .cerrar').click();
 
     expect(cerrarVentana).toHaveBeenCalled();
   });
@@ -100,7 +100,68 @@ describe('CompartirCercaComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('ion-item')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.telefonos ion-item')).not.toBeNull();
     expect(iconosSinOcultar(fixture.nativeElement)).toEqual([]);
+  });
+
+  it('los títulos no saltan de nivel, ni buscando ni después de enviar', async () => {
+    await abrir();
+    plugin.emitir('deviceScanned', {
+      device: { deviceId: 'A', name: 'Tablet', rssi: -50, serviceUuids: [SERVICIO_MOVIRD] },
+    });
+    fixture.detectChanges();
+    expect(titulosQueSaltan(fixture.nativeElement, 2)).toEqual([]);
+
+    fixture.nativeElement.querySelector('.telefonos ion-item').click();
+    await vi.waitFor(() => expect(TestBed.inject(BluetoothService).estado()).toBe('enviado'));
+    fixture.detectChanges();
+    expect(titulosQueSaltan(fixture.nativeElement, 2)).toEqual([]);
+  });
+
+  it('la señal se ve en barras: más cerca, más barras encendidas', async () => {
+    await abrir();
+    for (const [deviceId, rssi] of [
+      ['A', -50],
+      ['B', -72],
+      ['C', -90],
+    ] as const) {
+      plugin.emitir('deviceScanned', {
+        device: { deviceId, name: deviceId, rssi, serviceUuids: [SERVICIO_MOVIRD] },
+      });
+    }
+    fixture.detectChanges();
+
+    const filas = Array.from(
+      fixture.nativeElement.querySelectorAll('.telefonos ion-item'),
+    ) as HTMLElement[];
+    expect(filas.map((f) => f.querySelector('.senal')?.getAttribute('data-barras'))).toEqual([
+      '3',
+      '2',
+      '1',
+    ]);
+    expect(filas.map((f) => f.querySelector('.cercania')?.textContent?.trim())).toEqual([
+      'Muy cerca',
+      'Cerca',
+      'Un poco lejos',
+    ]);
+  });
+
+  it('después de enviar, «Enviar a otro teléfono» vuelve a buscar', async () => {
+    await abrir();
+    plugin.emitir('deviceScanned', {
+      device: { deviceId: 'A', name: 'Tablet', rssi: -50, serviceUuids: [SERVICIO_MOVIRD] },
+    });
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.telefonos ion-item').click();
+    await vi.waitFor(() => expect(TestBed.inject(BluetoothService).estado()).toBe('enviado'));
+    fixture.detectChanges();
+
+    const botones = Array.from(
+      fixture.nativeElement.querySelectorAll('.listo ion-button'),
+    ) as HTMLElement[];
+    expect(botones.map((b) => b.textContent?.trim())).toEqual(['Listo', 'Enviar a otro teléfono']);
+
+    botones[1].click();
+    await vi.waitFor(() => expect(TestBed.inject(BluetoothService).estado()).toBe('buscando'));
   });
 });
