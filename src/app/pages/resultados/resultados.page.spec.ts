@@ -150,6 +150,27 @@ describe('ResultadosPage', () => {
     expect(contenido.querySelector('ion-segment, ion-searchbar')).toBeNull();
   });
 
+  // En iOS, Ionic pone en fila lo de la barra y le quita el relleno de arriba y abajo
+  it('el selector y el buscador ocupan todo el ancho y el espacio va en los controles', () => {
+    abrir();
+    // Se lee la regla de esta pantalla: getComputedStyle de jsdom a veces no la aplica
+    const atributo = dom()
+      .querySelector('.controles')!
+      .getAttributeNames()
+      .find((nombre) => nombre.startsWith('_ngcontent'));
+    const regla = (clase: string) =>
+      Array.from(document.styleSheets)
+        .flatMap((hoja) => Array.from(hoja.cssRules))
+        .find(
+          (r): r is CSSStyleRule =>
+            r instanceof CSSStyleRule && r.selectorText === `${clase}[${atributo}]`,
+        )?.style;
+
+    expect(regla('.controles')?.flexGrow).toBe('1');
+    expect(regla('.controles')?.padding).toBe('4px 0px 12px');
+    expect(regla('.lista-o-mapa')?.width).toBe('100%');
+  });
+
   it('al bajar por la lista aparece el difuminado bajo el encabezado, y se quita al cambiar de vista', () => {
     abrir();
     const encabezado = () => dom().querySelector('ion-header')!.classList;
