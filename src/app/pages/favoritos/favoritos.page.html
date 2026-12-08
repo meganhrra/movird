@@ -20,9 +20,9 @@
   </ion-refresher>
 
   <h1 class="titulo">Mis favoritos</h1>
-  <p class="ayuda">Desliza un parqueo a la izquierda para quitarlo.</p>
 
   @if (favoritos().length > 0) {
+    <p class="ayuda">Desliza un parqueo a la izquierda para quitarlo.</p>
     <ion-list lines="none" class="lista">
       @for (p of favoritos(); track p.id) {
         <ion-item-sliding (ionSwipe)="quitarFavorito(p)">
@@ -40,8 +40,13 @@
       }
     </ion-list>
   } @else {
-    <p class="vacio">
-      No tienes parqueos guardados. Toca el corazón de una tarjeta en Inicio para guardarla.
-    </p>
+    <app-estado-vacio
+      class="vacio"
+      icono="heart-outline"
+      titulo="No tienes parqueos guardados"
+      texto="Toca el corazón de una tarjeta para guardarla."
+    >
+      <ion-button class="boton tonal" routerLink="/resultados">Ver parqueos</ion-button>
+    </app-estado-vacio>
   }
 </ion-content>

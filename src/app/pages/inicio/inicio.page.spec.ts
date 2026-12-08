@@ -35,4 +35,12 @@ describe('InicioPage', () => {
     expect(fixture.nativeElement.querySelector('p.vacio')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('ion-list')).toBeNull();
   });
+
+  it('el mini mapa abre el Mapa y no se repite con otro enlace', () => {
+    const miniMapa = fixture.nativeElement.querySelector('a.mini-mapa') as HTMLAnchorElement;
+
+    expect(miniMapa.getAttribute('href')).toBe('/mapa');
+    expect(miniMapa.getAttribute('aria-label')).toBe('Abrir el mapa');
+    expect(fixture.nativeElement.textContent).not.toContain('Ver mapa completo');
+  });
 });

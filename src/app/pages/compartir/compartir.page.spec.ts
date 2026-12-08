@@ -2,7 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { AlertController, ModalController, ToastController } from '@ionic/angular/lazy';
+import {
+  AlertController,
+  ModalController,
+  ScrollCustomEvent,
+  ToastController,
+} from '@ionic/angular/lazy';
 
 import { PARQUEOS } from '../../data/parqueos';
 import {
@@ -114,6 +119,23 @@ describe('CompartirPage', () => {
     expect(fixture.nativeElement.querySelector('ion-searchbar')).not.toBeNull();
   });
 
+  it('el parqueo recibido ofrece primero «Ver en el mapa» y la tarjeta va sin botones', async () => {
+    crear();
+    await entrar();
+
+    llega(4);
+
+    const recibido = fixture.nativeElement.querySelector('.recibido') as HTMLElement;
+    const botones = Array.from(recibido.querySelectorAll('.acciones ion-button'));
+    expect(botones.map((b) => b.textContent?.trim())).toEqual([
+      'Ver en el mapa',
+      'Guardar en favoritos',
+      'Descartar',
+      'Recibir otro',
+    ]);
+    expect(recibido.querySelector('app-tarjeta-parqueo .acciones')).toBeNull();
+  });
+
   it('guardar lo agrega a favoritos y deja la tarjeta para verlo en el mapa', async () => {
     crear();
     await entrar();
@@ -216,12 +238,12 @@ describe('CompartirPage', () => {
     }
   });
 
-  it('actualiza cada minuto el tiempo de los compartidos mientras se ve la pantalla', async () => {
-    crear();
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  it('actualiza el tiempo de los compartidos cada minuto y al volver a la app', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.setSystemTime(new Date(2026, 11, 8, 10, 0, 0));
     try {
+      crear();
       await TestBed.inject(RecibidosService).agregar(PARQUEOS[0]);
-      fixture.componentInstance.ionViewDidEnter();
       fixture.componentInstance.cambiarPestana('historial');
       fixture.detectChanges();
       const historial = () => fixture.nativeElement.querySelector('.tarjetas').textContent;
@@ -229,9 +251,13 @@ describe('CompartirPage', () => {
 
       vi.advanceTimersByTime(5 * 60_000);
       fixture.detectChanges();
-
       expect(historial()).toContain('hace 5 minutos');
-      fixture.componentInstance.ionViewWillLeave();
+
+      // En segundo plano los temporizadores no corren: solo pasa la hora
+      vi.setSystemTime(Date.now() + 10 * 60_000);
+      document.dispatchEvent(new Event('visibilitychange'));
+      fixture.detectChanges();
+      expect(historial()).toContain('hace 15 minutos');
     } finally {
       vi.useRealTimers();
     }
@@ -322,16 +348,47 @@ describe('CompartirPage', () => {
     );
   });
 
-  it('al destruirse la pantalla se detiene el reloj', () => {
+  it('al bajar, el título se va y el selector y el buscador se quedan arriba (Enviar e Historial)', () => {
     crear();
-    const detenerReloj = vi.spyOn(globalThis, 'clearInterval');
-    fixture.componentInstance.ionViewDidEnter();
-    detenerReloj.mockClear();
+    const dom = fixture.nativeElement as HTMLElement;
 
-    fixture.destroy();
+    for (const pestana of ['enviar', 'historial']) {
+      fixture.componentInstance.cambiarPestana(pestana);
+      fixture.detectChanges();
+      const controles = dom.querySelector('.controles')!;
 
-    expect(detenerReloj).toHaveBeenCalled();
-    detenerReloj.mockRestore();
+      expect(controles.querySelector('ion-segment')).not.toBeNull();
+      expect(controles.querySelector('ion-searchbar')).not.toBeNull();
+      expect(controles.contains(dom.querySelector('h1'))).toBe(false);
+      expect(getComputedStyle(controles).position).toBe('sticky');
+    }
+  });
+
+  it('el difuminado aparece solo cuando los controles llegan arriba', () => {
+    crear();
+    const dom = fixture.nativeElement as HTMLElement;
+    const controles = dom.querySelector<HTMLElement>('.controles')!;
+    const contenido = dom.querySelector<HTMLElement>('ion-content')!;
+    vi.spyOn(contenido, 'getBoundingClientRect').mockReturnValue({ top: 64 } as DOMRect);
+    const deslizar = (scrollTop: number, topControles: number) => {
+      vi.spyOn(controles, 'getBoundingClientRect').mockReturnValue({
+        top: topControles,
+      } as DOMRect);
+      fixture.componentInstance.alDeslizar({
+        target: contenido,
+        detail: { scrollTop },
+      } as unknown as ScrollCustomEvent);
+      fixture.detectChanges();
+    };
+
+    deslizar(0, 146);
+    expect(controles.classList).not.toContain('fija');
+    deslizar(40, 106);
+    expect(controles.classList).not.toContain('fija');
+    deslizar(200, 64);
+    expect(controles.classList).toContain('fija');
+    deslizar(0, 146);
+    expect(controles.classList).not.toContain('fija');
   });
 
   it('borrar el historial pide confirmación', async () => {

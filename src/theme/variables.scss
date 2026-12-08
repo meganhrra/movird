@@ -11,15 +11,44 @@
   --movird-white: #ffffff;
   --movird-ink: #292929;
   --movird-muted: #707070;
-  --movird-border: #eae3e2;
-  --movird-card-border: #f3d6d3;
+  --movird-border: #dcd1cf;
+  --movird-card-border: #dccbc7;
+  --movird-field-border: #9a8f8d;
   --movird-map: #f1f1ef;
 
-  // Etiquetas de disponibilidad
+  // Estados: disponibilidad, horario y conexión
   --movird-ok-bg: #d9f2de;
   --movird-ok-text: #287339;
   --movird-warn-bg: #fff4e0;
   --movird-warn-text: #8a4b00;
+  --movird-online-bg: #d8f5df;
+  --movird-online-text: #176b2c;
+  --movird-offline-bg: #ffe0e0;
+  --movird-offline-text: #a32020;
+
+  // Encabezado transparente sobre un mapa o una foto
+  --movird-degradado-encabezado: linear-gradient(rgba(255, 248, 247, 0.92), rgba(255, 248, 247, 0));
+
+  // Ubicación del usuario en el mapa
+  --movird-ubicacion: #296bdb;
+  --movird-ubicacion-halo: rgba(51, 115, 229, 0.18);
+
+  // Esquinas
+  --movird-radius-s: 8px;
+  --movird-radius-m: 12px;
+  --movird-radius-l: 16px;
+  --movird-radius-xl: 20px;
+  --movird-radius-pill: 999px;
+
+  // Sombras: suave para tarjetas y buscador; flotante para botones redondos; hacia arriba
+  // para las hojas de abajo
+  --movird-shadow-soft: 0 1px 2px rgba(74, 45, 42, 0.07), 0 6px 16px -2px rgba(74, 45, 42, 0.08);
+  --movird-shadow-float: 0 4px 14px rgba(74, 45, 42, 0.1);
+  --movird-shadow-sheet: 0 -4px 16px rgba(74, 45, 42, 0.08);
+
+  // Velos oscuros: sombra del marcador sobre el mapa y fondo del crédito de la foto
+  --movird-marker-shadow: rgba(0, 0, 0, 0.16);
+  --movird-overlay: rgba(0, 0, 0, 0.6);
 
   --ion-color-primary: #d53535;
   --ion-color-primary-rgb: 213, 53, 53;

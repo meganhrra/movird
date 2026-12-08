@@ -1,93 +1,126 @@
+<!-- Sin ion-content: en una hoja con el alto de su contenido, Ionic lo deja en 0 de alto -->
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-title>Enviar a un teléfono cercano</ion-title>
     <ion-buttons slot="end">
-      <ion-button aria-label="Cerrar" (click)="cerrar()">
+      <ion-button class="cerrar" aria-label="Cerrar" (click)="cerrar()">
         <ion-icon aria-hidden="true" slot="icon-only" name="close-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
-  <p class="parqueo">
-    <strong>{{ parqueo.nombre }}</strong> · {{ parqueo.tipo }} · {{ parqueo.distancia }}
-  </p>
-
+<div class="cuerpo">
   <p class="solo-lector" role="status">{{ mensaje() }}</p>
 
-  <div>
-    @if (hayProblema()) {
-      <app-problema-bluetooth [estado]="estado()" (reintentar)="buscar()"></app-problema-bluetooth>
-    } @else {
-      @switch (estado()) {
-        @case ('preparando') {
-          <div class="aviso">
-            <ion-spinner name="crescent"></ion-spinner>
-            <p>Preparando el Bluetooth…</p>
-          </div>
-        }
-        @case ('enviando') {
-          <div class="aviso">
-            <ion-spinner name="crescent"></ion-spinner>
-            <p>Enviando el parqueo…</p>
-          </div>
-        }
-        @case ('enviado') {
-          <div class="aviso">
-            <ion-icon class="listo" name="checkmark-circle" aria-hidden="true"></ion-icon>
-            <h2>¡Listo! Se envió el parqueo</h2>
-            <ion-button class="cerrar" (click)="cerrar()">Cerrar</ion-button>
-          </div>
-        }
-        @case ('error') {
-          <div class="aviso">
-            <ion-icon class="icono" name="alert-circle-outline" aria-hidden="true"></ion-icon>
-            <h2>No se pudo enviar</h2>
-            <p>Acerca los teléfonos y vuelve a intentarlo.</p>
-            <ion-button fill="outline" (click)="buscar()">
+  <ng-template #tarjetita>
+    <div class="parqueo">
+      <span class="caja-icono"
+        ><ion-icon aria-hidden="true" name="car-sport-outline"></ion-icon
+      ></span>
+      <p>
+        <strong>{{ parqueo().nombre }}</strong>
+        <span class="tipo">{{ parqueo().tipo }} · {{ parqueo() | distancia }}</span>
+      </p>
+    </div>
+  </ng-template>
+
+  @if (hayProblema()) {
+    <app-problema-bluetooth [estado]="estado()" (reintentar)="buscar()"></app-problema-bluetooth>
+  } @else {
+    @switch (estado()) {
+      @case ('enviado') {
+        <div class="listo">
+          <span class="circulo-listo">
+            <ion-icon aria-hidden="true" name="checkmark-circle"></ion-icon>
+          </span>
+          <h2>¡Listo! Se envió el parqueo</h2>
+          <ng-container *ngTemplateOutlet="tarjetita"></ng-container>
+          <ion-button expand="block" class="boton" (click)="cerrar()">Listo</ion-button>
+          <ion-button expand="block" fill="clear" class="boton" (click)="buscar()">
+            Enviar a otro teléfono
+          </ion-button>
+        </div>
+      }
+      @case ('error') {
+        <ng-container *ngTemplateOutlet="tarjetita"></ng-container>
+        <div class="aviso">
+          <ion-icon class="icono" name="alert-circle-outline" aria-hidden="true"></ion-icon>
+          <h2>No se pudo enviar</h2>
+          <p>Acerca los teléfonos y vuelve a intentarlo.</p>
+          <ion-button fill="outline" class="boton" (click)="buscar()">
+            <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+            Buscar de nuevo
+          </ion-button>
+        </div>
+      }
+      @case ('preparando') {
+        <ng-container *ngTemplateOutlet="tarjetita"></ng-container>
+        <div class="aviso">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p>Preparando el Bluetooth…</p>
+        </div>
+      }
+      @case ('enviando') {
+        <ng-container *ngTemplateOutlet="tarjetita"></ng-container>
+        <div class="aviso">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p>Enviando el parqueo…</p>
+        </div>
+      }
+      @default {
+        <ng-container *ngTemplateOutlet="tarjetita"></ng-container>
+
+        <div class="titulo-lista">
+          <h2 id="telefonos-cerca">Teléfonos cerca</h2>
+          @if (estado() === 'buscando') {
+            <span class="buscando"><i></i><i></i><i></i>Buscando…</span>
+          }
+        </div>
+
+        @if (cercanos().length > 0) {
+          <ion-list class="telefonos" lines="inset" aria-labelledby="telefonos-cerca">
+            @for (t of cercanos(); track t.id) {
+              <ion-item button detail="true" (click)="enviar(t)">
+                <span slot="start" class="caja-icono">
+                  <ion-icon aria-hidden="true" name="phone-portrait-outline"></ion-icon>
+                </span>
+                <ion-label>
+                  <h3>{{ t.nombre ?? 'Teléfono con MoviRD' }}</h3>
+                  <p class="cercania">
+                    <span class="senal" [attr.data-barras]="barras(t)" aria-hidden="true">
+                      <i></i><i></i><i></i>
+                    </span>
+                    {{ cercania(t) }}
+                  </p>
+                </ion-label>
+              </ion-item>
+            }
+          </ion-list>
+        } @else if (estado() === 'busqueda-terminada') {
+          <div class="aviso sin-telefonos">
+            <p>No encontramos ningún teléfono cerca.</p>
+            <ion-button fill="outline" class="boton" (click)="buscar()">
               <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
               Buscar de nuevo
             </ion-button>
           </div>
         }
-        @default {
-          <p class="ayuda">En el otro teléfono, abre <strong>Compartir › Recibir</strong>.</p>
 
-          @if (cercanos().length > 0) {
-            <ion-list lines="none" class="telefonos">
-              @for (t of cercanos(); track t.id) {
-                <ion-item button detail="false" (click)="enviar(t)">
-                  <ion-icon
-                    slot="start"
-                    name="phone-portrait-outline"
-                    aria-hidden="true"
-                  ></ion-icon>
-                  <ion-label>{{ t.nombre ?? 'Teléfono con MoviRD' }}</ion-label>
-                  <ion-note slot="end">{{ cercania(t) }}</ion-note>
-                </ion-item>
-              }
-            </ion-list>
-          }
-
-          @if (estado() === 'buscando') {
-            <div class="buscando">
-              <ion-spinner name="dots"></ion-spinner>
-              <span>Buscando teléfonos cercanos…</span>
-            </div>
-          } @else if (estado() === 'busqueda-terminada') {
-            @if (cercanos().length === 0) {
-              <p class="vacio">No encontramos ningún teléfono cerca.</p>
-            }
-            <div class="centro">
-              <ion-button fill="outline" (click)="buscar()">
-                <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
-                Buscar de nuevo
-              </ion-button>
-            </div>
-          }
+        @if (estado() === 'busqueda-terminada' && cercanos().length > 0) {
+          <div class="centro">
+            <ion-button fill="clear" class="boton compacto" (click)="buscar()">
+              <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+              Buscar de nuevo
+            </ion-button>
+          </div>
         }
+
+        <p class="ayuda">
+          <ion-icon aria-hidden="true" name="bluetooth-outline"></ion-icon>
+          <span>En el otro teléfono, abre <strong>Compartir › Recibir</strong>.</span>
+        </p>
       }
     }
-  </div>
-</ion-content>
+  }
+</div>

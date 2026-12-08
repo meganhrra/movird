@@ -6,6 +6,7 @@ import { IonicModule } from '@ionic/angular/lazy';
 
 import { MapaPageRoutingModule } from './mapa-routing.module';
 import { MapaPage } from './mapa.page';
+import { HojaFiltrosComponent } from '../../components/hoja-filtros/hoja-filtros.component';
 import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
 import { SharedModule } from '../../shared/shared-module';
 
@@ -16,6 +17,7 @@ import { SharedModule } from '../../shared/shared-module';
     IonicModule,
     MapaPageRoutingModule,
     TarjetaParqueoComponent,
+    HojaFiltrosComponent,
     SharedModule,
   ],
   declarations: [MapaPage],

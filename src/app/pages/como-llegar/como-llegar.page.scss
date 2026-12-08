@@ -1,0 +1,70 @@
+// El mapa llega hasta un poco debajo del borde de la hoja (sus esquinas redondeadas dejan
+// ver el mapa); lo que tapa la hoja no se usa, así el mapa puede alejarse más.
+.mapa {
+  position: absolute;
+  inset: 0 0 calc(var(--offset-bottom, 300px) - 20px);
+}
+
+.hoja {
+  display: block;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px 16px calc(24px + var(--ion-safe-area-bottom, 0px));
+  border-radius: var(--movird-radius-xl) var(--movird-radius-xl) 0 0;
+  background: var(--movird-white);
+  box-shadow: var(--movird-shadow-sheet);
+}
+
+// Asa decorativa: la hoja no se arrastra
+.asa {
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 16px;
+  border-radius: 2px;
+  background: var(--movird-card-border);
+}
+
+h1 {
+  margin: 0;
+  color: var(--movird-ink);
+  font-size: 22px;
+}
+
+.direccion {
+  margin: 4px 0 0;
+  color: var(--movird-muted);
+  font-size: 14px;
+}
+
+.distancia {
+  margin: 16px 0 0;
+  color: var(--movird-muted);
+  font-size: 15px;
+
+  strong {
+    margin-inline-end: 4px;
+    color: var(--movird-ink);
+    font-family: 'Manrope', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+  }
+}
+
+.seguir {
+  margin-top: 24px;
+}
+
+.abrelo {
+  margin: 14px 0 0;
+  color: var(--movird-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.apps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}

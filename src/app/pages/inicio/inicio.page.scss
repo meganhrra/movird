@@ -12,108 +12,114 @@
 }
 
 .ciudad {
-  margin: 8px 0 0;
+  margin: 0;
+  color: var(--movird-red);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.6px;
-  color: var(--movird-red);
 }
 
 .saludo {
-  margin: 4px 0 18px;
+  margin: 6px 0 20px;
+  color: var(--movird-ink);
   font-size: 24px;
   font-weight: 600;
-  color: var(--movird-ink);
-}
-
-.buscador {
-  --background: var(--movird-white);
-  --border-radius: 16px;
-  --box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
-  --placeholder-color: var(--movird-muted);
-  padding: 0;
-  min-height: 52px;
 }
 
 .categorias {
   display: flex;
   justify-content: space-between;
-  margin: 18px 0 24px;
+  margin: 20px 0 16px;
 }
 
 .categoria {
-  flex: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   padding: 8px 4px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--movird-radius-m);
   background: transparent;
+  color: var(--movird-ink);
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
-  color: var(--movird-ink);
 }
 
 .icono-categoria {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--movird-coral-soft);
-  color: var(--movird-red);
-  font-size: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--movird-radius-m);
+  background: var(--movird-coral-soft);
+  color: var(--movird-red);
+  font-size: 20px;
 }
 
 .seccion-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: baseline;
-  margin: 8px 0 12px;
+  min-height: 45px;
+  margin-bottom: 8px;
 
   h2 {
     margin: 0;
+    color: var(--movird-ink);
     font-size: 17px;
     font-weight: 500;
-    color: var(--movird-ink);
   }
 
+  // "Ver todas" se ve pequeño, pero se toca en 45 de alto
   a {
-    font-size: 12px;
-    font-weight: 700;
+    padding: 14px 0;
     color: var(--movird-red);
+    font-size: 13px;
+    font-weight: 700;
     text-decoration: none;
   }
 }
 
 .mini-mapa {
   display: block;
-  width: 100%;
-  aspect-ratio: 3 / 1;
-  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  border-radius: var(--movird-radius-xl);
   background: var(--movird-map);
-  margin-bottom: 22px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 127px;
+    object-fit: cover;
+  }
 }
 
 .lista {
-  background: transparent;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  padding: 0;
   // Espacio para que el botón flotante no tape la última tarjeta
   margin-bottom: 72px;
+  background: transparent;
 }
 
 .vacio {
   margin: 16px 0;
-  text-align: center;
-  font-size: 13px;
   color: var(--movird-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+// Ionic lo deja a 10 de la esquina; en MoviRD el margen es 16
+ion-fab {
+  right: calc(16px + var(--ion-safe-area-right, 0px));
+  bottom: calc(16px + var(--ion-safe-area-bottom, 0px));
 }
 
 .fab-ubicacion {

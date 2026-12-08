@@ -1,37 +1,119 @@
-<ion-header class="movird-header ion-no-border">
+@let lista = resultados();
+
+<!-- Un solo encabezado: en la vista de mapa se vuelve transparente y el mapa pasa por detrás -->
+<ion-header
+  class="movird-header ion-no-border"
+  [class.encabezado-flotante]="vista() === 'mapa'"
+  [class.con-difuminado]="vista() === 'lista' && bajado()"
+>
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/inicio" text="" aria-label="Volver"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ titulo() }}</ion-title>
+    <ion-title
+      ><span class="pastilla">{{ atajo().titulo }}</span></ion-title
+    >
     <div class="header-spacer" slot="end"></div>
   </ion-toolbar>
   <app-estado-red></app-estado-red>
+  <!-- En el encabezado para que no se vayan al bajar por la lista -->
+  <ion-toolbar class="barra-controles">
+    <div class="controles">
+      <ion-segment
+        class="selector lista-o-mapa"
+        aria-label="Ver como"
+        [value]="vista()"
+        (ionChange)="elegirVista($event.detail.value)"
+      >
+        <ion-segment-button value="lista" layout="icon-start">
+          <ion-icon aria-hidden="true" name="list-outline"></ion-icon>
+          <ion-label>Lista</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="mapa" layout="icon-start">
+          <ion-icon aria-hidden="true" name="map-outline"></ion-icon>
+          <ion-label>Mapa</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+
+      <div class="buscador-fila">
+        <ion-searchbar
+          placeholder="Buscar parqueo o zona"
+          class="buscador"
+          [value]="busqueda()"
+          (ionInput)="busqueda.set($event.detail.value ?? '')"
+        ></ion-searchbar>
+        <ion-button
+          class="boton-filtro"
+          [class.activo]="hayFiltros()"
+          aria-label="Filtrar parqueos"
+          (click)="filtrosAbiertos.set(true)"
+        >
+          <ion-icon aria-hidden="true" slot="icon-only" name="options-outline"></ion-icon>
+        </ion-button>
+      </div>
+    </div>
+  </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding contenido-centrado">
-  <div class="filtros">
-    @for (c of chips; track c.id) {
-      <ion-chip [class.activo]="filtro() === c.id" (click)="elegirFiltro(c.id)">
-        {{ c.texto }}
-      </ion-chip>
+<ion-content
+  [fullscreen]="vista() === 'mapa'"
+  [scrollY]="vista() === 'lista'"
+  [class.ion-padding]="vista() === 'lista'"
+  [class.contenido-centrado]="vista() === 'lista'"
+  [scrollEvents]="true"
+  (ionScroll)="alDeslizar($event)"
+>
+  @if (vista() === 'mapa') {
+    @if (lista.length > 0) {
+      <app-mapa-parqueo class="mapa" [parqueo]="lista[0]" [ancla]="0.45"></app-mapa-parqueo>
+    } @else {
+      <div class="mapa vacio-mapa"></div>
     }
-  </div>
+  }
 
-  <p class="resumen">
-    {{ resultados().length }} {{ resultados().length === 1 ? 'parqueo' : 'parqueos' }} · del más
-    cercano al más lejano
-  </p>
-
-  @if (resultados().length > 0) {
+  @if (lista.length === 0) {
+    <app-estado-vacio
+      class="vacio"
+      [class.flotante]="vista() === 'mapa'"
+      [icono]="vista() === 'lista' ? 'car-outline' : undefined"
+      titulo="No hay parqueos con este filtro"
+      texto="Prueba con otro o mira todos."
+    >
+      <ion-button class="boton tonal" (click)="verTodos()">Ver todos</ion-button>
+    </app-estado-vacio>
+  } @else if (vista() === 'lista') {
+    <div class="resumen">
+      <h2>{{ lista.length }} {{ lista.length === 1 ? 'parqueo' : 'parqueos' }}</h2>
+      <p>Más cercanos primero</p>
+    </div>
     <ion-list lines="none" class="lista">
-      @for (p of resultados(); track p.id) {
+      @for (p of lista; track p.id) {
         <ion-item class="item-tarjeta">
           <app-tarjeta-parqueo [parqueo]="p"></app-tarjeta-parqueo>
         </ion-item>
       }
     </ion-list>
   } @else {
-    <p class="vacio">No hay parqueos con este filtro.</p>
+    <app-tarjeta-parqueo class="tarjeta-flotante" [parqueo]="lista[0]">
+      <ion-button
+        class="boton compacto"
+        [routerLink]="['/parqueo', lista[0].id, 'como-llegar']"
+        (pointerdown)="$event.stopPropagation()"
+      >
+        <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
+        Cómo llegar
+      </ion-button>
+    </app-tarjeta-parqueo>
   }
 </ion-content>
+
+<app-hoja-filtros
+  [abierta]="filtrosAbiertos()"
+  [filtros]="elegidos()"
+  [cantidad]="lista.length"
+  [mostrarTipo]="mostrarTipo()"
+  [mostrarAbiertos]="mostrarAbiertos()"
+  (cambiar)="cambiarFiltros($event)"
+  (limpiar)="limpiarFiltros()"
+  (cerrar)="filtrosAbiertos.set(false)"
+></app-hoja-filtros>

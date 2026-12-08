@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RefresherCustomEvent, ToastController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
-import { chevronDownCircle, trashOutline } from 'ionicons/icons';
+import { chevronDownCircle, heartOutline, trashOutline } from 'ionicons/icons';
 import { Parqueo } from '../../data/parqueos';
 import { FavoritosService } from '../../services/favoritos.service';
 import { MENSAJE_SIN_CONEXION, SincronizacionService } from '../../services/sincronizacion.service';
@@ -20,7 +20,7 @@ export class FavoritosPage {
   favoritos = this.favoritosService.lista;
 
   constructor() {
-    addIcons({ chevronDownCircle, trashOutline });
+    addIcons({ chevronDownCircle, heartOutline, trashOutline });
   }
 
   async quitarFavorito(parqueo: Parqueo) {

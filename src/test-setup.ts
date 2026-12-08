@@ -14,3 +14,13 @@ if (!window.matchMedia) {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+// jsdom tampoco trae ResizeObserver (lo usan el Mapa y el mapa de cada parqueo). Las pruebas
+// que necesitan un tamaño lo simulan por su cuenta
+if (!globalThis.ResizeObserver) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}

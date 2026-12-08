@@ -1,5 +1,5 @@
-import { Component, Input, OnDestroy, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, OnDestroy, inject, input } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import {
   ActionSheetController,
   IonicModule,
@@ -9,30 +9,35 @@ import {
 import { addIcons } from 'ionicons';
 import {
   carSportOutline,
-  chevronForwardOutline,
   closeOutline,
   heart,
   heartOutline,
   mapOutline,
   paperPlaneOutline,
 } from 'ionicons/icons';
+import { textoDistancia } from '../../data/formato-parqueo';
 import { Parqueo } from '../../data/parqueos';
 import { BluetoothService } from '../../services/bluetooth.service';
 import { FavoritosService } from '../../services/favoritos.service';
-import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
+import { DistanciaPipe } from '../../shared/distancia.pipe';
+import { cambiarFavoritoConAviso } from '../../shared/favorito-con-aviso';
+import { PrecioPipe } from '../../shared/precio.pipe';
+import { HorarioParqueoComponent } from '../horario-parqueo/horario-parqueo.component';
 import { abrirEnviarParqueo } from '../compartir-cerca/compartir-cerca.component';
 
 @Component({
   selector: 'app-tarjeta-parqueo',
   standalone: true,
-  imports: [IonicModule],
+  imports: [IonicModule, RouterLink, HorarioParqueoComponent, DistanciaPipe, PrecioPipe],
   templateUrl: './tarjeta-parqueo.component.html',
   styleUrls: ['./tarjeta-parqueo.component.scss'],
 })
 export class TarjetaParqueoComponent implements OnDestroy {
-  @Input({ required: true }) parqueo!: Parqueo;
+  readonly parqueo = input.required<Parqueo>();
   // Id de un botón flotante de la pantalla, para que el aviso salga encima y no lo tape
-  @Input() anclaAviso?: string;
+  readonly anclaAviso = input<string>();
+  // En Compartir › Parqueo recibido las acciones van debajo de la tarjeta, no dentro
+  readonly conAcciones = input(true);
 
   private actionSheetCtrl = inject(ActionSheetController);
   private modalCtrl = inject(ModalController);
@@ -48,7 +53,6 @@ export class TarjetaParqueoComponent implements OnDestroy {
   constructor() {
     addIcons({
       carSportOutline,
-      chevronForwardOutline,
       closeOutline,
       heart,
       heartOutline,
@@ -87,35 +91,31 @@ export class TarjetaParqueoComponent implements OnDestroy {
   }
 
   esFavorito(): boolean {
-    return this.favoritos.esFavorito(this.parqueo.id);
+    return this.favoritos.esFavorito(this.parqueo().id);
   }
 
-  async cambiarFavorito() {
-    const favorito = !this.esFavorito();
-    const { sinConexion } = await this.favoritos.cambiar(this.parqueo.id, favorito);
-
-    const accion = favorito ? 'Guardado en favoritos' : 'Quitado de favoritos';
-    const aviso = await this.toastCtrl.create({
-      message: sinConexion ? MENSAJE_SIN_CONEXION : accion,
-      duration: sinConexion ? 3000 : 1500,
-      position: 'bottom',
-      positionAnchor: this.anclaAviso,
-    });
-    await aviso.present();
+  cambiarFavorito(): Promise<void> {
+    return cambiarFavoritoConAviso(
+      this.favoritos,
+      this.toastCtrl,
+      this.parqueo().id,
+      this.anclaAviso(),
+    );
   }
 
   private async abrirOpciones() {
     this.temporizador = undefined;
+    const parqueo = this.parqueo();
     const hoja = await this.actionSheetCtrl.create({
-      header: this.parqueo.nombre,
-      subHeader: `${this.parqueo.tipo} · ${this.parqueo.distancia}`,
+      header: parqueo.nombre,
+      subHeader: `${parqueo.tipo} · ${textoDistancia(parqueo)}`,
       cssClass: 'hoja-movird',
       buttons: [
         {
           text: 'Ver en el mapa',
           icon: 'map-outline',
           handler: () => {
-            this.router.navigate(['/mapa'], { queryParams: { id: this.parqueo.id } });
+            this.router.navigate(['/mapa'], { queryParams: { id: parqueo.id } });
           },
         },
         {
@@ -131,7 +131,7 @@ export class TarjetaParqueoComponent implements OnDestroy {
                 text: 'Enviar a un teléfono cercano',
                 icon: 'paper-plane-outline',
                 handler: () => {
-                  void abrirEnviarParqueo(this.modalCtrl, this.parqueo);
+                  void abrirEnviarParqueo(this.modalCtrl, parqueo);
                 },
               },
             ]

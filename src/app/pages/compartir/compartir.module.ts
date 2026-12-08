@@ -5,6 +5,7 @@ import { IonicModule } from '@ionic/angular/lazy';
 
 import { CompartirPageRoutingModule } from './compartir-routing.module';
 import { CompartirPage } from './compartir.page';
+import { EstadoVacioComponent } from '../../components/estado-vacio/estado-vacio.component';
 import { ProblemaBluetoothComponent } from '../../components/problema-bluetooth/problema-bluetooth.component';
 import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
 import { SharedModule } from '../../shared/shared-module';
@@ -15,6 +16,7 @@ import { SharedModule } from '../../shared/shared-module';
     IonicModule,
     CompartirPageRoutingModule,
     ProblemaBluetoothComponent,
+    EstadoVacioComponent,
     TarjetaParqueoComponent,
     SharedModule,
   ],

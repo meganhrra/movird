@@ -4,7 +4,9 @@ import {
   PARQUEOS,
   SIN_FILTROS,
   coincideBusqueda,
+  combinarFiltros,
   cumpleFiltros,
+  hayFiltros,
   estaAbierto,
   ordenarPorDistancia,
 } from './parqueos';
@@ -61,5 +63,67 @@ describe('cumpleFiltros', () => {
     const ids = PARQUEOS.filter((p) => cumpleFiltros(p, filtros, tarde)).map((p) => p.id);
 
     expect(ids).toEqual([1, 3]);
+  });
+});
+
+// Los datos de demostración alimentan los enlaces de Google Maps, Waze y el teléfono:
+// un error aquí manda al usuario a otro lugar o a otro número
+describe('PARQUEOS', () => {
+  it('cada parqueo tiene un id distinto', () => {
+    const ids = PARQUEOS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('las coordenadas caen dentro de Santiago de los Caballeros', () => {
+    for (const { coordenadas } of PARQUEOS) {
+      expect(coordenadas.lat).toBeGreaterThan(19.4);
+      expect(coordenadas.lat).toBeLessThan(19.52);
+      expect(coordenadas.lng).toBeGreaterThan(-70.76);
+      expect(coordenadas.lng).toBeLessThan(-70.64);
+    }
+  });
+
+  it('los teléfonos son de ejemplo (555-01xx) y de un código de área dominicano', () => {
+    for (const { telefono } of PARQUEOS) {
+      expect(telefono).toMatch(/^(809|829|849)-555-01\d\d$/);
+    }
+  });
+
+  it('el horario y los espacios tienen sentido', () => {
+    for (const p of PARQUEOS) {
+      expect(p.abre).toBeGreaterThanOrEqual(0);
+      expect(p.cierra).toBeLessThanOrEqual(24);
+      expect(p.abre).toBeLessThan(p.cierra);
+      if (p.disponibilidad.estado === 'confirmada') {
+        expect(p.disponibilidad.libres).toBeLessThanOrEqual(p.capacidad);
+      }
+    }
+  });
+});
+
+describe('combinarFiltros', () => {
+  const publicos: Filtros = { ...SIN_FILTROS, tipo: 'Público' };
+
+  it('lo que fija el atajo no se puede quitar desde la hoja', () => {
+    const elegidos: Filtros = { tipo: 'Privado', soloAbiertos: true, soloConfirmados: true };
+
+    expect(combinarFiltros(publicos, elegidos)).toEqual({
+      tipo: 'Público',
+      soloAbiertos: true,
+      soloConfirmados: true,
+    });
+  });
+
+  it('sin atajo, manda lo que se eligió en la hoja', () => {
+    const elegidos: Filtros = { ...SIN_FILTROS, tipo: 'Privado' };
+
+    expect(combinarFiltros(SIN_FILTROS, elegidos)).toEqual(elegidos);
+  });
+});
+
+describe('hayFiltros', () => {
+  it('solo es verdad si se eligió algo', () => {
+    expect(hayFiltros(SIN_FILTROS)).toBe(false);
+    expect(hayFiltros({ ...SIN_FILTROS, soloConfirmados: true })).toBe(true);
   });
 });
