@@ -40,27 +40,38 @@ src/
 │   ├── components/
 │   │   ├── compartir-cerca/    ventana para enviar un parqueo por Bluetooth
 │   │   ├── estado-red/         banner de conexión (sin conexión, en línea, sincronizado)
+│   │   ├── estado-vacio/       aviso cuando no hay nada que mostrar
+│   │   ├── hoja-filtros/       filtros del Mapa y de Resultados
+│   │   ├── horario-parqueo/    "Abierto las 24 horas", "Cerrado hasta las 7:00 a. m."...
+│   │   ├── mapa-parqueo/       recorte del mapa con el parqueo y, en Cómo llegar, la ruta
 │   │   ├── problema-bluetooth/ aviso de Bluetooth apagado, sin permiso o no compatible
 │   │   └── tarjeta-parqueo/    tarjeta de cada parqueo
-│   ├── data/parqueos.ts     datos de demostración
+│   ├── data/
+│   │   ├── parqueos.ts          datos de demostración y filtros
+│   │   ├── formato-parqueo.ts   precio, distancia y horario en texto
+│   │   ├── enlaces.ts           Google Maps, Waze y teléfono
+│   │   └── mapa-imagen.ts       marcadores y rutas de ejemplo sobre la imagen del mapa
 │   ├── pages/
 │   │   ├── inicio/
 │   │   ├── mapa/
 │   │   ├── favoritos/
 │   │   ├── compartir/       enviar y recibir parqueos por Bluetooth
-│   │   └── resultados/
+│   │   ├── resultados/      lista o mapa de los parqueos de cada atajo
+│   │   ├── detalles/        /parqueo/:id
+│   │   └── como-llegar/     /parqueo/:id/como-llegar
 │   ├── services/
 │   │   ├── bluetooth.service.ts       enviar y recibir parqueos por Bluetooth LE
 │   │   ├── network.service.ts         estado de la red
 │   │   ├── recibidos.service.ts       parqueos compartidos contigo
 │   │   ├── almacenamiento.service.ts  Ionic Storage
 │   │   ├── favoritos.service.ts       favoritos guardados en el teléfono
+│   │   ├── reloj.service.ts           hora actual para "Abierto" y "Cerrado"
 │   │   └── sincronizacion.service.ts  cola de pendientes y envío a Firebase
-│   ├── shared/              módulo con componentes que usan varias pantallas
+│   ├── shared/              pipes de precio y distancia, guard de /parqueo/:id y aviso de favoritos
 │   └── testing/             servicios falsos para las pruebas
-├── assets/img/              imágenes del mapa (capturas de Google Maps con los pines)
+├── assets/img/              imágenes del mapa (capturas de Google Maps con los pines) y foto de Detalles
 ├── environments/            URL de Firebase
-├── theme/variables.scss     colores
+├── theme/variables.scss     colores, esquinas y sombras
 └── global.scss              fuentes y estilos generales
 ```
 
@@ -78,6 +89,14 @@ src/
 - Se usa `@capgo/capacitor-bluetooth-low-energy` porque `@capacitor-community/bluetooth-le` no puede anunciarse. `@capacitor/device` da la versión de Android (hasta Android 11, buscar necesita la ubicación encendida).
 - Android: los permisos están en `AndroidManifest.xml`. iOS: hay que agregar la plataforma (`npx cap add ios`, necesita una Mac) y la clave `NSBluetoothAlwaysUsageDescription` en `Info.plist`.
 - En el navegador no está disponible: la Web Bluetooth API no puede anunciarse.
+
+## Detalles y Cómo llegar
+
+- Detalles abre en `/parqueo/:id`. Si el parqueo no existe (un enlace viejo, por ejemplo), la app vuelve a Inicio.
+- "Llamar", Google Maps y Waze son enlaces normales (`tel:` y las direcciones de cada app). Capacitor los abre con la app del teléfono, sin plugins.
+- Las calles y coordenadas son reales (OpenStreetMap). Los precios y los teléfonos son de demostración (los 555-01xx están reservados para ejemplos).
+- En Cómo llegar, la ubicación y la ruta son de ejemplo, trazadas sobre la imagen del mapa. En la Unidad VI saldrán del GPS y de un servicio de rutas.
+- La foto de Detalles es de Unsplash (Benjamin Lehman) y se muestra como "Foto ilustrativa".
 
 ## Forma de trabajo
 
