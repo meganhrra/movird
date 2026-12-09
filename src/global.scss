@@ -258,6 +258,10 @@ ion-modal.hoja-auto {
   --height: auto;
 }
 
+ion-modal.hoja-auto::part(content) {
+  border-radius: var(--movird-radius-xl) var(--movird-radius-xl) 0 0;
+}
+
 ion-modal.hoja-auto .ion-page {
   position: relative;
   contain: content;
