@@ -12,6 +12,7 @@ Proyecto de Programación de Dispositivos Móviles (ISW-307), UAPA.
 - Ionic Storage para guardar datos en el teléfono
 - Firebase Realtime Database para sincronizar los datos guardados sin conexión
 - Bluetooth LE (`@capgo/capacitor-bluetooth-low-energy`) para enviar un parqueo a un teléfono cercano
+- `@capacitor/geolocation` para la ubicación del teléfono
 
 ## Cómo correrlo
 
@@ -50,6 +51,7 @@ src/
 │   │   ├── parqueos.ts          datos de demostración y filtros
 │   │   ├── formato-parqueo.ts   precio, distancia y horario en texto
 │   │   ├── enlaces.ts           Google Maps, Waze y teléfono
+│   │   ├── geo.ts               distancia con la fórmula de Haversine y radio
 │   │   └── mapa-imagen.ts       marcadores y rutas de ejemplo sobre la imagen del mapa
 │   ├── pages/
 │   │   ├── inicio/
@@ -66,6 +68,7 @@ src/
 │   │   ├── almacenamiento.service.ts  Ionic Storage
 │   │   ├── favoritos.service.ts       favoritos guardados en el teléfono
 │   │   ├── reloj.service.ts           hora actual para "Abierto" y "Cerrado"
+│   │   ├── ubicacion.service.ts       posición, permiso y rastreo del GPS
 │   │   └── sincronizacion.service.ts  cola de pendientes y envío a Firebase
 │   ├── shared/              pipes de precio y distancia, guard de /parqueo/:id y aviso de favoritos
 │   └── testing/             servicios falsos para las pruebas
@@ -89,6 +92,13 @@ src/
 - Se usa `@capgo/capacitor-bluetooth-low-energy` porque `@capacitor-community/bluetooth-le` no puede anunciarse. `@capacitor/device` da la versión de Android (hasta Android 11, buscar necesita la ubicación encendida).
 - Android: los permisos están en `AndroidManifest.xml`. iOS: hay que agregar la plataforma (`npx cap add ios`, necesita una Mac) y la clave `NSBluetoothAlwaysUsageDescription` en `Info.plist`.
 - En el navegador no está disponible: la Web Bluetooth API no puede anunciarse.
+
+## Ubicación
+
+- `UbicacionService` guarda la última posición del teléfono y avisa si falta el permiso, la ubicación está apagada o no hay señal. El permiso se pide al usar la ubicación, no al abrir la app.
+- `seguir()` devuelve la función que detiene el rastreo. Una página la llama en `ionViewWillLeave`, porque Ionic no la destruye al navegar hacia adelante; una hoja o un componente, en `ngOnDestroy`.
+- Android: los permisos están en `AndroidManifest.xml`. iOS: hacen falta `NSLocationWhenInUseUsageDescription` y `NSLocationAlwaysAndWhenInUseUsageDescription` en `Info.plist`.
+- En el navegador, el permiso lo pide el propio navegador y solo funciona con HTTPS o en `localhost`.
 
 ## Detalles y Cómo llegar
 
