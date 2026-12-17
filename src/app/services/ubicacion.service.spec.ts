@@ -1,0 +1,253 @@
+import { TestBed } from '@angular/core/testing';
+
+import {
+  PluginUbicacionFalso,
+  lecturaDePrueba,
+  proveerPluginUbicacionFalso,
+} from '../testing/ubicacion-falsa';
+import { UbicacionService, estadoPorError } from './ubicacion.service';
+
+// Deja correr lo que el servicio hace en fila con el plugin
+const terminar = () => new Promise((resolver) => setTimeout(resolver));
+
+const SIN_PERMISO = { code: 'OS-PLUG-GLOC-0003' };
+const TIEMPO_AGOTADO = { code: 'OS-PLUG-GLOC-0010' };
+
+describe('estadoPorError', () => {
+  it.each([
+    ['OS-PLUG-GLOC-0003', 'sin-permiso'],
+    ['OS-PLUG-GLOC-0008', 'sin-permiso'],
+    ['OS-PLUG-GLOC-0007', 'apagada'],
+    ['OS-PLUG-GLOC-0009', 'apagada'],
+    ['OS-PLUG-GLOC-0017', 'apagada'],
+    ['OS-PLUG-GLOC-0010', 'sin-senal'],
+    ['OS-PLUG-GLOC-0002', 'error'],
+    ['OS-PLUG-GLOC-0018', 'error'],
+  ])('en el teléfono, %s es %s', (code, estado) => {
+    expect(estadoPorError({ code })).toBe(estado);
+  });
+
+  it.each([
+    [1, 'sin-permiso'],
+    [2, 'sin-senal'],
+    [3, 'sin-senal'],
+  ])('en el navegador, el código %s es %s', (code, estado) => {
+    expect(estadoPorError({ code })).toBe(estado);
+  });
+
+  it('un error sin código es un error', () => {
+    expect(estadoPorError(new Error('falló'))).toBe('error');
+    expect(estadoPorError(null)).toBe('error');
+  });
+});
+
+describe('UbicacionService', () => {
+  let plugin: PluginUbicacionFalso;
+  let servicio: UbicacionService;
+
+  beforeEach(() => {
+    plugin = new PluginUbicacionFalso();
+    TestBed.configureTestingModule({ providers: [proveerPluginUbicacionFalso(plugin)] });
+    servicio = TestBed.inject(UbicacionService);
+  });
+
+  it('empieza sin posición y sin haberla pedido', () => {
+    expect(servicio.posicion()).toBeNull();
+    expect(servicio.estado()).toBe('inactivo');
+    expect(plugin.lecturasPedidas).toHaveLength(0);
+  });
+
+  describe('pedir', () => {
+    it('busca y después muestra la posición del GPS', async () => {
+      plugin.lectura = lecturaDePrueba(19.452, -70.6937, 12, 5000);
+
+      const pedido = servicio.pedir();
+      expect(servicio.estado()).toBe('buscando');
+      await pedido;
+
+      expect(servicio.estado()).toBe('en-vivo');
+      expect(servicio.posicion()).toEqual({
+        coordenadas: { lat: 19.452, lng: -70.6937 },
+        precision: 12,
+        altitud: null,
+        velocidad: null,
+        rumbo: null,
+        hora: 5000,
+      });
+    });
+
+    it('pide la ubicación precisa', async () => {
+      await servicio.pedir();
+
+      expect(plugin.lecturasPedidas[0].enableHighAccuracy).toBe(true);
+    });
+
+    it('cambia el estado según el error', async () => {
+      plugin.errorAlLeer = SIN_PERMISO;
+
+      await servicio.pedir();
+
+      expect(servicio.estado()).toBe('sin-permiso');
+    });
+
+    it('conserva la última posición si después falla', async () => {
+      await servicio.pedir();
+      plugin.errorAlLeer = TIEMPO_AGOTADO;
+
+      await servicio.pedir();
+
+      expect(servicio.estado()).toBe('sin-senal');
+      expect(servicio.posicion()?.coordenadas).toEqual({ lat: 19.45003, lng: -70.69638 });
+    });
+  });
+
+  describe('revisar', () => {
+    it('no lee la posición si todavía no hay permiso', async () => {
+      plugin.permiso = 'prompt';
+
+      await servicio.revisar();
+
+      expect(plugin.lecturasPedidas).toHaveLength(0);
+      expect(servicio.estado()).toBe('inactivo');
+    });
+
+    it('lee la posición si ya hay permiso', async () => {
+      await servicio.revisar();
+
+      expect(servicio.estado()).toBe('en-vivo');
+    });
+
+    it('también lee si solo se dio la ubicación aproximada', async () => {
+      plugin.soloAproximada = true;
+
+      await servicio.revisar();
+
+      expect(servicio.estado()).toBe('en-vivo');
+    });
+
+    it('avisa si el permiso se negó, sin volver a pedirlo', async () => {
+      plugin.permiso = 'denied';
+
+      await servicio.revisar();
+
+      expect(plugin.lecturasPedidas).toHaveLength(0);
+      expect(servicio.estado()).toBe('sin-permiso');
+    });
+
+    it('avisa si la ubicación del teléfono está apagada', async () => {
+      plugin.errorAlRevisar = { code: 'OS-PLUG-GLOC-0007' };
+
+      await servicio.revisar();
+
+      expect(servicio.estado()).toBe('apagada');
+    });
+
+    it('no muestra un error si el navegador no puede revisar el permiso', async () => {
+      plugin.errorAlRevisar = { code: 'UNAVAILABLE' };
+
+      await servicio.revisar();
+
+      expect(servicio.estado()).toBe('inactivo');
+    });
+  });
+
+  describe('seguir', () => {
+    it('abre un rastreo al ritmo pedido', async () => {
+      servicio.seguir(2000);
+      await terminar();
+
+      expect(plugin.cantidadDeRastreos()).toBe(1);
+      expect(plugin.rastreosAbiertos[0]).toEqual(
+        expect.objectContaining({ interval: 2000, minimumUpdateInterval: 2000, maximumAge: 0 }),
+      );
+    });
+
+    it('muestra cada lectura y los errores del rastreo', async () => {
+      servicio.seguir();
+      await terminar();
+      expect(servicio.estado()).toBe('buscando');
+
+      plugin.emitir(lecturaDePrueba(19.45, -70.69, 8, 1000));
+      expect(servicio.estado()).toBe('en-vivo');
+
+      plugin.emitir(null, TIEMPO_AGOTADO);
+      expect(servicio.estado()).toBe('sin-senal');
+      expect(servicio.posicion()?.coordenadas).toEqual({ lat: 19.45, lng: -70.69 });
+
+      plugin.emitir(lecturaDePrueba(19.451, -70.69, 8, 3000));
+      expect(servicio.estado()).toBe('en-vivo');
+      expect(servicio.posicion()?.coordenadas.lat).toBe(19.451);
+    });
+
+    it('dos pantallas comparten un solo rastreo y cada una detiene solo lo suyo', async () => {
+      const detenerMapa = servicio.seguir();
+      const detenerHoja = servicio.seguir();
+      await terminar();
+      expect(plugin.rastreosAbiertos).toHaveLength(1);
+
+      detenerHoja();
+      detenerHoja();
+      await terminar();
+      expect(plugin.cantidadDeRastreos()).toBe(1);
+
+      detenerMapa();
+      await terminar();
+      expect(plugin.cantidadDeRastreos()).toBe(0);
+    });
+
+    it('usa el ritmo más rápido y vuelve al otro cuando ese termina', async () => {
+      servicio.seguir(5000);
+      const detenerSiguiendo = servicio.seguir(2000);
+      await terminar();
+      expect(plugin.cantidadDeRastreos()).toBe(1);
+      expect(plugin.rastreosAbiertos.at(-1)?.interval).toBe(2000);
+
+      detenerSiguiendo();
+      await terminar();
+
+      expect(plugin.cantidadDeRastreos()).toBe(1);
+      expect(plugin.rastreosAbiertos.at(-1)?.interval).toBe(5000);
+    });
+
+    it('ignora lo que llegue de un rastreo ya detenido', async () => {
+      const detener = servicio.seguir();
+      await terminar();
+      detener();
+      await terminar();
+
+      plugin.emitirTarde(lecturaDePrueba(19.45, -70.69));
+
+      expect(servicio.posicion()).toBeNull();
+    });
+
+    it('una lectura vieja no reemplaza a una más nueva', async () => {
+      servicio.seguir();
+      await terminar();
+      plugin.emitir(lecturaDePrueba(19.46, -70.7, 8, 9000));
+      plugin.lectura = lecturaDePrueba(19.45, -70.69, 8, 4000);
+
+      await servicio.pedir();
+
+      expect(servicio.posicion()?.coordenadas.lat).toBe(19.46);
+    });
+
+    it('si se detiene antes de la primera lectura, deja de buscar', async () => {
+      const detener = servicio.seguir();
+      await terminar();
+
+      detener();
+
+      expect(servicio.estado()).toBe('inactivo');
+    });
+  });
+
+  it('marca la precisión baja cuando pasa de 50 m', async () => {
+    plugin.lectura = lecturaDePrueba(19.45, -70.69, 50);
+    await servicio.pedir();
+    expect(servicio.precisionBaja()).toBe(false);
+
+    plugin.lectura = lecturaDePrueba(19.45, -70.69, 51, 2000);
+    await servicio.pedir();
+    expect(servicio.precisionBaja()).toBe(true);
+  });
+});
