@@ -8,6 +8,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
@@ -26,7 +27,8 @@ import {
   ordenarPorDistancia,
 } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
-import { aLatLng, crearMapa, iconoParqueo } from '../../shared/mapa-osm';
+import { UbicacionService } from '../../services/ubicacion.service';
+import { TuUbicacionEnMapa, aLatLng, crearMapa, iconoParqueo } from '../../shared/mapa-osm';
 
 // Alto que ocupan el encabezado (64) y el buscador (8 + 52 + 12) encima del mapa
 const ALTO_CONTROLES = 136;
@@ -39,6 +41,8 @@ const MARGEN_ARRIBA = 72;
 const MARGEN_ABAJO = 36;
 // Más cerca que esto, un solo parqueo llenaría la pantalla
 const ZOOM_ENCUADRE = 17;
+// Al centrar en ti se ven al menos 300 m alrededor, aunque la precisión sea mejor
+const ALREDEDOR_M = 300;
 
 @Component({
   selector: 'app-mapa',
@@ -62,6 +66,9 @@ export class MapaPage implements OnInit, OnDestroy {
   private reloj = inject(RelojService);
   private gestureCtrl = inject(GestureController);
   private menuCtrl = inject(MenuController);
+  private ubicacion = inject(UbicacionService);
+  private detenerRastreo?: () => void;
+  private tuUbicacion?: TuUbicacionEnMapa;
   private gestoPanel?: Gesture;
   private observador?: ResizeObserver;
   private mapa = signal<L.Map | null>(null);
@@ -107,12 +114,25 @@ export class MapaPage implements OnInit, OnDestroy {
       });
 
     effect(() => this.dibujarMarcadores());
+
+    // Mientras no se toque el mapa, sigue a la persona
+    effect(() => {
+      const posicion = this.ubicacion.posicion();
+      if (!this.mapa()) {
+        return;
+      }
+      this.tuUbicacion?.mostrar(posicion);
+      if (posicion && !this.movido) {
+        untracked(() => this.recentrarMapa());
+      }
+    });
   }
 
   ngOnInit() {
     const mapa = crearMapa(this.visor.nativeElement);
     // Abajo a la izquierda, porque a la derecha está el botón de centrar
     mapa.attributionControl.setPosition('bottomleft');
+    this.tuUbicacion = new TuUbicacionEnMapa(mapa);
     this.mapa.set(mapa);
     // Con los eventos del mapa no se distingue un acercamiento de la persona de uno del código
     L.DomEvent.on(mapa.getContainer(), 'pointerdown wheel keydown', () => {
@@ -146,9 +166,11 @@ export class MapaPage implements OnInit, OnDestroy {
     this.gestoPanel.enable();
   }
 
-  // Deslizar desde el borde abre el menú; aquí ese gesto es para mover el mapa
+  // Deslizar desde el borde abre el menú; aquí ese gesto es para mover el mapa. El permiso de
+  // ubicación se pide aquí, al abrir el Mapa, y no al abrir la app
   ionViewWillEnter() {
     this.menuCtrl.swipeGesture(false);
+    this.detenerRastreo = this.ubicacion.seguir();
   }
 
   // Leaflet mide el mapa al crearlo, pero la animación de Ionic al entrar cambia el tamaño
@@ -158,6 +180,7 @@ export class MapaPage implements OnInit, OnDestroy {
 
   ionViewWillLeave() {
     this.menuCtrl.swipeGesture(true);
+    this.detenerRastreo?.();
   }
 
   ngOnDestroy() {
@@ -199,13 +222,19 @@ export class MapaPage implements OnInit, OnDestroy {
     }
   }
 
-  // Encuadra los parqueos que se ven, entre el buscador y el panel de abajo. Solo se anima con
-  // el botón: si Leaflet está animando un acercamiento, ignora el encuadre siguiente, y al abrir
-  // el Mapa llegan varios seguidos
+  // Centra en tu ubicación si ya se conoce; si no, encuadra los parqueos que se ven. Siempre
+  // entre el buscador y el panel de abajo. Solo se anima con el botón: si Leaflet está animando
+  // un acercamiento, ignora el encuadre siguiente, y al abrir el Mapa llegan varios seguidos
   recentrarMapa({ animar = false } = {}) {
+    const posicion = this.ubicacion.posicion();
     const lista = this.visibles().length ? this.visibles() : PARQUEOS;
+    const zona = posicion
+      ? L.latLng(aLatLng(posicion.coordenadas)).toBounds(
+          Math.max(ALREDEDOR_M, posicion.precision * 2),
+        )
+      : L.latLngBounds(lista.map((p) => aLatLng(p.coordenadas)));
     this.movido = false;
-    this.mapa()?.fitBounds(L.latLngBounds(lista.map((p) => aLatLng(p.coordenadas))), {
+    this.mapa()?.fitBounds(zona, {
       ...this.espacioLibre(),
       maxZoom: ZOOM_ENCUADRE,
       animate: animar,
