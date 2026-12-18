@@ -379,7 +379,90 @@ ion-refresher-content ion-spinner {
 }
 
 // Las capas de Leaflet usan z-index de hasta 1000. Así se quedan dentro del mapa y no tapan
-// el encabezado ni los paneles que flotan encima
+// el encabezado ni los paneles que flotan encima. El fondo se ve mientras cargan los mosaicos
+// o si no hay internet
 .leaflet-container {
   isolation: isolate;
+  background: var(--movird-map);
+  font-family: inherit;
+}
+
+// Leaflet crea los marcadores fuera de los componentes, por eso sus estilos van aquí
+.marcador-parqueo {
+  .pin {
+    position: absolute;
+    inset: 0;
+    width: 32px;
+    height: 32px;
+    fill: var(--movird-red);
+    filter: drop-shadow(0 1px 1px var(--movird-marker-shadow));
+    transition: transform 0.15s ease;
+    transform-origin: 50% 94%;
+
+    circle {
+      fill: var(--movird-white);
+    }
+  }
+
+  .halo {
+    position: absolute;
+    top: 26px;
+    left: 8px;
+    width: 16px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--movird-marker-shadow);
+  }
+
+  .etiqueta {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    padding: 4px 10px;
+    border-radius: var(--movird-radius-pill);
+    background: var(--movird-red);
+    box-shadow: var(--movird-shadow-float);
+    color: var(--movird-white);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  &.elegido .pin {
+    transform: scale(1.3);
+  }
+}
+
+.punto-usuario {
+  border: 3px solid var(--movird-white);
+  border-radius: 50%;
+  background: var(--movird-ubicacion);
+  box-shadow: 0 1px 3px var(--movird-marker-shadow);
+
+  // Triángulo arriba del punto que gira alrededor de su centro
+  .rumbo {
+    position: absolute;
+    inset: -14px;
+    transition: transform 0.3s ease;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      border: 7px solid transparent;
+      border-top: 0;
+      border-bottom: 10px solid var(--movird-ubicacion);
+      transform: translateX(-50%);
+    }
+  }
+}
+
+.circulo-precision {
+  fill: var(--movird-ubicacion);
+  fill-opacity: 0.12;
+  stroke: var(--movird-ubicacion);
+  stroke-opacity: 0.35;
+  stroke-width: 1;
 }
