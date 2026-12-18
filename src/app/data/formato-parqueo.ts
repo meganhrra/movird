@@ -36,6 +36,12 @@ export function textoDistancia(parqueo: Parqueo): string {
   return `${parqueo.distanciaKm.toFixed(1)} km`;
 }
 
+// Cerca se cuenta en metros, redondeados como se diría en la calle; desde 1 km, en kilómetros
+export function textoMetros(metros: number): string {
+  const redondo = metros < 100 ? Math.round(metros) : Math.round(metros / 10) * 10;
+  return redondo < 1000 ? `${redondo} m` : `${(metros / 1000).toFixed(1)} km`;
+}
+
 export function textoHace(minutos: number): string {
   if (minutos < 1) {
     return 'Ahora mismo';

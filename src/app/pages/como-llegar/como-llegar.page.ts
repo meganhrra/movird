@@ -3,6 +3,8 @@ import { ToastController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import { navigateOutline } from 'ionicons/icons';
 import { enlaceGoogleMaps, enlaceWaze } from '../../data/enlaces';
+import { textoMetros } from '../../data/formato-parqueo';
+import { distanciaMetros } from '../../data/geo';
 import { Parqueo, buscarParqueo } from '../../data/parqueos';
 import { UbicacionService } from '../../services/ubicacion.service';
 
@@ -27,6 +29,12 @@ export class ComoLlegarPage {
   private detenerRastreo?: () => void;
 
   readonly tu = this.ubicacion.posicion;
+  readonly buscando = computed(() => this.ubicacion.estado() === 'buscando');
+  // Lo que mide la línea recta del mapa, desde ti hasta el parqueo
+  readonly distancia = computed(() => {
+    const tu = this.tu();
+    return tu ? textoMetros(distanciaMetros(tu.coordenadas, this.parqueo().coordenadas)) : null;
+  });
 
   constructor() {
     addIcons({ navigateOutline });

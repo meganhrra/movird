@@ -4,6 +4,7 @@ import {
   textoHace,
   textoHora,
   textoHorarioSemana,
+  textoMetros,
   textoPrecio,
 } from './formato-parqueo';
 import { PARQUEOS } from './parqueos';
@@ -54,6 +55,14 @@ describe('textos cortos', () => {
     expect(textoPrecio(centro)).toBe('RD$ 100');
     expect(textoDistancia(centro)).toBe('0.5 km');
     expect(textoDistancia({ ...centro, distanciaKm: 2 })).toBe('2.0 km');
+  });
+
+  it('distancia en metros hasta 1 km y en kilómetros desde ahí', () => {
+    expect(textoMetros(8.4)).toBe('8 m');
+    expect(textoMetros(171)).toBe('170 m');
+    expect(textoMetros(994)).toBe('990 m');
+    expect(textoMetros(996)).toBe('1.0 km');
+    expect(textoMetros(1249)).toBe('1.2 km');
   });
 
   it('hace cuánto se confirmó', () => {

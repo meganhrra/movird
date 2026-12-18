@@ -33,11 +33,30 @@ describe('ComoLlegarPage', () => {
     fixture.detectChanges();
   });
 
-  it('muestra el parqueo y la distancia en línea recta', () => {
+  const distancia = () =>
+    pagina().querySelector('.distancia')?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('muestra el parqueo y lo que mide la línea recta desde ti', () => {
+    // Desde Parqueo Centro hasta Calle del Sol hay 171 m
+    ubicacion.posicion.set(posicionDePrueba({ lat: 19.45003, lng: -70.69638 }, 12));
+    fixture.detectChanges();
+
     expect(pagina().querySelector('h1')?.textContent?.trim()).toBe('Parqueo Calle del Sol');
-    expect(pagina().querySelector('.distancia')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      '0.8 km de ti, en línea recta',
-    );
+    expect(distancia()).toBe('170 m de ti, en línea recta');
+  });
+
+  it('mientras busca tu ubicación lo dice', () => {
+    ubicacion.estado.set('buscando');
+    fixture.detectChanges();
+
+    expect(distancia()).toBe('Buscando dónde estás…');
+  });
+
+  it('sin tu ubicación no inventa una distancia', () => {
+    ubicacion.estado.set('sin-permiso');
+    fixture.detectChanges();
+
+    expect(distancia()).toBe('Activa tu ubicación para ver la distancia.');
   });
 
   it('abre la ruta en Google Maps y en Waze hacia las coordenadas del parqueo', () => {
