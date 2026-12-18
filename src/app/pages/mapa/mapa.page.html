@@ -10,24 +10,15 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" [scrollY]="false">
-  <!-- Visor del mapa: con un dedo se mueve la imagen y con dos se acerca (pellizco) -->
+  <!-- Mapa de Leaflet: con un dedo se mueve y con dos se acerca. Va dentro de un contenedor
+       porque Leaflet cambia la posición del elemento donde se crea -->
   <div
-    #visor
     class="visor-mapa"
-    (touchstart)="tocarMapa($event)"
-    (touchmove)="moverMapa($event)"
-    (touchend)="soltarMapa($event)"
-    (touchcancel)="soltarMapa($event)"
+    role="region"
+    aria-label="Mapa de parqueos"
+    [style.--mapa-abajo]="altoPanelVisible() + 'px'"
   >
-    <img
-      class="mapa"
-      src="assets/img/mapa-santiago.webp"
-      alt="Mapa de parqueos en el centro de Santiago"
-      draggable="false"
-      [style.width.px]="anchoImagen()"
-      [style.height.px]="altoImagen()"
-      [style.transform]="transformacionMapa()"
-    />
+    <div #visor class="mapa"></div>
   </div>
 
   <div class="buscador-fila">
@@ -55,7 +46,11 @@
     [style.transform]="arrastrePanel()"
   >
     <!-- Va pegado al panel, justo encima, para no tapar los marcadores (como Google Maps) -->
-    <ion-button class="boton-redondo recentrar" aria-label="Centrar mapa" (click)="recentrarMapa()">
+    <ion-button
+      class="boton-redondo recentrar"
+      aria-label="Centrar mapa"
+      (click)="recentrarMapa({ animar: true })"
+    >
       <ion-icon aria-hidden="true" slot="icon-only" name="navigate-outline"></ion-icon>
     </ion-button>
 
@@ -88,7 +83,7 @@
             button
             detail="false"
             [class.activo]="p.id === seleccionado().id"
-            (click)="seleccionado.set(p)"
+            (click)="elegir(p)"
           >
             <ion-icon aria-hidden="true" name="location-sharp" slot="start"></ion-icon>
             <ion-label>{{ p.nombre }}</ion-label>

@@ -3,6 +3,8 @@
 .mapa {
   position: absolute;
   inset: 0 0 calc(var(--offset-bottom, 300px) - 20px);
+  // El mapa pasa 20px por debajo de la hoja: la atribución se sube para que se vea
+  --mapa-abajo: 20px;
 }
 
 .hoja {

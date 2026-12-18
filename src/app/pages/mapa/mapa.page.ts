@@ -5,12 +5,15 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { Gesture, GestureController } from '@ionic/angular/lazy';
+import { Gesture, GestureController, MenuController } from '@ionic/angular/lazy';
+import * as L from 'leaflet';
 import { addIcons } from 'ionicons';
 import { locationSharp, navigateOutline, optionsOutline } from 'ionicons/icons';
 import {
@@ -23,23 +26,23 @@ import {
   hayFiltros,
   ordenarPorDistancia,
 } from '../../data/parqueos';
-import { CENTRO_MARCADORES, IMAGEN_MAPA } from '../../data/mapa-imagen';
 import { RelojService } from '../../services/reloj.service';
 import { UbicacionService } from '../../services/ubicacion.service';
+import { TuUbicacionEnMapa, crearMapa, aLatLng, iconoParqueo } from '../../shared/mapa-osm';
 
-// La imagen se muestra a 1 punto por cada 5 píxeles como mínimo, así las calles se leen
-// aunque el visor sea pequeño
-const PIXELES_POR_PUNTO = 5;
-const ESCALA_MAXIMA = 3;
 // Alto que ocupan el encabezado (64) y el buscador (8 + 52 + 12) encima del mapa
 const ALTO_CONTROLES = 136;
 // Parte del panel que se sigue viendo cuando está bajado
 const PANEL_ASOMADO = 92; // igual que en .panel-inferior.bajado
-
-interface Punto {
-  x: number;
-  y: number;
-}
+// Espacio que se deja al encuadrar: a los lados, media etiqueta; arriba, el pin con su etiqueta;
+// abajo, la atribución
+const MARGEN_LADO = 72;
+const MARGEN_ARRIBA = 72;
+const MARGEN_ABAJO = 36;
+// Más cerca que esto, un solo parqueo llenaría la pantalla
+const ZOOM_ENCUADRE = 17;
+// Al centrar en ti se ven al menos 300 m alrededor, aunque la precisión sea mejor
+const ALREDEDOR_M = 300;
 
 @Component({
   selector: 'app-mapa',
@@ -56,16 +59,6 @@ export class MapaPage implements OnInit, OnDestroy {
   filtrosAbiertos = signal(false);
   seleccionado = signal<Parqueo>(PARQUEOS[0]);
 
-  // Mapa: tamaño de la imagen a escala 1, zoom y desplazamiento
-  anchoImagen = signal(0);
-  altoImagen = signal(0);
-  escalaMapa = signal(1);
-  posicionMapa = signal<Punto>({ x: 0, y: 0 });
-  transformacionMapa = computed(() => {
-    const { x, y } = this.posicionMapa();
-    return `translate(${x}px, ${y}px) scale(${this.escalaMapa()})`;
-  });
-
   // Panel de abajo: se baja y se sube
   panelBajado = signal(false);
   arrastrePanel = signal<string | null>(null);
@@ -73,20 +66,41 @@ export class MapaPage implements OnInit, OnDestroy {
   private reloj = inject(RelojService);
   private ubicacion = inject(UbicacionService);
   private gestureCtrl = inject(GestureController);
+  private menuCtrl = inject(MenuController);
+  private detenerRastreo?: () => void;
+  private tuUbicacion?: TuUbicacionEnMapa;
   private gestoPanel?: Gesture;
   private observador?: ResizeObserver;
-  private altoPanel = 0;
-  private vistaInicial = true;
-  private ultimoPunto: Punto | null = null;
-  private distanciaInicial = 0;
-  private escalaInicial = 1;
+  private mapa = signal<L.Map | null>(null);
+  private marcadores = new Map<number, L.Marker>();
+  private elegidoEnMapa?: number;
+  // Si la persona tocó el mapa, ya no se vuelve a encuadrar solo
+  private movido = false;
+
+  // Alto del panel cuando está arriba; el mapa deja ese espacio libre abajo
+  private altoPanel = signal(0);
+  protected altoPanelVisible = computed(() =>
+    this.panelBajado() ? PANEL_ASOMADO : this.altoPanel(),
+  );
 
   hayFiltros = computed(() => hayFiltros(this.filtros()));
+
+  // En el mapa van todos los que coinciden con la búsqueda y los filtros
+  visibles = computed(() =>
+    PARQUEOS.filter(
+      (p) =>
+        coincideBusqueda(p, this.busqueda()) &&
+        cumpleFiltros(p, this.filtros(), this.reloj.ahora()),
+    ),
+  );
 
   // Sin búsqueda ni filtros, los 3 más cercanos; con alguno, todos los que coincidan
   cercanos = computed(() => {
     const texto = this.busqueda();
-    const lista = ordenarPorDistancia(PARQUEOS, this.ubicacion.posicion()?.coordenadas).filter(
+    const lista = ordenarPorDistancia(
+      this.visibles(),
+      this.ubicacion.posicion()?.coordenadas,
+    ).filter(
       (p) => coincideBusqueda(p, texto) && cumpleFiltros(p, this.filtros(), this.reloj.ahora()),
     );
     return texto.trim() || this.hayFiltros() ? lista : lista.slice(0, 3);
@@ -104,10 +118,35 @@ export class MapaPage implements OnInit, OnDestroy {
           this.seleccionado.set(parqueo);
         }
       });
+
+    effect(() => this.dibujarMarcadores());
+
+    // Mientras no se toque el mapa, sigue a la persona
+    effect(() => {
+      const posicion = this.ubicacion.posicion();
+      if (!this.mapa()) {
+        return;
+      }
+      this.tuUbicacion?.mostrar(posicion);
+      if (posicion && !this.movido) {
+        untracked(() => this.recentrarMapa());
+      }
+    });
   }
 
   ngOnInit() {
-    // Si cambia el tamaño de la pantalla o del panel, se vuelve a ajustar el mapa
+    const mapa = crearMapa(this.visor.nativeElement);
+    // Abajo a la izquierda, porque a la derecha está el botón de centrar
+    mapa.attributionControl.setPosition('bottomleft');
+    this.tuUbicacion = new TuUbicacionEnMapa(mapa);
+    this.mapa.set(mapa);
+    // Con los eventos del mapa no se distingue un acercamiento de la persona de uno del código
+    L.DomEvent.on(mapa.getContainer(), 'pointerdown wheel keydown', () => {
+      this.movido = true;
+    });
+    this.recentrarMapa();
+
+    // Si cambia el tamaño de la pantalla o del panel, Leaflet tiene que volver a medir el mapa
     this.observador = new ResizeObserver(() => this.medirMapa());
     this.observador.observe(this.visor.nativeElement);
     this.observador.observe(this.panel.nativeElement);
@@ -133,9 +172,35 @@ export class MapaPage implements OnInit, OnDestroy {
     this.gestoPanel.enable();
   }
 
+  // Deslizar desde el borde abre el menú; aquí ese gesto es para mover el mapa. El permiso de
+  // ubicación se pide aquí, al abrir el Mapa, y no al abrir la app
+  ionViewWillEnter() {
+    this.menuCtrl.swipeGesture(false);
+    this.detenerRastreo = this.ubicacion.seguir();
+  }
+
+  // Leaflet mide el mapa al crearlo, pero la animación de Ionic al entrar cambia el tamaño
+  ionViewDidEnter() {
+    this.mapa()?.invalidateSize();
+  }
+
+  ionViewWillLeave() {
+    this.menuCtrl.swipeGesture(true);
+    this.detenerRastreo?.();
+  }
+
   ngOnDestroy() {
     this.gestoPanel?.destroy();
     this.observador?.disconnect();
+    this.mapa()?.remove();
+  }
+
+  // Al tocar un marcador o una fila de la lista
+  elegir(parqueo: Parqueo) {
+    this.seleccionado.set(parqueo);
+    this.cambiarPanel(false);
+    this.movido = true;
+    this.mapa()?.panInside(aLatLng(parqueo.coordenadas), this.espacioLibre());
   }
 
   buscar(texto: string) {
@@ -158,55 +223,28 @@ export class MapaPage implements OnInit, OnDestroy {
 
   cambiarPanel(bajado: boolean) {
     this.panelBajado.set(bajado);
-    this.medirMapa();
-  }
-
-  tocarMapa(event: TouchEvent) {
-    this.prepararToques(event.touches);
-  }
-
-  moverMapa(event: TouchEvent) {
-    const toques = event.touches;
-
-    if (toques.length === 1 && this.ultimoPunto) {
-      const punto = this.puntoEnVisor(toques[0]);
-      this.desplazar(punto.x - this.ultimoPunto.x, punto.y - this.ultimoPunto.y);
-      this.ultimoPunto = punto;
-    } else if (toques.length === 2 && this.distanciaInicial > 0) {
-      const centro = this.centroDeToques(toques);
-      const escala = Math.min(
-        ESCALA_MAXIMA,
-        Math.max(1, (this.escalaInicial * this.calcularDistancia(toques)) / this.distanciaInicial),
-      );
-
-      // El punto entre los dos dedos se queda en su sitio mientras se acerca
-      const factor = escala / this.escalaMapa();
-      const { x, y } = this.posicionMapa();
-      this.escalaMapa.set(escala);
-      this.moverA({
-        x: centro.x - (centro.x - x) * factor,
-        y: centro.y - (centro.y - y) * factor,
-      });
+    if (!this.movido) {
+      this.recentrarMapa();
     }
   }
 
-  soltarMapa(event: TouchEvent) {
-    // Si queda un dedo en la pantalla, se sigue moviendo desde ahí
-    this.prepararToques(event.touches);
-  }
-
-  // Vista inicial: los parqueos quedan entre el buscador y el panel de abajo
-  recentrarMapa() {
-    this.vistaInicial = true;
-    this.escalaMapa.set(1);
-    const { clientWidth: ancho, clientHeight: alto } = this.visor.nativeElement;
-    const centroLibre = (ALTO_CONTROLES + alto - this.altoPanelVisible()) / 2;
-    this.posicionMapa.set(
-      this.limitar({
-        x: ancho / 2 - this.anchoImagen() * CENTRO_MARCADORES.x,
-        y: centroLibre - this.altoImagen() * CENTRO_MARCADORES.y,
-      }),
-    );
+  // Centra en tu ubicación si ya se conoce; si no, encuadra los parqueos que se ven. Siempre
+  // entre el buscador y el panel de abajo. Solo se anima con el botón: si Leaflet está animando
+  // un acercamiento, ignora el encuadre siguiente, y al abrir el Mapa llegan varios seguidos
+  recentrarMapa({ animar = false } = {}) {
+    const posicion = this.ubicacion.posicion();
+    const lista = this.visibles().length ? this.visibles() : PARQUEOS;
+    const zona = posicion
+      ? L.latLng(aLatLng(posicion.coordenadas)).toBounds(
+          Math.max(ALREDEDOR_M, posicion.precision * 2),
+        )
+      : L.latLngBounds(lista.map((p) => aLatLng(p.coordenadas)));
+    this.movido = false;
+    this.mapa()?.fitBounds(zona, {
+      ...this.espacioLibre(),
+      maxZoom: ZOOM_ENCUADRE,
+      animate: animar,
+    });
   }
 
   // Si el parqueo de la tarjeta queda fuera de la lista, se muestra el primero que sí aparece
@@ -217,74 +255,62 @@ export class MapaPage implements OnInit, OnDestroy {
     }
   }
 
-  // La imagen cubre el mapa visible (como object-fit: cover, pero se puede mover) y nunca
-  // se muestra más pequeña que el mínimo para leer las calles
   private medirMapa() {
-    const { clientWidth: ancho } = this.visor.nativeElement;
-    this.altoPanel = this.panel.nativeElement.offsetHeight;
-    const alto = this.altoCubierto();
-    if (ancho === 0 || alto <= 0) {
+    this.altoPanel.set(this.panel.nativeElement.offsetHeight);
+    const mapa = this.mapa();
+    if (!mapa || this.visor.nativeElement.clientHeight === 0) {
       return;
     }
-
-    const proporcion = IMAGEN_MAPA.ancho / IMAGEN_MAPA.alto;
-    const anchoQueCubre = ancho / alto <= proporcion ? alto * proporcion : ancho;
-    const anchoInicial = Math.max(anchoQueCubre, IMAGEN_MAPA.ancho / PIXELES_POR_PUNTO);
-    this.anchoImagen.set(anchoInicial);
-    this.altoImagen.set(anchoInicial / proporcion);
-
-    if (this.vistaInicial) {
+    mapa.invalidateSize();
+    // Al crearlo todavía no tenía tamaño, y el panel cambia de alto al cargar
+    if (!this.movido) {
       this.recentrarMapa();
-    } else {
-      this.moverA(this.posicionMapa());
     }
   }
 
-  // En el teléfono el panel ocupa todo el ancho, así que la imagen solo tiene que cubrir hasta
-  // él y caben todos los parqueos. En la tablet el panel es más angosto y la imagen también
-  // cubre lo que queda a sus lados
-  private altoCubierto(): number {
-    const visor = this.visor.nativeElement;
-    if (this.panel.nativeElement.offsetWidth < visor.clientWidth) {
-      return visor.clientHeight;
-    }
-    return visor.clientHeight - this.altoPanelVisible();
-  }
-
-  private altoPanelVisible(): number {
-    return this.panelBajado() ? PANEL_ASOMADO : this.altoPanel;
-  }
-
-  private prepararToques(toques: TouchList) {
-    this.ultimoPunto = toques.length === 1 ? this.puntoEnVisor(toques[0]) : null;
-    this.distanciaInicial = toques.length === 2 ? this.calcularDistancia(toques) : 0;
-    this.escalaInicial = this.escalaMapa();
-  }
-
-  private desplazar(dx: number, dy: number) {
-    const { x, y } = this.posicionMapa();
-    this.moverA({ x: x + dx, y: y + dy });
-  }
-
-  private moverA(punto: Punto) {
-    const nuevo = this.limitar(punto);
-    const anterior = this.posicionMapa();
-    if (nuevo.x !== anterior.x || nuevo.y !== anterior.y || this.escalaMapa() !== 1) {
-      this.vistaInicial = false;
-    }
-    this.posicionMapa.set(nuevo);
-  }
-
-  // Ajusta la posición para no dejar espacios vacíos en los bordes del visor
-  private limitar(punto: Punto): Punto {
-    const ancho = this.visor.nativeElement.clientWidth;
-    const alto = this.altoCubierto();
-    const anchoActual = this.anchoImagen() * this.escalaMapa();
-    const altoActual = this.altoImagen() * this.escalaMapa();
+  // Lo que tapan el buscador y el panel, para que nada quede debajo de ellos
+  private espacioLibre(): L.FitBoundsOptions {
     return {
-      x: Math.min(0, Math.max(ancho - anchoActual, punto.x)),
-      y: Math.min(0, Math.max(alto - altoActual, punto.y)),
+      paddingTopLeft: [MARGEN_LADO, ALTO_CONTROLES + MARGEN_ARRIBA],
+      paddingBottomRight: [MARGEN_LADO, this.altoPanelVisible() + MARGEN_ABAJO],
     };
+  }
+
+  // Un marcador por parqueo visible. El elegido es más grande y lleva su nombre
+  private dibujarMarcadores() {
+    const mapa = this.mapa();
+    if (!mapa) {
+      return;
+    }
+    const visibles = new Set(this.visibles().map((p) => p.id));
+    const elegido = this.seleccionado().id;
+    for (const parqueo of PARQUEOS) {
+      const marcador = this.marcadorDe(parqueo);
+      if (visibles.has(parqueo.id)) {
+        marcador.addTo(mapa);
+      } else {
+        marcador.remove();
+      }
+      if (parqueo.id === elegido || parqueo.id === this.elegidoEnMapa) {
+        const esElegido = parqueo.id === elegido;
+        marcador
+          .setIcon(iconoParqueo(parqueo.nombre, { etiqueta: esElegido, elegido: esElegido }))
+          .setZIndexOffset(esElegido ? 500 : 0);
+      }
+    }
+    this.elegidoEnMapa = elegido;
+  }
+
+  private marcadorDe(parqueo: Parqueo): L.Marker {
+    let marcador = this.marcadores.get(parqueo.id);
+    if (!marcador) {
+      marcador = L.marker(aLatLng(parqueo.coordenadas), {
+        icon: iconoParqueo(parqueo.nombre),
+        title: parqueo.nombre,
+      }).on('click', () => this.elegir(parqueo));
+      this.marcadores.set(parqueo.id, marcador);
+    }
+    return marcador;
   }
 
   private puedeArrastrarPanel(destino: EventTarget | null): boolean {
@@ -294,30 +320,12 @@ export class MapaPage implements OnInit, OnDestroy {
   }
 
   private recorridoPanel(): number {
-    return Math.max(0, this.altoPanel - PANEL_ASOMADO);
+    return Math.max(0, this.altoPanel() - PANEL_ASOMADO);
   }
 
   // Cuánto baja el panel mientras se arrastra (0 = arriba, recorrido completo = bajado)
   private posicionPanel(deltaY: number): number {
     const inicio = this.panelBajado() ? this.recorridoPanel() : 0;
     return Math.min(this.recorridoPanel(), Math.max(0, inicio + deltaY));
-  }
-
-  private puntoEnVisor(toque: Touch): Punto {
-    const caja = this.visor.nativeElement.getBoundingClientRect();
-    return { x: toque.clientX - caja.left, y: toque.clientY - caja.top };
-  }
-
-  private centroDeToques(toques: TouchList): Punto {
-    const a = this.puntoEnVisor(toques[0]);
-    const b = this.puntoEnVisor(toques[1]);
-    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  }
-
-  private calcularDistancia(toques: TouchList): number {
-    const dx = toques[0].clientX - toques[1].clientX;
-    const dy = toques[0].clientY - toques[1].clientY;
-
-    return Math.sqrt(dx * dx + dy * dy);
   }
 }

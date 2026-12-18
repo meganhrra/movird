@@ -91,11 +91,10 @@
   border-radius: var(--movird-radius-xl);
   background: var(--movird-map);
 
-  img {
-    display: block;
-    width: 100%;
+  app-mapa-parqueo {
     height: 127px;
-    object-fit: cover;
+    // El mapa es solo una vista previa: el toque es del enlace que lo rodea
+    pointer-events: none;
   }
 }
 
