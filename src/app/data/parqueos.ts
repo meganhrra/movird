@@ -1,3 +1,5 @@
+import { distanciaMetros } from './geo';
+
 export interface Coordenadas {
   lat: number;
   lng: number;
@@ -11,7 +13,7 @@ export interface Parqueo {
   id: number;
   nombre: string;
   tipo: 'Público' | 'Privado';
-  // De demostración; en la Unidad VI se calcula desde la ubicación del usuario
+  // Ya no se usa: la distancia se calcula desde la ubicación del usuario (Parte 3 lo quita)
   distanciaKm: number;
   precioHora: number; // en pesos dominicanos
   abre: number; // hora en formato 24 h; abre 0 y cierra 24 es abierto las 24 horas
@@ -164,8 +166,15 @@ export function buscarParqueo(id: number | string | null | undefined): Parqueo |
   return PARQUEOS.find((p) => p.id === Number(id));
 }
 
-export function ordenarPorDistancia(lista: Parqueo[]): Parqueo[] {
-  return [...lista].sort((a, b) => a.distanciaKm - b.distanciaKm);
+// Con ubicación, el más cercano va primero. Sin ella no se puede ordenar y la lista queda igual
+export function ordenarPorDistancia(lista: Parqueo[], desde?: Coordenadas | null): Parqueo[] {
+  if (!desde) {
+    return [...lista];
+  }
+  return lista
+    .map((parqueo) => ({ parqueo, metros: distanciaMetros(desde, parqueo.coordenadas) }))
+    .sort((a, b) => a.metros - b.metros)
+    .map(({ parqueo }) => parqueo);
 }
 
 export function abreTodoElDia(parqueo: Parqueo): boolean {

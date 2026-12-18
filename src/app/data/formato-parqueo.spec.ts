@@ -1,6 +1,7 @@
 import {
   estadoHorario,
-  textoDistancia,
+  textoDistanciaA,
+  textoDistanciaMetros,
   textoHace,
   textoHora,
   textoHorarioSemana,
@@ -49,11 +50,34 @@ describe('textoHorarioSemana', () => {
   });
 });
 
+describe('textoDistanciaMetros', () => {
+  it('cerca de ti, en metros redondeados a 10', () => {
+    expect(textoDistanciaMetros(53.8)).toBe('50 m');
+    expect(textoDistanciaMetros(338)).toBe('340 m');
+    expect(textoDistanciaMetros(3)).toBe('10 m');
+  });
+
+  it('desde 1 km, en kilómetros con un decimal', () => {
+    expect(textoDistanciaMetros(1040)).toBe('1.0 km');
+    expect(textoDistanciaMetros(2460)).toBe('2.5 km');
+  });
+});
+
+describe('textoDistanciaA', () => {
+  it('calcula la distancia en línea recta desde donde está la persona', () => {
+    // Las Carreras queda a unos 266 m de este punto
+    expect(textoDistanciaA(PARQUEOS[3], { lat: 19.4505, lng: -70.6965 })).toBe('270 m');
+  });
+
+  it('sin ubicación no inventa una distancia', () => {
+    expect(textoDistanciaA(centro, null)).toBeNull();
+    expect(textoDistanciaA(centro, undefined)).toBeNull();
+  });
+});
+
 describe('textos cortos', () => {
-  it('precio y distancia', () => {
+  it('precio', () => {
     expect(textoPrecio(centro)).toBe('RD$ 100');
-    expect(textoDistancia(centro)).toBe('0.5 km');
-    expect(textoDistancia({ ...centro, distanciaKm: 2 })).toBe('2.0 km');
   });
 
   it('hace cuánto se confirmó', () => {
