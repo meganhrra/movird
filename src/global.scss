@@ -387,6 +387,13 @@ ion-refresher-content ion-spinner {
   font-family: inherit;
 }
 
+// Si un panel tapa la parte de abajo del mapa, la página pone su alto en --mapa-abajo y la
+// atribución se queda encima de él
+.leaflet-bottom {
+  bottom: var(--mapa-abajo, 0px);
+  transition: bottom 0.25s ease;
+}
+
 // Leaflet crea los marcadores fuera de los componentes, por eso sus estilos van aquí
 .marcador-parqueo {
   .pin {
