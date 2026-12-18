@@ -36,6 +36,8 @@
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 /* @import "@ionic/angular/css/palettes/dark.system.css"; */
 
+@import 'leaflet/dist/leaflet.css';
+
 @import '@fontsource/manrope/600.css';
 @import '@fontsource/manrope/700.css';
 @import '@fontsource/manrope/800.css';
@@ -374,4 +376,10 @@ ion-refresher-content ion-spinner {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+// Las capas de Leaflet usan z-index de hasta 1000. Así se quedan dentro del mapa y no tapan
+// el encabezado ni los paneles que flotan encima
+.leaflet-container {
+  isolation: isolate;
 }
