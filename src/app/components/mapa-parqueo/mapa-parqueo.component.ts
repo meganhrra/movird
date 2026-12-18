@@ -3,157 +3,140 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  computed,
+  afterNextRender,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
-import {
-  CENTRO_MARCADORES,
-  IMAGEN_MAPA,
-  PuntoEnImagen,
-  marcadorEnImagen,
-} from '../../data/mapa-imagen';
-import { Parqueo } from '../../data/parqueos';
+import * as L from 'leaflet';
+import { PARQUEOS, Parqueo } from '../../data/parqueos';
+import type { Posicion } from '../../services/ubicacion.service';
+import { TuUbicacionEnMapa, aLatLng, crearMapa, iconoParqueo } from '../../shared/mapa-osm';
 
-// Igual que el Mapa: 1 punto de pantalla por cada 5 píxeles de la imagen (más o menos)
-const ESCALA_MINIMA = 0.21;
-// Espacio que se deja entre un punto y el borde. A los lados cuenta la mitad de la etiqueta
-// (unos 70 en un nombre largo) y arriba su alto (58), para que nunca se corte
-const MARGEN = 16;
-const MEDIA_ETIQUETA = 70;
-const ALTO_ETIQUETA = 58;
+// Un solo parqueo se ve de cerca, como en la calle
+const ZOOM_PARQUEO = 16;
+// Al mostrar varios puntos se deja espacio para lo que sobresale: arriba, el pin (y la etiqueta,
+// si la hay); a los lados, media etiqueta; abajo, la atribución
+const MARGEN_PIN = 36;
+const MARGEN_ETIQUETA = 64;
+const MARGEN_LADO = 16;
+const MEDIA_ETIQUETA = 72;
+const MARGEN_ABAJO = 24;
 
-interface Punto {
-  x: number;
-  y: number;
-}
-
-interface Vista {
-  ancho: number;
-  x: number;
-  y: number;
-  marca: Punto;
-  ruta?: { tu: Punto; puntos: string };
-}
-
-// Con ruta, también dibuja la ubicación del usuario y el camino hasta el parqueo
+// Mapa pequeño de un parqueo (Detalles, Resultados, Cómo llegar). Sin parqueo muestra todos
+// (Inicio). Con tu posición, dibuja una línea recta desde ti hasta el parqueo
 @Component({
   selector: 'app-mapa-parqueo',
   standalone: true,
-  template: `
-    <img
-      [src]="imagen.src"
-      [alt]="'Mapa de la zona de ' + parqueo().nombre"
-      draggable="false"
-      [style.width.px]="vista().ancho"
-      [style.left.px]="vista().x"
-      [style.top.px]="vista().y"
-    />
-    @if (marcador()) {
-      @if (vista().ruta; as ruta) {
-        <svg class="ruta" aria-hidden="true">
-          <polyline class="borde" [attr.points]="ruta.puntos" />
-          <polyline [attr.points]="ruta.puntos" />
-        </svg>
-        <span
-          class="tu"
-          [style.left.px]="ruta.tu.x"
-          [style.top.px]="ruta.tu.y"
-          aria-hidden="true"
-        ></span>
-      }
-      <span class="marca" [style.left.px]="vista().marca.x" [style.top.px]="vista().marca.y">
-        <span class="halo" aria-hidden="true"></span>
-        <span class="etiqueta" aria-hidden="true">{{ parqueo().nombre }}</span>
-      </span>
-    }
-  `,
+  template: '',
   styleUrls: ['./mapa-parqueo.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapaParqueoComponent {
-  readonly parqueo = input.required<Parqueo>();
+  readonly parqueo = input<Parqueo>();
+  readonly tu = input<Posicion | null>(null);
   // Altura, como fracción del alto del cuadro, donde se quiere el centro de lo que se muestra
   readonly ancla = input(0.5);
-  readonly escala = input(ESCALA_MINIMA);
-  readonly ruta = input<readonly PuntoEnImagen[]>();
+  // Si se puede mover y acercar con los dedos. Quieto, no pelea con el scroll de la pantalla
+  readonly movible = input(false);
 
-  protected readonly imagen = IMAGEN_MAPA;
-  private tamano = signal({ ancho: 0, alto: 0 });
-
-  protected marcador = computed(() => marcadorEnImagen(this.parqueo()));
-
-  // Sin marcador (Los Jardines) se muestra la zona del centro, sin etiqueta ni ruta
-  protected vista = computed<Vista>(() => {
-    const { ancho, alto } = this.tamano();
-    const marcador = this.marcador();
-    const ruta = marcador ? this.ruta() : undefined;
-    const destino = marcador ?? CENTRO_MARCADORES;
-    const puntos = ruta?.length ? [...ruta, destino] : [destino];
-
-    const xs = puntos.map((p) => p.x);
-    const ys = puntos.map((p) => p.y);
-    const caja = {
-      x: Math.min(...xs),
-      y: Math.min(...ys),
-      ancho: (Math.max(...xs) - Math.min(...xs)) * IMAGEN_MAPA.ancho,
-      alto: (Math.max(...ys) - Math.min(...ys)) * IMAGEN_MAPA.alto,
-    };
-
-    // Se aleja lo necesario para que quepa todo, sin dejar bordes vacíos
-    const cubre = Math.max(ancho / IMAGEN_MAPA.ancho, alto / IMAGEN_MAPA.alto);
-    const cabe = Math.min(
-      caja.ancho ? (ancho - 2 * (MARGEN + MEDIA_ETIQUETA)) / caja.ancho : Infinity,
-      caja.alto ? (alto - 2 * MARGEN - ALTO_ETIQUETA) / caja.alto : Infinity,
-    );
-    const escala = Math.max(Math.min(this.escala(), cabe), cubre);
-
-    const anchoImagen = IMAGEN_MAPA.ancho * escala;
-    const altoImagen = IMAGEN_MAPA.alto * escala;
-    const aPantalla = (p: PuntoEnImagen, x: number, y: number): Punto => ({
-      x: x + p.x * anchoImagen,
-      y: y + p.y * altoImagen,
-    });
-
-    const centro = {
-      x: caja.x + caja.ancho / IMAGEN_MAPA.ancho / 2,
-      y: caja.y + caja.alto / IMAGEN_MAPA.alto / 2,
-    };
-    let x = ancho / 2 - centro.x * anchoImagen;
-    let y = alto * this.ancla() - centro.y * altoImagen;
-
-    // El parqueo siempre a la vista, aunque parte de la ruta salga de la pantalla
-    const lado = MARGEN + (marcador ? MEDIA_ETIQUETA : 0);
-    const marca = aPantalla(destino, x, y);
-    x += Math.max(0, lado - marca.x) - Math.max(0, marca.x - (ancho - lado));
-    y += Math.max(0, MARGEN + ALTO_ETIQUETA - marca.y) - Math.max(0, marca.y - (alto - MARGEN));
-
-    x = limitar(x, ancho - anchoImagen);
-    y = limitar(y, alto - altoImagen);
-    const enPantalla = ruta?.map((p) => aPantalla(p, x, y));
-    return {
-      ancho: anchoImagen,
-      x,
-      y,
-      marca: aPantalla(destino, x, y),
-      ruta: enPantalla?.length
-        ? { tu: enPantalla[0], puntos: enPantalla.map((p) => `${p.x},${p.y}`).join(' ') }
-        : undefined,
-    };
-  });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly mapa = signal<L.Map | null>(null);
+  private readonly marcadores = L.layerGroup();
+  private readonly linea = L.polyline([], { className: 'linea-recta', interactive: false });
+  private tuUbicacion?: TuUbicacionEnMapa;
+  // Si la persona movió el mapa, ya no se vuelve a encuadrar solo
+  private movido = false;
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const observador = new ResizeObserver(() =>
-      this.tamano.set({ ancho: host.clientWidth, alto: host.clientHeight }),
-    );
-    observador.observe(host);
-    inject(DestroyRef).onDestroy(() => observador.disconnect());
-  }
-}
+    // Después de dibujarse, para que Leaflet encuentre el cuadro con su tamaño y posición
+    afterNextRender(() => {
+      const mapa = crearMapa(this.host, { quieto: !this.movible() });
+      this.marcadores.addTo(mapa);
+      this.tuUbicacion = new TuUbicacionEnMapa(mapa);
+      L.DomEvent.on(mapa.getContainer(), 'pointerdown wheel keydown', () => {
+        this.movido = this.movible();
+      });
+      this.mapa.set(mapa);
+    });
 
-// Mantiene la imagen dentro del cuadro: entre (cuadro − imagen) y 0
-function limitar(valor: number, minimo: number): number {
-  return Math.min(0, Math.max(minimo, valor));
+    effect(() => this.dibujarParqueos());
+    effect(() => this.dibujarTuUbicacion());
+
+    const observador = new ResizeObserver(() => {
+      this.mapa()?.invalidateSize();
+      this.encuadrar();
+    });
+    observador.observe(this.host);
+    inject(DestroyRef).onDestroy(() => {
+      observador.disconnect();
+      this.mapa()?.remove();
+    });
+  }
+
+  private dibujarParqueos() {
+    const parqueo = this.parqueo();
+    if (!this.mapa()) {
+      return;
+    }
+
+    this.marcadores.clearLayers();
+    for (const p of parqueo ? [parqueo] : PARQUEOS) {
+      L.marker(aLatLng(p.coordenadas), {
+        icon: iconoParqueo(p.nombre, { etiqueta: !!parqueo, elegido: !!parqueo }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(this.marcadores);
+    }
+    // Encuadrar lee tu ubicación; si este efecto dependiera de ella, reharía los marcadores
+    untracked(() => this.encuadrar());
+  }
+
+  private dibujarTuUbicacion() {
+    const mapa = this.mapa();
+    const parqueo = this.parqueo();
+    const tu = this.tu();
+    if (!mapa) {
+      return;
+    }
+
+    this.tuUbicacion?.mostrar(tu);
+    if (parqueo && tu) {
+      this.linea.setLatLngs([aLatLng(tu.coordenadas), aLatLng(parqueo.coordenadas)]).addTo(mapa);
+    } else {
+      this.linea.remove();
+    }
+    this.encuadrar();
+  }
+
+  private encuadrar() {
+    const mapa = this.mapa();
+    if (!mapa || this.movido) {
+      return;
+    }
+    const parqueo = this.parqueo();
+    const tu = this.tu();
+    // Cuánto más abajo (o arriba) del centro va lo que se muestra, en píxeles
+    const corrimiento = (this.ancla() - 0.5) * this.host.clientHeight;
+
+    if (parqueo && !tu) {
+      const punto = mapa.project(aLatLng(parqueo.coordenadas), ZOOM_PARQUEO);
+      const centro = mapa.unproject(punto.subtract([0, corrimiento]), ZOOM_PARQUEO);
+      mapa.setView(centro, ZOOM_PARQUEO, { animate: false });
+      return;
+    }
+
+    const puntos =
+      parqueo && tu ? [parqueo.coordenadas, tu.coordenadas] : PARQUEOS.map((p) => p.coordenadas);
+    const lado = parqueo ? MEDIA_ETIQUETA : MARGEN_LADO;
+    const arriba = parqueo ? MARGEN_ETIQUETA : MARGEN_PIN;
+    mapa.fitBounds(L.latLngBounds(puntos.map(aLatLng)), {
+      paddingTopLeft: [lado, arriba + Math.max(0, 2 * corrimiento)],
+      paddingBottomRight: [lado, MARGEN_ABAJO + Math.max(0, -2 * corrimiento)],
+      maxZoom: ZOOM_PARQUEO + 1,
+      animate: false,
+    });
+  }
 }

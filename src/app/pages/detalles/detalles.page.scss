@@ -246,6 +246,8 @@ ion-list.lista-datos .mini-mapa {
   app-mapa-parqueo {
     width: 100%;
     height: 150px;
+    // El mapa es solo una vista previa: el toque es de la fila, que abre el Mapa
+    pointer-events: none;
   }
 }
 

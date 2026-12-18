@@ -36,7 +36,7 @@
             ],
             "styles": ["src/global.scss", "src/theme/variables.scss"],
             "scripts": [],
-            "allowedCommonJsDependencies": ["localforage"]
+            "allowedCommonJsDependencies": ["leaflet", "localforage"]
           },
           "configurations": {
             "production": {

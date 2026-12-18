@@ -65,7 +65,12 @@
 >
   @if (vista() === 'mapa') {
     @if (lista.length > 0) {
-      <app-mapa-parqueo class="mapa" [parqueo]="lista[0]" [ancla]="0.45"></app-mapa-parqueo>
+      <app-mapa-parqueo
+        class="mapa"
+        [parqueo]="lista[0]"
+        [ancla]="0.45"
+        [movible]="true"
+      ></app-mapa-parqueo>
     } @else {
       <div class="mapa vacio-mapa"></div>
     }
