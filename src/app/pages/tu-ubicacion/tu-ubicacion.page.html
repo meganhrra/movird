@@ -1,0 +1,65 @@
+<ion-header class="movird-header ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Tu ubicación</ion-title>
+    <div class="header-spacer" slot="end"></div>
+  </ion-toolbar>
+  <app-estado-red></app-estado-red>
+</ion-header>
+
+<ion-content class="ion-padding contenido-centrado">
+  @if (hayProblema()) {
+    <app-problema-ubicacion [estado]="estado()" (reintentar)="iniciar()"></app-problema-ubicacion>
+  } @else if (posicion()) {
+    <div class="resumen">
+      <h1>Dónde estás</h1>
+      @if (estadoTexto()) {
+        <span class="estado" [class.baja]="precisionBaja()">{{ estadoTexto() }}</span>
+      }
+    </div>
+
+    <!-- Parte 1: aquí va el mini mapa con el punto azul -->
+
+    <dl class="datos">
+      <div class="dato">
+        <dt>Latitud</dt>
+        <dd>{{ latitud() }}</dd>
+      </div>
+      <div class="dato">
+        <dt>Longitud</dt>
+        <dd>{{ longitud() }}</dd>
+      </div>
+      <div class="dato ancho">
+        <dt>Precisión</dt>
+        <dd>{{ precision() }}</dd>
+      </div>
+    </dl>
+    <p class="palabras">{{ enPalabras() }}</p>
+
+    @if (precisionBaja()) {
+      <p class="consejo" role="status">
+        La señal es débil. Sal a un lugar abierto, con vista al cielo, para mejorarla.
+      </p>
+    }
+
+    @if (extras().length > 0) {
+      <ion-list lines="none" class="extras" aria-label="Más datos">
+        @for (fila of extras(); track fila.titulo) {
+          <ion-item>
+            <ion-label>{{ fila.titulo }}</ion-label>
+            <ion-note slot="end">{{ fila.valor }}</ion-note>
+          </ion-item>
+        }
+      </ion-list>
+    }
+
+    <!-- Parte 3: aquí va la tarjeta del acelerómetro (X, Y y Z) -->
+  } @else {
+    <p class="buscando" role="status">
+      <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+      Buscando tu ubicación…
+    </p>
+  }
+</ion-content>

@@ -23,16 +23,17 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should have the 3 MoviRD menu links', () => {
+  it('should have the 4 MoviRD menu links', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const router = TestBed.inject(Router);
     const links = fixture.debugElement
       .queryAll(By.directive(RouterLink))
       .map((el) => el.injector.get(RouterLink));
-    expect(links.length).toEqual(3);
+    expect(links.length).toEqual(4);
     expect(router.serializeUrl(links[0].urlTree!)).toEqual('/inicio');
     expect(router.serializeUrl(links[2].urlTree!)).toEqual('/favoritos');
+    expect(router.serializeUrl(links[3].urlTree!)).toEqual('/tu-ubicacion');
   });
 
   it('los íconos del menú no se anuncian como imágenes sin nombre', () => {
