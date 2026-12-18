@@ -466,6 +466,15 @@ ion-refresher-content ion-spinner {
   }
 }
 
+// Cómo llegar: línea recta punteada desde ti hasta el parqueo (no sigue las calles)
+.linea-recta {
+  fill: none;
+  stroke: var(--movird-red);
+  stroke-width: 4;
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+}
+
 .circulo-precision {
   fill: var(--movird-ubicacion);
   fill-opacity: 0.12;

@@ -3,11 +3,11 @@ import { ToastController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import { navigateOutline } from 'ionicons/icons';
 import { enlaceGoogleMaps, enlaceWaze } from '../../data/enlaces';
-import { rutaDemo } from '../../data/mapa-imagen';
 import { Parqueo, buscarParqueo } from '../../data/parqueos';
+import { UbicacionService } from '../../services/ubicacion.service';
 
-// Abre la ruta en Google Maps o Waze. "Seguir en MoviRD" (seguimiento en vivo y aviso al
-// llegar) se programa en la Unidad VI, con la geolocalización; por ahora solo avisa
+// Muestra dónde estás y la línea recta hasta el parqueo, y abre la ruta en Google Maps o Waze.
+// "Seguir en MoviRD" (seguimiento en vivo y aviso al llegar) todavía solo avisa
 @Component({
   selector: 'app-como-llegar',
   templateUrl: './como-llegar.page.html',
@@ -21,12 +21,24 @@ export class ComoLlegarPage {
   readonly parqueo = computed(() => buscarParqueo(this.id()) as Parqueo);
   readonly googleMaps = computed(() => enlaceGoogleMaps(this.parqueo()));
   readonly waze = computed(() => enlaceWaze(this.parqueo()));
-  readonly ruta = computed(() => rutaDemo(this.parqueo()));
 
   private toastCtrl = inject(ToastController);
+  private ubicacion = inject(UbicacionService);
+  private detenerRastreo?: () => void;
+
+  readonly tu = this.ubicacion.posicion;
 
   constructor() {
     addIcons({ navigateOutline });
+  }
+
+  // Para llegar hace falta saber dónde estás: el permiso se pide aquí, al abrir Cómo llegar
+  ionViewWillEnter() {
+    this.detenerRastreo = this.ubicacion.seguir();
+  }
+
+  ionViewWillLeave() {
+    this.detenerRastreo?.();
   }
 
   async seguir(): Promise<void> {

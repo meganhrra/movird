@@ -1,12 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ToastController } from '@ionic/angular/lazy';
+import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
+import {
+  UbicacionFalsa,
+  posicionDePrueba,
+  proveerUbicacionFalsa,
+} from '../../testing/ubicacion-falsa';
 import { ComoLlegarPage } from './como-llegar.page';
 import { ComoLlegarPageModule } from './como-llegar.module';
 
 describe('ComoLlegarPage', () => {
   let fixture: ComponentFixture<ComoLlegarPage>;
+  let ubicacion: UbicacionFalsa;
   const crearAviso = vi.fn();
   const pagina = () => fixture.nativeElement as HTMLElement;
 
@@ -17,8 +24,10 @@ describe('ComoLlegarPage', () => {
       providers: [
         provideRouter([]),
         { provide: ToastController, useValue: { create: crearAviso } },
+        proveerUbicacionFalsa(),
       ],
     });
+    ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
     fixture = TestBed.createComponent(ComoLlegarPage);
     fixture.componentRef.setInput('id', '2');
     fixture.detectChanges();
@@ -53,5 +62,21 @@ describe('ComoLlegarPage', () => {
     expect(crearAviso).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Muy pronto podrás seguir la ruta aquí.' }),
     );
+  });
+
+  it('sigue tu ubicación solo mientras se ve la pantalla', () => {
+    fixture.componentInstance.ionViewWillEnter();
+    expect(ubicacion.siguiendo()).toBe(true);
+
+    fixture.componentInstance.ionViewWillLeave();
+    expect(ubicacion.siguiendo()).toBe(false);
+  });
+
+  it('el mapa muestra tu punto y la línea recta hasta el parqueo', () => {
+    ubicacion.posicion.set(posicionDePrueba({ lat: 19.452, lng: -70.6937 }, 12));
+    fixture.detectChanges();
+
+    expect(pagina().querySelector('app-mapa-parqueo .punto-usuario')).not.toBeNull();
+    expect(pagina().querySelector('app-mapa-parqueo path.linea-recta')).not.toBeNull();
   });
 });

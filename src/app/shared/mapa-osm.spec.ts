@@ -57,14 +57,16 @@ describe('crearMapa', () => {
     expect(mapa.touchZoom.enabled()).toBe(true);
   });
 
-  it('el mapa quieto no se mueve ni se acerca, pero sigue con la atribución', () => {
+  it('el mapa quieto no se mueve ni se acerca y su atribución va sin enlaces', () => {
     const div = contenedor();
     mapa = crearMapa(div, { quieto: true }).setView([centro.lat, centro.lng], 16);
 
     expect(mapa.dragging.enabled()).toBe(false);
     expect(mapa.touchZoom.enabled()).toBe(false);
     expect(mapa.scrollWheelZoom.enabled()).toBe(false);
-    expect(div.querySelector('.leaflet-control-attribution')).not.toBeNull();
+    const atribucion = div.querySelector('.leaflet-control-attribution');
+    expect(atribucion?.textContent).toBe('© OpenStreetMap contributors');
+    expect(atribucion?.querySelector('a')).toBeNull();
   });
 });
 

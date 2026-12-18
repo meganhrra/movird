@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { rutaDemo } from '../../data/mapa-imagen';
+import * as L from 'leaflet';
 import { PARQUEOS } from '../../data/parqueos';
+import { posicionDePrueba } from '../../testing/ubicacion-falsa';
 import { MapaParqueoComponent } from './mapa-parqueo.component';
 
 // jsdom no trae ResizeObserver ni mide: este avisa una vez con el tamaño que pide la prueba
@@ -18,26 +19,24 @@ class ResizeObserverFalso {
 describe('MapaParqueoComponent', () => {
   let fixture: ComponentFixture<MapaParqueoComponent>;
   const original = globalThis.ResizeObserver;
-  const imagen = () => fixture.nativeElement.querySelector('img') as HTMLImageElement;
-  const etiqueta = () => fixture.nativeElement.querySelector('.etiqueta') as HTMLElement | null;
-  const desplazamiento = () => [parseFloat(imagen().style.left), parseFloat(imagen().style.top)];
+  const host = () => fixture.nativeElement as HTMLElement;
+  const marcadores = () =>
+    Array.from(host().querySelectorAll<HTMLElement>('.leaflet-marker-icon.marcador-parqueo'));
 
-  function mostrar(indice: number, ancho: number, alto: number, ancla = 0.5, conRuta = false) {
+  function mostrar(entradas: Record<string, unknown>, ancho = 378, alto = 150) {
     tamanoSimulado = { ancho, alto };
     fixture = TestBed.createComponent(MapaParqueoComponent);
-    fixture.componentRef.setInput('parqueo', PARQUEOS[indice]);
-    fixture.componentRef.setInput('ancla', ancla);
-    if (conRuta) {
-      fixture.componentRef.setInput('ruta', rutaDemo(PARQUEOS[indice]));
-      fixture.componentRef.setInput('escala', 0.44);
+    for (const [nombre, valor] of Object.entries(entradas)) {
+      fixture.componentRef.setInput(nombre, valor);
     }
     fixture.detectChanges();
   }
 
-  const posicion = (selector: string) => {
-    const el = fixture.nativeElement.querySelector(selector) as HTMLElement;
-    return { x: parseFloat(el.style.left), y: parseFloat(el.style.top) };
-  };
+  // Dónde quedó un elemento de Leaflet dentro del cuadro, en píxeles
+  function lugar(elemento: HTMLElement): L.Point {
+    const panel = host().querySelector<HTMLElement>('.leaflet-map-pane')!;
+    return L.DomUtil.getPosition(elemento).add(L.DomUtil.getPosition(panel));
+  }
 
   beforeAll(() => {
     globalThis.ResizeObserver = ResizeObserverFalso as unknown as typeof ResizeObserver;
@@ -47,77 +46,73 @@ describe('MapaParqueoComponent', () => {
     globalThis.ResizeObserver = original;
   });
 
-  it('centra el marcador del parqueo y pone su nombre encima', () => {
-    mostrar(0, 378, 150, 0.57); // mini mapa de Detalles
+  it('muestra el parqueo con su nombre encima', () => {
+    mostrar({ parqueo: PARQUEOS[0] });
 
-    // Centro está en el 41.67 % del ancho: 189 − 0.4167 × 693 ≈ −99.8
-    const [x] = desplazamiento();
-    expect(x).toBeCloseTo(-99.8, 0);
-    expect(imagen().alt).toBe('Mapa de la zona de Parqueo Centro');
-    expect(etiqueta()?.textContent?.trim()).toBe('Parqueo Centro');
+    expect(marcadores()).toHaveLength(1);
+    expect(marcadores()[0].querySelector('.etiqueta')?.textContent).toBe('Parqueo Centro');
   });
 
-  it('en pantalla completa la imagen cubre todo, sin dejar bordes vacíos', () => {
-    mostrar(1, 412, 915, 0.36); // Cómo llegar en el teléfono
+  it('pone el parqueo en el centro, a la altura que se pide', () => {
+    mostrar({ parqueo: PARQUEOS[0], ancla: 0.57 }); // mini mapa de Detalles
 
-    const [x, y] = desplazamiento();
-    const ancho = parseFloat(imagen().style.width);
-    const alto = (ancho * 2795) / 3300;
-    expect(x).toBeLessThanOrEqual(0);
-    expect(y).toBeLessThanOrEqual(0);
-    // Medio píxel de margen por el redondeo
-    expect(x + ancho).toBeGreaterThanOrEqual(411.5);
-    expect(y + alto).toBeGreaterThanOrEqual(914.5);
+    const { x, y } = lugar(marcadores()[0]);
+    // Leaflet redondea a píxeles enteros
+    expect(Math.abs(x - 378 / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(y - 150 * 0.57)).toBeLessThanOrEqual(1);
   });
 
-  it('sin marcador en la imagen muestra la zona, pero no inventa la etiqueta', () => {
-    mostrar(4, 378, 150); // Los Jardines
+  it('sin parqueo muestra todos, sin nombres (Inicio)', () => {
+    mostrar({});
 
-    expect(imagen()).not.toBeNull();
-    expect(etiqueta()).toBeNull();
+    expect(marcadores()).toHaveLength(PARQUEOS.length);
+    expect(host().querySelector('.etiqueta')).toBeNull();
   });
 
-  // Cómo llegar en un teléfono: el mapa ocupa lo que deja libre la hoja (412 × 615)
-  it.each([0, 1, 2, 3])(
-    'con ruta, el parqueo %# y su etiqueta quedan completos a la vista',
-    (indice) => {
-      mostrar(indice, 412, 615, 0.55, true);
+  it('con tu posición dibuja tu punto y la línea recta hasta el parqueo, los dos a la vista', () => {
+    mostrar({ parqueo: PARQUEOS[2], tu: posicionDePrueba(PARQUEOS[0].coordenadas, 15) }, 412, 600);
 
-      const marca = posicion('.marca');
-      expect(marca.x).toBeGreaterThanOrEqual(16 + 70);
-      expect(marca.x).toBeLessThanOrEqual(412 - 16 - 70);
-      expect(marca.y).toBeGreaterThanOrEqual(16 + 58);
-      expect(marca.y).toBeLessThanOrEqual(615 - 16);
-    },
-  );
-
-  it('con ruta, el camino empieza en el usuario y termina en el parqueo', () => {
-    mostrar(2, 412, 615, 0.55, true); // Monumento: la ruta dobla en varias esquinas
-
-    const tu = posicion('.tu');
-    const marca = posicion('.marca');
-    const lineas = Array.from(
-      fixture.nativeElement.querySelectorAll('.ruta polyline'),
-    ) as Element[];
-    expect(lineas).toHaveLength(2); // borde blanco y línea roja
-    for (const linea of lineas) {
-      const puntos = linea
-        .getAttribute('points')!
-        .split(' ')
-        .map((p) => p.split(',').map(Number));
-      expect(puntos.length).toBe(rutaDemo(PARQUEOS[2])!.length);
-      // El navegador guarda left / top con menos decimales que los puntos del SVG
-      expect(puntos[0][0]).toBeCloseTo(tu.x, 1);
-      expect(puntos[0][1]).toBeCloseTo(tu.y, 1);
-      expect(puntos.at(-1)![0]).toBeCloseTo(marca.x, 1);
-      expect(puntos.at(-1)![1]).toBeCloseTo(marca.y, 1);
+    const tuPunto = host().querySelector<HTMLElement>('.punto-usuario')!;
+    expect(host().querySelector('path.linea-recta')).not.toBeNull();
+    for (const { x, y } of [lugar(tuPunto), lugar(marcadores()[0])]) {
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(412);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(600);
     }
   });
 
-  it('sin marcador no dibuja ruta', () => {
-    mostrar(4, 412, 615, 0.55, true); // Los Jardines no tiene ruta ni marcador
+  it('cuando llega tu posición nueva, mueve tu punto sin rehacer el marcador del parqueo', () => {
+    mostrar({ parqueo: PARQUEOS[2], tu: posicionDePrueba(PARQUEOS[0].coordenadas, 15) }, 412, 600);
+    const marcador = marcadores()[0];
 
-    expect(fixture.nativeElement.querySelector('.ruta')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.tu')).toBeNull();
+    fixture.componentRef.setInput('tu', posicionDePrueba(PARQUEOS[1].coordenadas, 15));
+    fixture.detectChanges();
+
+    expect(marcadores()[0]).toBe(marcador);
+    expect(host().querySelectorAll('.punto-usuario')).toHaveLength(1);
+  });
+
+  it('sin tu posición no hay punto ni línea', () => {
+    mostrar({ parqueo: PARQUEOS[2], tu: null });
+
+    expect(host().querySelector('.punto-usuario')).toBeNull();
+    expect(host().querySelector('path.linea-recta')).toBeNull();
+  });
+
+  it('quieto, la atribución va sin enlaces porque el mapa está dentro de algo que se toca', () => {
+    mostrar({ parqueo: PARQUEOS[0] });
+
+    const atribucion = host().querySelector('.leaflet-control-attribution');
+    expect(atribucion?.textContent).toContain('OpenStreetMap contributors');
+    expect(atribucion?.querySelector('a')).toBeNull();
+  });
+
+  it('movible, la atribución enlaza a la licencia de OpenStreetMap', () => {
+    mostrar({ parqueo: PARQUEOS[0], movible: true });
+
+    expect(
+      host().querySelector('.leaflet-control-attribution a[href*="openstreetmap.org/copyright"]'),
+    ).not.toBeNull();
   });
 });

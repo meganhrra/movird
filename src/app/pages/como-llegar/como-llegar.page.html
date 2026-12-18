@@ -13,13 +13,12 @@
 </ion-header>
 
 <ion-content [fullscreen]="true" [scrollY]="false">
-  <!-- La ubicación y la ruta son de ejemplo hasta la Unidad VI -->
   <app-mapa-parqueo
     class="mapa"
     [parqueo]="p"
-    [ruta]="ruta()"
-    [escala]="0.44"
+    [tu]="tu()"
     [ancla]="0.55"
+    [movible]="true"
   ></app-mapa-parqueo>
 </ion-content>
 

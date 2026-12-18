@@ -8,6 +8,9 @@ import type { Posicion } from '../services/ubicacion.service';
 export const ATRIBUCION_OSM =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' +
   ' · <a href="https://www.openstreetmap.org/fixthemap">Reportar un error</a>';
+// En los mapas quietos, que van dentro de algo que se toca para abrir el Mapa, un enlace
+// quedaría dentro de otro. Ahí la atribución va como texto; los enlaces están en el Mapa
+const ATRIBUCION_TEXTO = '&copy; OpenStreetMap contributors';
 const ZOOM_MAXIMO = 19;
 
 // Pin de Ionicons (location-sharp), dibujado aquí para que tome los colores de la app
@@ -36,8 +39,11 @@ export function crearMapa(contenedor: HTMLElement, { quieto = false } = {}): L.M
   });
   L.tileLayer(environment.mosaicosMapa, {
     maxZoom: ZOOM_MAXIMO,
-    attribution: ATRIBUCION_OSM,
+    attribution: quieto ? ATRIBUCION_TEXTO : ATRIBUCION_OSM,
   }).addTo(mapa);
+  if (quieto) {
+    mapa.attributionControl.setPrefix(false);
+  }
   return mapa;
 }
 
