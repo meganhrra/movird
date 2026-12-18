@@ -90,15 +90,17 @@
           <h3 class="valor">{{ p.direccion }}</h3></ion-label
         >
       </ion-item>
-      <ion-item>
-        <span slot="start" class="caja-icono"
-          ><ion-icon aria-hidden="true" name="locate-outline"></ion-icon
-        ></span>
-        <ion-label
-          ><p class="titulo">Distancia</p>
-          <h3 class="valor">{{ p | distancia }} de ti</h3></ion-label
-        >
-      </ion-item>
+      @if (p | distancia; as distancia) {
+        <ion-item>
+          <span slot="start" class="caja-icono"
+            ><ion-icon aria-hidden="true" name="locate-outline"></ion-icon
+          ></span>
+          <ion-label
+            ><p class="titulo">Distancia</p>
+            <h3 class="valor">{{ distancia }} de ti</h3></ion-label
+          >
+        </ion-item>
+      }
       <ion-item>
         <span slot="start" class="caja-icono"
           ><ion-icon aria-hidden="true" name="enter-outline"></ion-icon

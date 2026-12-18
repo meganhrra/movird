@@ -84,8 +84,13 @@
   } @else if (vista() === 'lista') {
     <div class="resumen">
       <h2>{{ lista.length }} {{ lista.length === 1 ? 'parqueo' : 'parqueos' }}</h2>
-      <p>Más cercanos primero</p>
+      @if (ubicacion.posicion()) {
+        <p>Más cercanos primero</p>
+      }
     </div>
+    @if (!ubicacion.posicion()) {
+      <app-tarjeta-sin-ubicacion class="sin-ubicacion"></app-tarjeta-sin-ubicacion>
+    }
     <ion-list lines="none" class="lista">
       @for (p of lista; track p.id) {
         <ion-item class="item-tarjeta">

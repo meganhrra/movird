@@ -1,7 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ToastController } from '@ionic/angular/lazy';
+import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
+import {
+  UbicacionFalsa,
+  posicionDePrueba,
+  proveerUbicacionFalsa,
+} from '../../testing/ubicacion-falsa';
 import { ComoLlegarPage } from './como-llegar.page';
 import { ComoLlegarPageModule } from './como-llegar.module';
 
@@ -16,6 +22,7 @@ describe('ComoLlegarPage', () => {
       imports: [ComoLlegarPageModule],
       providers: [
         provideRouter([]),
+        proveerUbicacionFalsa(),
         { provide: ToastController, useValue: { create: crearAviso } },
       ],
     });
@@ -25,10 +32,19 @@ describe('ComoLlegarPage', () => {
   });
 
   it('muestra el parqueo y la distancia en línea recta', () => {
+    const ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
+    // Calle del Sol queda a unos 196 m de este punto
+    ubicacion.posicion.set(posicionDePrueba({ lat: 19.4505, lng: -70.6965 }));
+    fixture.detectChanges();
+
     expect(pagina().querySelector('h1')?.textContent?.trim()).toBe('Parqueo Calle del Sol');
     expect(pagina().querySelector('.distancia')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      '0.8 km de ti, en línea recta',
+      '200 m de ti, en línea recta',
     );
+  });
+
+  it('sin ubicación no muestra una distancia inventada', () => {
+    expect(pagina().querySelector('.distancia')).toBeNull();
   });
 
   it('abre la ruta en Google Maps y en Waze hacia las coordenadas del parqueo', () => {

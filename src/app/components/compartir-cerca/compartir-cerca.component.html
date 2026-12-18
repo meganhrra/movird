@@ -20,7 +20,10 @@
       ></span>
       <p>
         <strong>{{ parqueo().nombre }}</strong>
-        <span class="tipo">{{ parqueo().tipo }} · {{ parqueo() | distancia }}</span>
+        @let distancia = parqueo() | distancia;
+        <span class="tipo">{{
+          distancia ? parqueo().tipo + ' · ' + distancia : parqueo().tipo
+        }}</span>
       </p>
     </div>
   </ng-template>

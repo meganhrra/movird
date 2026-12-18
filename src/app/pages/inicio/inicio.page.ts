@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RefresherCustomEvent } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import {
@@ -8,7 +8,8 @@ import {
   locateOutline,
   timeOutline,
 } from 'ionicons/icons';
-import { PARQUEOS, coincideBusqueda } from '../../data/parqueos';
+import { PARQUEOS, coincideBusqueda, ordenarPorDistancia } from '../../data/parqueos';
+import { UbicacionService } from '../../services/ubicacion.service';
 
 @Component({
   selector: 'app-inicio',
@@ -26,10 +27,15 @@ export class InicioPage {
 
   busqueda = signal('');
 
-  // Sin búsqueda se muestran 3; con búsqueda, todos los que coincidan
+  protected ubicacion = inject(UbicacionService);
+
+  // Sin búsqueda se muestran los 3 más cercanos; con búsqueda, todos los que coincidan
   opciones = computed(() => {
     const texto = this.busqueda();
-    return texto.trim() ? PARQUEOS.filter((p) => coincideBusqueda(p, texto)) : PARQUEOS.slice(0, 3);
+    const ordenados = ordenarPorDistancia(PARQUEOS, this.ubicacion.posicion()?.coordenadas);
+    return texto.trim()
+      ? ordenados.filter((p) => coincideBusqueda(p, texto))
+      : ordenados.slice(0, 3);
   });
 
   constructor() {
@@ -42,7 +48,13 @@ export class InicioPage {
     });
   }
 
-  actualizarOpciones(event: RefresherCustomEvent) {
-    setTimeout(() => event.target.complete(), 800);
+  // Lee la ubicación solo si ya hay permiso: aquí no sale la ventana de Android
+  ionViewWillEnter() {
+    void this.ubicacion.revisar();
+  }
+
+  async actualizarOpciones(event: RefresherCustomEvent) {
+    await this.ubicacion.revisar();
+    event.target.complete();
   }
 }

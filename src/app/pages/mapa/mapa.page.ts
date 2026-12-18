@@ -25,6 +25,7 @@ import {
 } from '../../data/parqueos';
 import { CENTRO_MARCADORES, IMAGEN_MAPA } from '../../data/mapa-imagen';
 import { RelojService } from '../../services/reloj.service';
+import { UbicacionService } from '../../services/ubicacion.service';
 
 // La imagen se muestra a 1 punto por cada 5 píxeles como mínimo, así las calles se leen
 // aunque el visor sea pequeño
@@ -70,6 +71,7 @@ export class MapaPage implements OnInit, OnDestroy {
   arrastrePanel = signal<string | null>(null);
 
   private reloj = inject(RelojService);
+  private ubicacion = inject(UbicacionService);
   private gestureCtrl = inject(GestureController);
   private gestoPanel?: Gesture;
   private observador?: ResizeObserver;
@@ -84,7 +86,7 @@ export class MapaPage implements OnInit, OnDestroy {
   // Sin búsqueda ni filtros, los 3 más cercanos; con alguno, todos los que coincidan
   cercanos = computed(() => {
     const texto = this.busqueda();
-    const lista = ordenarPorDistancia(PARQUEOS).filter(
+    const lista = ordenarPorDistancia(PARQUEOS, this.ubicacion.posicion()?.coordenadas).filter(
       (p) => coincideBusqueda(p, texto) && cumpleFiltros(p, this.filtros(), this.reloj.ahora()),
     );
     return texto.trim() || this.hayFiltros() ? lista : lista.slice(0, 3);
