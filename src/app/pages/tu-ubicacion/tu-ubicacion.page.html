@@ -10,6 +10,10 @@
 </ion-header>
 
 <ion-content class="ion-padding contenido-centrado">
+  <ion-refresher slot="fixed" (ionRefresh)="actualizar($event)">
+    <ion-refresher-content pullingText="Actualizar"></ion-refresher-content>
+  </ion-refresher>
+
   @if (hayProblema()) {
     <app-problema-ubicacion [estado]="estado()" (reintentar)="iniciar()"></app-problema-ubicacion>
   } @else if (posicion()) {

@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RefresherCustomEvent } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import { locateOutline } from 'ionicons/icons';
 import {
@@ -77,7 +78,10 @@ export class TuUbicacionPage {
     this.visible.set(false);
     this.detenerRastreo();
   }
-
+  async actualizar(event: RefresherCustomEvent) {
+    await this.iniciar();
+    event.target.complete();
+  }
   // También es lo que hacen "Activar" e "Intentar de nuevo"
   async iniciar() {
     const vuelta = ++this.vuelta;
