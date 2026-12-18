@@ -1,0 +1,59 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--movird-card-border);
+  border-radius: var(--movird-radius-l);
+  background: var(--movird-white);
+  box-shadow: var(--movird-shadow-soft);
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.textos {
+  min-width: 0;
+}
+
+h2 {
+  margin: 0;
+  color: var(--movird-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+p {
+  margin: 2px 0 0;
+  color: var(--movird-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.buscando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--movird-ink);
+  font-size: 14px;
+}
+
+ion-spinner {
+  width: 18px;
+  height: 18px;
+  color: var(--movird-red);
+}
+
+ion-button {
+  align-self: flex-start;
+}
