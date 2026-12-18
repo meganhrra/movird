@@ -13,6 +13,7 @@ Proyecto de Programación de Dispositivos Móviles (ISW-307), UAPA.
 - Firebase Realtime Database para sincronizar los datos guardados sin conexión
 - Bluetooth LE (`@capgo/capacitor-bluetooth-low-energy`) para enviar un parqueo a un teléfono cercano
 - `@capacitor/geolocation` para la ubicación del teléfono
+- Leaflet 1.9 con los mapas de OpenStreetMap
 
 ## Cómo correrlo
 
@@ -44,15 +45,14 @@ src/
 │   │   ├── estado-vacio/       aviso cuando no hay nada que mostrar
 │   │   ├── hoja-filtros/       filtros del Mapa y de Resultados
 │   │   ├── horario-parqueo/    "Abierto las 24 horas", "Cerrado hasta las 7:00 a. m."...
-│   │   ├── mapa-parqueo/       recorte del mapa con el parqueo y, en Cómo llegar, la ruta
+│   │   ├── mapa-parqueo/       mapa pequeño de un parqueo y, en Cómo llegar, la línea desde ti
 │   │   ├── problema-bluetooth/ aviso de Bluetooth apagado, sin permiso o no compatible
 │   │   └── tarjeta-parqueo/    tarjeta de cada parqueo
 │   ├── data/
 │   │   ├── parqueos.ts          datos de demostración y filtros
 │   │   ├── formato-parqueo.ts   precio, distancia y horario en texto
 │   │   ├── enlaces.ts           Google Maps, Waze y teléfono
-│   │   ├── geo.ts               distancia con la fórmula de Haversine y radio
-│   │   └── mapa-imagen.ts       marcadores y rutas de ejemplo sobre la imagen del mapa
+│   │   └── geo.ts               distancia con la fórmula de Haversine y radio
 │   ├── pages/
 │   │   ├── inicio/
 │   │   ├── mapa/
@@ -70,10 +70,10 @@ src/
 │   │   ├── reloj.service.ts           hora actual para "Abierto" y "Cerrado"
 │   │   ├── ubicacion.service.ts       posición, permiso y rastreo del GPS
 │   │   └── sincronizacion.service.ts  cola de pendientes y envío a Firebase
-│   ├── shared/              pipes de precio y distancia, guard de /parqueo/:id y aviso de favoritos
+│   ├── shared/              pipes, guard de /parqueo/:id, aviso de favoritos y capas del mapa (mapa-osm.ts)
 │   └── testing/             servicios falsos para las pruebas
-├── assets/img/              imágenes del mapa (capturas de Google Maps con los pines) y foto de Detalles
-├── environments/            URL de Firebase
+├── assets/img/              foto de Detalles
+├── environments/            URL de Firebase y de los mosaicos del mapa
 ├── theme/variables.scss     colores, esquinas y sombras
 └── global.scss              fuentes y estilos generales
 ```
@@ -100,12 +100,19 @@ src/
 - Android: los permisos están en `AndroidManifest.xml`. iOS: hacen falta `NSLocationWhenInUseUsageDescription` y `NSLocationAlwaysAndWhenInUseUsageDescription` en `Info.plist`.
 - En el navegador, el permiso lo pide el propio navegador y solo funciona con HTTPS o en `localhost`.
 
+## Mapa
+
+- Leaflet con los mosaicos de OpenStreetMap. Su política pide la dirección `https://tile.openstreetmap.org/{z}/{x}/{y}.png` (está en `environments/`), la atribución siempre visible y que la app se identifique (`appendUserAgent` en `capacitor.config.ts`). También recomienda un enlace para reportar errores del mapa. No permite guardar el mapa para usarlo sin conexión.
+- `shared/mapa-osm.ts` crea los mapas, los marcadores y tu punto con el círculo de precisión y la flecha del rumbo. Sus estilos están en `global.scss`, porque Leaflet los crea fuera de los componentes.
+- Los mapas pequeños (Inicio y Detalles) están quietos y sin enlaces, porque se tocan para abrir el Mapa. Los enlaces a la licencia y para reportar errores están en el Mapa.
+- En el Mapa se desactiva el gesto que abre el menú, para poder mover el mapa desde el borde.
+
 ## Detalles y Cómo llegar
 
 - Detalles abre en `/parqueo/:id`. Si el parqueo no existe (un enlace viejo, por ejemplo), la app vuelve a Inicio.
 - "Llamar", Google Maps y Waze son enlaces normales (`tel:` y las direcciones de cada app). Capacitor los abre con la app del teléfono, sin plugins.
 - Las calles y coordenadas son reales (OpenStreetMap). Los precios y los teléfonos son de demostración (los 555-01xx están reservados para ejemplos).
-- En Cómo llegar, la ubicación y la ruta son de ejemplo, trazadas sobre la imagen del mapa. En la Unidad VI saldrán del GPS y de un servicio de rutas.
+- Cómo llegar muestra tu ubicación y una línea recta hasta el parqueo, con lo que mide. Para seguir las calles se usan Google Maps o Waze.
 - La foto de Detalles es de Unsplash (Benjamin Lehman) y se muestra como "Foto ilustrativa".
 
 ## Forma de trabajo
