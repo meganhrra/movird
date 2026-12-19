@@ -1,0 +1,37 @@
+<ion-modal
+  class="hoja-ubicacion hoja-auto"
+  aria-label="Tu ubicación"
+  [isOpen]="abierta()"
+  [breakpoints]="[0, 1]"
+  [initialBreakpoint]="1"
+  (didDismiss)="cerrar.emit()"
+>
+  <ng-template>
+    <div class="contenido">
+      <div class="cabecera">
+        <h2>Tu ubicación</h2>
+        @if (estadoTexto()) {
+          <span class="estado" [class.baja]="ubicacion.precisionBaja()">{{ estadoTexto() }}</span>
+        }
+      </div>
+
+      <dl class="datos">
+        <div class="dato">
+          <dt>Latitud</dt>
+          <dd>{{ latitud() }}</dd>
+        </div>
+        <div class="dato">
+          <dt>Longitud</dt>
+          <dd>{{ longitud() }}</dd>
+        </div>
+        <div class="dato">
+          <dt>Precisión</dt>
+          <dd>{{ precision() }}</dd>
+        </div>
+      </dl>
+      <p class="palabras">{{ enPalabras() }}</p>
+
+      <ion-button expand="block" class="boton ver" (click)="verMas()">Ver más</ion-button>
+    </div>
+  </ng-template>
+</ion-modal>

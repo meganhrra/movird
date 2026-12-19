@@ -1,0 +1,34 @@
+@if (problema(); as p) {
+  <div class="problema">
+    <ion-icon class="icono" name="alert-circle-outline" aria-hidden="true"></ion-icon>
+    <h2>{{ p.titulo }}</h2>
+    <p>{{ p.ayuda }}</p>
+
+    @switch (p.accion) {
+      @case ('abrir-ajustes') {
+        @if (bluetooth.disponible) {
+          <ion-button fill="outline" class="boton" (click)="abrirAjustes()">
+            <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+            Abrir ajustes
+          </ion-button>
+        }
+        <ion-button fill="clear" class="boton compacto" (click)="reintentar.emit()">
+          <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+          Intentar de nuevo
+        </ion-button>
+      }
+      @case ('activar') {
+        <ion-button fill="outline" class="boton" (click)="reintentar.emit()">
+          <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+          Activar
+        </ion-button>
+      }
+      @default {
+        <ion-button fill="outline" class="boton" (click)="reintentar.emit()">
+          <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+          Intentar de nuevo
+        </ion-button>
+      }
+    }
+  </div>
+}

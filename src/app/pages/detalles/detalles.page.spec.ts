@@ -1,9 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, UrlTree, provideRouter } from '@angular/router';
 import { ModalController, ScrollCustomEvent, ToastController } from '@ionic/angular/lazy';
+import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import { PluginBluetoothFalso, proveerBluetoothFalso } from '../../testing/bluetooth-falso';
+import {
+  UbicacionFalsa,
+  posicionDePrueba,
+  proveerUbicacionFalsa,
+} from '../../testing/ubicacion-falsa';
 import { DetallesPage } from './detalles.page';
 import { DetallesPageModule } from './detalles.module';
 
@@ -12,7 +18,7 @@ describe('DetallesPage', () => {
   const crearAviso = vi.fn();
   const crearVentana = vi.fn();
 
-  function abrir(id: string, { esNativo = false } = {}) {
+  function abrir(id: string, { esNativo = false, conUbicacion = true } = {}) {
     const plugin = new PluginBluetoothFalso();
     plugin.esNativo = esNativo;
     crearAviso.mockReset().mockResolvedValue({ present: async () => undefined });
@@ -23,10 +29,16 @@ describe('DetallesPage', () => {
         provideRouter([]),
         proveerAlmacenamientoFalso(),
         proveerBluetoothFalso(plugin),
+        proveerUbicacionFalsa(),
         { provide: ToastController, useValue: { create: crearAviso } },
       ],
     });
     TestBed.overrideProvider(ModalController, { useValue: { create: crearVentana } });
+    if (conUbicacion) {
+      const ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
+      // Parqueo Centro queda a unos 54 m de este punto
+      ubicacion.posicion.set(posicionDePrueba({ lat: 19.4505, lng: -70.6965 }));
+    }
     fixture = TestBed.createComponent(DetallesPage);
     fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
@@ -49,13 +61,19 @@ describe('DetallesPage', () => {
     expect(texto('.disponibilidad')).toContain('12 espacios libres de 80');
     expect(filas()).toEqual([
       ['Dirección', 'Calle del Sol, Los Pepines · Santiago'],
-      ['Distancia', '0.5 km de ti'],
+      ['Distancia', '50 m de ti'],
       ['Entrada', 'Por la calle del Sol'],
       ['Horario', 'Todos los días, 24 horas'],
       ['Vehículos', 'Carros y motores'],
       ['Pago', 'Efectivo o tarjeta'],
       ['Teléfono', '809-555-0142'],
     ]);
+  });
+
+  it('sin ubicación no muestra la fila de distancia', () => {
+    abrir('1', { conUbicacion: false });
+
+    expect(filas().map(([titulo]) => titulo)).not.toContain('Distancia');
   });
 
   it('sin confirmar no inventa espacios libres', () => {

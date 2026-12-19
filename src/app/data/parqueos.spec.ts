@@ -42,12 +42,29 @@ describe('estaAbierto', () => {
 });
 
 describe('ordenarPorDistancia', () => {
-  it('ordena del más cercano al más lejano sin cambiar la lista original', () => {
-    const desordenados: Parqueo[] = [PARQUEOS[4], PARQUEOS[0], PARQUEOS[2]];
-    const ordenados = ordenarPorDistancia(desordenados);
+  // Pegado a Los Jardines (id 5), que es el más lejano del Centro
+  const enLosJardines = { lat: 19.4592, lng: -70.6944 };
 
-    expect(ordenados.map((p) => p.id)).toEqual([1, 3, 5]);
-    expect(desordenados.map((p) => p.id)).toEqual([5, 1, 3]);
+  it('ordena del más cercano al más lejano sin cambiar la lista original', () => {
+    const desordenados: Parqueo[] = [PARQUEOS[0], PARQUEOS[4], PARQUEOS[2]];
+    const ordenados = ordenarPorDistancia(desordenados, enLosJardines);
+
+    expect(ordenados.map((p) => p.id)).toEqual([5, 3, 1]);
+    expect(desordenados.map((p) => p.id)).toEqual([1, 5, 3]);
+  });
+
+  it('depende de dónde está la persona, no de un dato fijo', () => {
+    const cercaDelCentro = { lat: 19.4505, lng: -70.6965 };
+
+    expect(ordenarPorDistancia(PARQUEOS, cercaDelCentro).map((p) => p.id)).toEqual([1, 2, 4, 3, 5]);
+    expect(ordenarPorDistancia(PARQUEOS, enLosJardines).map((p) => p.id)).toEqual([5, 4, 3, 2, 1]);
+  });
+
+  it('sin ubicación deja la lista como está', () => {
+    const desordenados: Parqueo[] = [PARQUEOS[4], PARQUEOS[0], PARQUEOS[2]];
+
+    expect(ordenarPorDistancia(desordenados, null).map((p) => p.id)).toEqual([5, 1, 3]);
+    expect(ordenarPorDistancia(desordenados).map((p) => p.id)).toEqual([5, 1, 3]);
   });
 });
 

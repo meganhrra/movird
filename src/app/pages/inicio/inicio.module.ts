@@ -9,6 +9,7 @@ import { InicioPage } from './inicio.page';
 
 import { MapaParqueoComponent } from '../../components/mapa-parqueo/mapa-parqueo.component';
 import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
+import { TarjetaSinUbicacionComponent } from '../../components/tarjeta-sin-ubicacion/tarjeta-sin-ubicacion.component';
 import { SharedModule } from '../../shared/shared-module';
 
 @NgModule({
@@ -19,6 +20,7 @@ import { SharedModule } from '../../shared/shared-module';
     InicioPageRoutingModule,
     MapaParqueoComponent,
     TarjetaParqueoComponent,
+    TarjetaSinUbicacionComponent,
     SharedModule,
   ],
   declarations: [InicioPage],

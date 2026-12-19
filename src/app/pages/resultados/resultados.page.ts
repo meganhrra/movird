@@ -20,6 +20,7 @@ import {
   ordenarPorDistancia,
 } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
+import { UbicacionService } from '../../services/ubicacion.service';
 
 type Atajo = 'todos' | 'publicos' | 'privados' | 'abiertos';
 type Vista = 'lista' | 'mapa';
@@ -49,6 +50,7 @@ export class ResultadosPage {
 
   private reloj = inject(RelojService);
   private router = inject(Router);
+  protected ubicacion = inject(UbicacionService);
 
   readonly vista = signal<Vista>('lista');
   readonly filtrosAbiertos = signal(false);
@@ -75,11 +77,17 @@ export class ResultadosPage {
     const ahora = this.reloj.ahora();
     return ordenarPorDistancia(
       PARQUEOS.filter((p) => coincideBusqueda(p, texto) && cumpleFiltros(p, filtros, ahora)),
+      this.ubicacion.posicion()?.coordenadas,
     );
   });
 
   constructor() {
     addIcons({ carOutline, listOutline, mapOutline, navigateOutline, optionsOutline });
+  }
+
+  // Lee la ubicación solo si ya hay permiso: aquí no sale la ventana de Android
+  ionViewWillEnter() {
+    void this.ubicacion.revisar();
   }
 
   alDeslizar(evento: ScrollCustomEvent) {

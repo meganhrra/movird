@@ -45,6 +45,11 @@ const routes: Routes = [
       import('./pages/detalles/detalles.module').then((m) => m.DetallesPageModule),
   },
   {
+    path: 'tu-ubicacion',
+    loadChildren: () =>
+      import('./pages/tu-ubicacion/tu-ubicacion.module').then((m) => m.TuUbicacionPageModule),
+  },
+  {
     path: 'compartir',
     loadChildren: () =>
       import('./pages/compartir/compartir.module').then((m) => m.CompartirPageModule),

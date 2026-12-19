@@ -21,6 +21,7 @@ describe('ComoLlegarPage', () => {
     rutas = new RutaFalsa();
     TestBed.configureTestingModule({
       imports: [ComoLlegarPageModule],
+
       providers: [provideRouter([]), proveerUbicacionFalsa(), proveerRutaFalsa(rutas)],
     });
     ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;

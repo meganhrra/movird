@@ -1,4 +1,5 @@
-import { Parqueo, abreTodoElDia, estaAbierto } from './parqueos';
+import { distanciaMetros } from './geo';
+import { Coordenadas, Parqueo, abreTodoElDia, estaAbierto } from './parqueos';
 
 export interface EstadoHorario {
   abierto: boolean;
@@ -32,8 +33,20 @@ export function textoPrecio(parqueo: Parqueo): string {
   return `RD$ ${parqueo.precioHora}`;
 }
 
-export function textoDistancia(parqueo: Parqueo): string {
-  return `${parqueo.distanciaKm.toFixed(1)} km`;
+// 320 → "320 m"; 1250 → "1.3 km". Cerca de ti, redondear a 10 m es suficiente
+export function textoDistanciaMetros(metros: number): string {
+  if (metros < 1000) {
+    return `${Math.max(10, Math.round(metros / 10) * 10)} m`;
+  }
+  return `${(metros / 1000).toFixed(1)} km`;
+}
+
+// Sin ubicación no hay distancia: devuelve null en vez de inventar una
+export function textoDistanciaA(
+  parqueo: Parqueo,
+  desde: Coordenadas | null | undefined,
+): string | null {
+  return desde ? textoDistanciaMetros(distanciaMetros(desde, parqueo.coordenadas)) : null;
 }
 
 // Cerca se cuenta en metros, redondeados como se diría en la calle; desde 1 km, en kilómetros
