@@ -23,6 +23,19 @@
     </button>
     <!-- Solo cambia con cada maniobra: el lector de pantalla la anuncia sin repetir la distancia -->
     <p class="solo-lector" aria-live="polite">{{ i.accion }} {{ i.calle }}</p>
+
+    <button
+      type="button"
+      class="sonido"
+      aria-label="Leer las indicaciones en voz alta"
+      [attr.aria-pressed]="vozActiva()"
+      (click)="cambiarVoz()"
+    >
+      <ion-icon
+        aria-hidden="true"
+        [name]="vozActiva() ? 'volume-high-outline' : 'volume-mute-outline'"
+      ></ion-icon>
+    </button>
   }
 </ion-header>
 

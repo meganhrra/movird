@@ -13,8 +13,16 @@ import {
 } from '@angular/core';
 import { NavController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
-import { chevronDownOutline, closeOutline, locationSharp, navigateOutline } from 'ionicons/icons';
+import {
+  chevronDownOutline,
+  closeOutline,
+  locationSharp,
+  navigateOutline,
+  volumeHighOutline,
+  volumeMuteOutline,
+} from 'ionicons/icons';
 import * as L from 'leaflet';
+import { AvisosDeVoz, fraseDeVoz } from '../../data/avisos-de-voz';
 import { textoHora, textoMetros, textoMinutos } from '../../data/formato-parqueo';
 import { distanciaMetros } from '../../data/geo';
 import { ICONOS_DE_GIRO, iconoDeFlecha, indicacion, nombreCorto } from '../../data/indicaciones';
@@ -23,6 +31,7 @@ import { Coordenadas, Parqueo, buscarParqueo } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
 import { Ruta, RutaService } from '../../services/ruta.service';
 import { UbicacionService } from '../../services/ubicacion.service';
+import { VozService } from '../../services/voz.service';
 import {
   CaminoEnMapa,
   TuUbicacionEnMapa,
@@ -61,6 +70,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   private rutas = inject(RutaService);
   private reloj = inject(RelojService);
   private navCtrl = inject(NavController);
+  private voz = inject(VozService);
 
   readonly tu = this.ubicacion.posicion;
   readonly ruta = signal<Ruta | null>(null);
@@ -68,7 +78,9 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   // Si la persona movió el mapa con el dedo, ya no la sigue hasta que toque "Volver a centrar"
   readonly movido = signal(false);
   readonly listaAbierta = signal(false);
+  readonly vozActiva = this.voz.activa;
   private ultimoPedido = -Infinity;
+  private avisos = new AvisosDeVoz();
 
   private mapa = signal<L.Map | null>(null);
   private tuEnMapa?: TuUbicacionEnMapa;
@@ -183,6 +195,8 @@ export class SiguiendoPage implements OnInit, OnDestroy {
       closeOutline,
       locationSharp,
       navigateOutline,
+      volumeHighOutline,
+      volumeMuteOutline,
       ...ICONOS_DE_GIRO,
     });
 
@@ -204,6 +218,19 @@ export class SiguiendoPage implements OnInit, OnDestroy {
           void this.pedirRuta(tu.coordenadas);
         }
       });
+    });
+
+    // Lee cada maniobra al acercarte, sin repetirla con cada posición
+    effect(() => {
+      const ruta = this.ruta();
+      const avance = this.avance();
+      if (!ruta || !avance) {
+        return;
+      }
+      const frase = this.avisos.siguiente(ruta, avance, this.parqueo().nombre);
+      if (frase) {
+        void this.voz.decir(frase);
+      }
     });
 
     // Tu punto y lo que falta del camino; mientras no se mueva el mapa, te sigue
@@ -261,6 +288,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
 
   ionViewWillLeave() {
     this.detenerRastreo?.();
+    this.voz.callar();
   }
 
   ngOnDestroy() {
@@ -271,6 +299,16 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   volverACentrar() {
     this.movido.set(false);
     this.centrar();
+  }
+
+  // Al encenderla dice enseguida la próxima maniobra, así se sabe que funciona
+  async cambiarVoz() {
+    const activa = !this.vozActiva();
+    await this.voz.cambiar(activa);
+    const avance = this.avance();
+    if (activa && avance) {
+      void this.voz.decir(fraseDeVoz(avance, this.parqueo().nombre));
+    }
   }
 
   terminar() {

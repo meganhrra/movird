@@ -88,6 +88,31 @@
   font-size: 15px;
 }
 
+// Debajo del cartel, a la derecha; no cuenta en su alto para centrar el mapa
+.sonido {
+  position: absolute;
+  top: 100%;
+  // En pantallas anchas queda alineado con el borde del cartel, que no pasa de 720 px
+  right: max(16px, calc(50% - 360px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--movird-white);
+  box-shadow: var(--movird-shadow-float);
+  color: var(--movird-ink);
+  font-size: 24px;
+  cursor: pointer;
+
+  &[aria-pressed='false'] {
+    color: var(--movird-muted);
+  }
+}
+
 // Aparece al mover el mapa con el dedo, encima de la atribución
 .volver {
   position: absolute;

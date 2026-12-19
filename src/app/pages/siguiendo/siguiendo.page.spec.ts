@@ -7,12 +7,14 @@ import { Coordenadas } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
+import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import { RutaFalsa, proveerRutaFalsa, rutaDePrueba } from '../../testing/ruta-falsa';
 import {
   UbicacionFalsa,
   posicionDePrueba,
   proveerUbicacionFalsa,
 } from '../../testing/ubicacion-falsa';
+import { PluginVozFalso, proveerVozFalsa } from '../../testing/voz-falsa';
 import { NUEVA_RUTA_MS, REINTENTO_MS, SiguiendoPage } from './siguiendo.page';
 import { SiguiendoPageModule } from './siguiendo.module';
 
@@ -28,6 +30,7 @@ describe('SiguiendoPage', () => {
   let fixture: ComponentFixture<SiguiendoPage>;
   let ubicacion: UbicacionFalsa;
   let rutas: RutaFalsa;
+  let voz: PluginVozFalso;
   let volver: ReturnType<typeof vi.fn>;
   const pagina = () => fixture.nativeElement as HTMLElement;
   const texto = (selector: string) =>
@@ -35,6 +38,7 @@ describe('SiguiendoPage', () => {
 
   beforeEach(() => {
     rutas = new RutaFalsa();
+    voz = new PluginVozFalso();
     volver = vi.fn().mockResolvedValue(true);
     TestBed.configureTestingModule({
       imports: [SiguiendoPageModule],
@@ -42,6 +46,8 @@ describe('SiguiendoPage', () => {
         provideRouter([]),
         proveerUbicacionFalsa(),
         proveerRutaFalsa(rutas),
+        proveerVozFalsa(voz),
+        proveerAlmacenamientoFalso(),
         { provide: NavController, useValue: { navigateBack: volver } },
       ],
     });
@@ -194,6 +200,52 @@ describe('SiguiendoPage', () => {
       vi.setSystemTime(Date.now() + 1);
       await estarEn(EN_LAS_CARRERAS);
       expect(rutas.pedidas).toHaveLength(2);
+    });
+  });
+
+  describe('voz', () => {
+    // La voz espera al almacenamiento y al idioma del equipo antes de hablar
+    const dichos = async () => {
+      await new Promise((listo) => setTimeout(listo));
+      return voz.dichos.map((d) => d.text);
+    };
+    const boton = () => pagina().querySelector<HTMLButtonElement>('.sonido')!;
+
+    it('lee la próxima maniobra al acercarte, sin repetirla con cada posición', async () => {
+      await estarEn(EN_LAS_CARRERAS);
+      await estarEn({ lat: EN_LAS_CARRERAS.lat, lng: EN_LAS_CARRERAS.lng - 0.00005 });
+
+      expect(await dichos()).toEqual([
+        'En 200 metros, gira a la izquierda hacia Avenida Juan Pablo Duarte',
+      ]);
+    });
+
+    it('el botón la apaga y, al encenderla, dice enseguida la próxima maniobra', async () => {
+      await estarEn(EN_LAS_CARRERAS);
+      await dichos();
+
+      boton().click();
+      await dichos();
+      fixture.detectChanges();
+      expect(boton().getAttribute('aria-pressed')).toBe('false');
+      expect(boton().querySelector<HTMLIonIconElement>('ion-icon')?.name).toBe(
+        'volume-mute-outline',
+      );
+      expect(voz.callado).toBe(1);
+
+      boton().click();
+      expect(await dichos()).toEqual([
+        'En 200 metros, gira a la izquierda hacia Avenida Juan Pablo Duarte',
+        'En 200 metros, gira a la izquierda hacia Avenida Juan Pablo Duarte',
+      ]);
+      fixture.detectChanges();
+      expect(boton().getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('al salir de la pantalla se calla', () => {
+      fixture.componentInstance.ionViewWillLeave();
+
+      expect(voz.callado).toBe(1);
     });
   });
 
