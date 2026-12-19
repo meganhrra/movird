@@ -27,6 +27,7 @@
     "@capacitor/geolocation": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
     "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/motion": "^9.0.2",
     "@capacitor/network": "^9.0.0",
     "@capacitor/status-bar": "^9.0.0",
     "@capgo/capacitor-bluetooth-low-energy": "^9.0.0",
