@@ -5,11 +5,11 @@ export interface EstadoHorario {
   detalle: string;
 }
 
-// 7 → "7:00 a. m.", 22 → "10:00 p. m.", 0 y 24 → "12:00 a. m."
-export function textoHora(hora: number): string {
+// 7 → "7:00 a. m.", 22 → "10:00 p. m.", 0 y 24 → "12:00 a. m."; (9, 42) → "9:42 a. m."
+export function textoHora(hora: number, minutos = 0): string {
   const enDia = hora % 24;
   const enDoce = enDia % 12 || 12;
-  return `${enDoce}:00 ${enDia < 12 ? 'a. m.' : 'p. m.'}`;
+  return `${enDoce}:${String(minutos).padStart(2, '0')} ${enDia < 12 ? 'a. m.' : 'p. m.'}`;
 }
 
 export function estadoHorario(parqueo: Parqueo, fecha = new Date()): EstadoHorario {
@@ -51,4 +51,14 @@ export function textoHace(minutos: number): string {
   }
   const horas = Math.floor(minutos / 60);
   return horas === 1 ? 'Hace 1 hora' : `Hace ${horas} horas`;
+}
+
+// Tiempo de manejo: en minutos, nunca menos de 1; desde una hora, "1 h 5 min"
+export function textoMinutos(segundos: number): string {
+  const minutos = Math.max(1, Math.round(segundos / 60));
+  if (minutos < 60) {
+    return `${minutos} min`;
+  }
+  const resto = minutos % 60;
+  return resto ? `${Math.floor(minutos / 60)} h ${resto} min` : `${minutos / 60} h`;
 }

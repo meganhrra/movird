@@ -100,6 +100,32 @@ describe('MapaParqueoComponent', () => {
     expect(host().querySelector('path.linea-recta')).toBeNull();
   });
 
+  it('con un camino dibuja la ruta por calles, con su borde, y no la línea recta', () => {
+    const camino = [
+      PARQUEOS[0].coordenadas,
+      { lat: 19.4533, lng: -70.6976 },
+      PARQUEOS[2].coordenadas,
+    ];
+    mostrar({ parqueo: PARQUEOS[2], tu: posicionDePrueba(PARQUEOS[0].coordenadas, 15), camino });
+
+    expect(host().querySelector('path.ruta')).not.toBeNull();
+    expect(host().querySelector('path.ruta-borde')).not.toBeNull();
+    expect(host().querySelector('path.linea-recta')).toBeNull();
+  });
+
+  it('el encuadre deja ver todo el camino, aunque se aleje de la línea recta', () => {
+    const zoom = () =>
+      Number(host().querySelector<HTMLImageElement>('.leaflet-tile')!.src.split('/').at(-3));
+    const tu = posicionDePrueba(PARQUEOS[0].coordenadas, 15);
+    mostrar({ parqueo: PARQUEOS[2], tu }, 412, 600);
+    const sinCamino = zoom();
+
+    const desvio = [PARQUEOS[0].coordenadas, { lat: 19.462, lng: -70.71 }, PARQUEOS[2].coordenadas];
+    mostrar({ parqueo: PARQUEOS[2], tu, camino: desvio }, 412, 600);
+
+    expect(zoom()).toBeLessThan(sinCamino);
+  });
+
   it('quieto, la atribución va sin enlaces porque el mapa está dentro de algo que se toca', () => {
     mostrar({ parqueo: PARQUEOS[0] });
 

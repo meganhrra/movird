@@ -110,3 +110,28 @@ export class TuUbicacionEnMapa {
     }
   }
 }
+
+// Camino hasta el parqueo: la ruta por calles (roja, con un borde blanco debajo para que se vea
+// sobre cualquier calle) o, si no se pudo cargar, una línea recta punteada
+export class CaminoEnMapa {
+  private readonly ruta = L.layerGroup([
+    L.polyline([], { className: 'ruta-borde', interactive: false }),
+    L.polyline([], { className: 'ruta', interactive: false }),
+  ]);
+  private readonly recta = L.polyline([], { className: 'linea-recta', interactive: false });
+
+  constructor(private readonly mapa: L.Map) {}
+
+  mostrar(camino: Coordenadas[] | null, recta: [Coordenadas, Coordenadas] | null) {
+    this.ruta.remove();
+    this.recta.remove();
+    if (camino?.length) {
+      for (const linea of this.ruta.getLayers() as L.Polyline[]) {
+        linea.setLatLngs(camino.map(aLatLng));
+      }
+      this.ruta.addTo(this.mapa);
+    } else if (recta) {
+      this.recta.setLatLngs(recta.map(aLatLng)).addTo(this.mapa);
+    }
+  }
+}

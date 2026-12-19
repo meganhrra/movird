@@ -466,13 +466,31 @@ ion-refresher-content ion-spinner {
   }
 }
 
-// Cómo llegar: línea recta punteada desde ti hasta el parqueo (no sigue las calles)
+// Línea recta punteada desde ti hasta el parqueo, si no se pudo cargar la ruta por calles
 .linea-recta {
   fill: none;
   stroke: var(--movird-red);
   stroke-width: 4;
   stroke-dasharray: 2 10;
   stroke-linecap: round;
+}
+
+// Ruta por calles: línea roja con un borde blanco debajo
+.ruta,
+.ruta-borde {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ruta {
+  stroke: var(--movird-red);
+  stroke-width: 6;
+}
+
+.ruta-borde {
+  stroke: var(--movird-white);
+  stroke-width: 10;
 }
 
 .circulo-precision {

@@ -14,6 +14,8 @@ Proyecto de Programación de Dispositivos Móviles (ISW-307), UAPA.
 - Bluetooth LE (`@capgo/capacitor-bluetooth-low-energy`) para enviar un parqueo a un teléfono cercano
 - `@capacitor/geolocation` para la ubicación del teléfono
 - Leaflet 1.9 con los mapas de OpenStreetMap
+- El servidor de rutas de FOSSGIS (OSRM) para ir por calles
+- `@capacitor-community/text-to-speech`, `@capacitor-community/keep-awake` y `@capacitor/haptics` para la voz, la pantalla encendida y la vibración al llegar
 
 ## Cómo correrlo
 
@@ -45,14 +47,17 @@ src/
 │   │   ├── estado-vacio/       aviso cuando no hay nada que mostrar
 │   │   ├── hoja-filtros/       filtros del Mapa y de Resultados
 │   │   ├── horario-parqueo/    "Abierto las 24 horas", "Cerrado hasta las 7:00 a. m."...
-│   │   ├── mapa-parqueo/       mapa pequeño de un parqueo y, en Cómo llegar, la línea desde ti
+│   │   ├── mapa-parqueo/       mapa pequeño de un parqueo y, en Cómo llegar, el camino desde ti
 │   │   ├── problema-bluetooth/ aviso de Bluetooth apagado, sin permiso o no compatible
 │   │   └── tarjeta-parqueo/    tarjeta de cada parqueo
 │   ├── data/
 │   │   ├── parqueos.ts          datos de demostración y filtros
 │   │   ├── formato-parqueo.ts   precio, distancia y horario en texto
 │   │   ├── enlaces.ts           Google Maps, Waze y teléfono
-│   │   └── geo.ts               distancia con la fórmula de Haversine y radio
+│   │   ├── geo.ts               distancia con la fórmula de Haversine y radio
+│   │   ├── indicaciones.ts      texto y flecha de cada maniobra
+│   │   ├── navegacion.ts        avance en la ruta, llegada y parqueos cerca
+│   │   └── avisos-de-voz.ts     qué se lee en voz alta y cuándo
 │   ├── pages/
 │   │   ├── inicio/
 │   │   ├── mapa/
@@ -60,7 +65,8 @@ src/
 │   │   ├── compartir/       enviar y recibir parqueos por Bluetooth
 │   │   ├── resultados/      lista o mapa de los parqueos de cada atajo
 │   │   ├── detalles/        /parqueo/:id
-│   │   └── como-llegar/     /parqueo/:id/como-llegar
+│   │   ├── como-llegar/     /parqueo/:id/como-llegar
+│   │   └── siguiendo/       /parqueo/:id/siguiendo, con la hoja de Llegaste
 │   ├── services/
 │   │   ├── bluetooth.service.ts       enviar y recibir parqueos por Bluetooth LE
 │   │   ├── network.service.ts         estado de la red
@@ -69,6 +75,10 @@ src/
 │   │   ├── favoritos.service.ts       favoritos guardados en el teléfono
 │   │   ├── reloj.service.ts           hora actual para "Abierto" y "Cerrado"
 │   │   ├── ubicacion.service.ts       posición, permiso y rastreo del GPS
+│   │   ├── ruta.service.ts            ruta por calles del servidor de FOSSGIS
+│   │   ├── voz.service.ts             leer las indicaciones en voz alta
+│   │   ├── pantalla.service.ts        mantener la pantalla encendida
+│   │   ├── vibracion.service.ts       vibrar al llegar
 │   │   └── sincronizacion.service.ts  cola de pendientes y envío a Firebase
 │   ├── shared/              pipes, guard de /parqueo/:id, aviso de favoritos y capas del mapa (mapa-osm.ts)
 │   └── testing/             servicios falsos para las pruebas
@@ -112,8 +122,17 @@ src/
 - Detalles abre en `/parqueo/:id`. Si el parqueo no existe (un enlace viejo, por ejemplo), la app vuelve a Inicio.
 - "Llamar", Google Maps y Waze son enlaces normales (`tel:` y las direcciones de cada app). Capacitor los abre con la app del teléfono, sin plugins.
 - Las calles y coordenadas son reales (OpenStreetMap). Los precios y los teléfonos son de demostración (los 555-01xx están reservados para ejemplos).
-- Cómo llegar muestra tu ubicación y una línea recta hasta el parqueo, con lo que mide. Para seguir las calles se usan Google Maps o Waze.
+- Cómo llegar muestra el camino por calles desde tu ubicación, con lo que mide y el tiempo. Si el servidor de rutas no responde, muestra la línea recta. "Seguir en MoviRD" abre la navegación; también se puede ir con Google Maps o Waze.
 - La foto de Detalles es de Unsplash (Benjamin Lehman) y se muestra como "Foto ilustrativa".
+
+## Navegación
+
+- La ruta sale del servidor de FOSSGIS (`routing.openstreetmap.de`, con OSRM y los datos de OpenStreetMap). Sus reglas: como mucho una petición por segundo, la atribución y el enlace para reportar errores visibles, y un User-Agent válido (`appendUserAgent`). `RutaService` espera 1 s entre peticiones y deja de esperar a los 10 s.
+- Para calcularla, la app envía tu ubicación y la del parqueo a ese servidor, que guarda las peticiones en su registro. No se envía nada más.
+- Siguiendo lee la ubicación cada 2 s. Arriba va la próxima maniobra (al tocarla se abre la lista completa) y abajo lo que falta y la hora de llegada. Si te sales más de 40 m del camino (o más que la precisión del GPS, si es peor), pide otra ruta, como mucho cada 10 s; sin ruta, guía en línea recta y vuelve a probar a los 30 s.
+- El mapa va con el norte arriba y tu flecha marca el rumbo. Si lo mueves con el dedo, deja de seguirte hasta "Volver a centrar".
+- La voz lee cada maniobra al quedar como la próxima, a 250 m y a 60 m, en el español que tenga el teléfono. Si se apaga, queda apagada también para la próxima vez. Mientras se ve Siguiendo, la pantalla no se apaga sola.
+- Llegaste cuando estás a menos de 50 m y vas a menos de 10 km/h (si el teléfono no da la velocidad, después de 3 segundos cerca): vibra, lo dice y pregunta "¿Había espacio?". Si no había, muestra los parqueos abiertos más cercanos (hasta tres, a menos de 1 km). Por ahora la respuesta no se guarda.
 
 ## Forma de trabajo
 
