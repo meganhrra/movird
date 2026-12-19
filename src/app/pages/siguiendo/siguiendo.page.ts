@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { NavController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
-import { locationSharp, navigateOutline } from 'ionicons/icons';
+import { chevronDownOutline, closeOutline, locationSharp, navigateOutline } from 'ionicons/icons';
 import * as L from 'leaflet';
 import { textoHora, textoMetros, textoMinutos } from '../../data/formato-parqueo';
 import { distanciaMetros } from '../../data/geo';
@@ -67,6 +67,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   readonly buscandoRuta = signal(false);
   // Si la persona movió el mapa con el dedo, ya no la sigue hasta que toque "Volver a centrar"
   readonly movido = signal(false);
+  readonly listaAbierta = signal(false);
   private ultimoPedido = -Infinity;
 
   private mapa = signal<L.Map | null>(null);
@@ -128,6 +129,42 @@ export class SiguiendoPage implements OnInit, OnDestroy {
     };
   });
 
+  // Primero la calle en la que vas y después cada maniobra con lo que se recorre hasta la siguiente
+  readonly lista = computed(() => {
+    const ruta = this.ruta();
+    const avance = this.avance();
+    if (!ruta || !avance) {
+      return [];
+    }
+    const actual = ruta.pasos[avance.indice - 1];
+    const filas = [
+      {
+        icono: iconoDeFlecha('recto'),
+        accion: 'Sigue derecho',
+        calle: nombreCorto(actual.calle),
+        distancia: textoMetros(avance.hastaElPaso),
+      },
+    ];
+    for (const paso of ruta.pasos.slice(avance.indice)) {
+      const esLlegada = paso.tipo === 'arrive';
+      const { flecha, accion } = indicacion(paso, this.parqueo().nombre);
+      filas.push({
+        icono: iconoDeFlecha(flecha),
+        accion,
+        calle: esLlegada ? this.entrada() : nombreCorto(paso.calle),
+        distancia: esLlegada ? '' : textoMetros(paso.distancia),
+      });
+    }
+    return filas;
+  });
+
+  readonly resumenLista = computed(() => {
+    const avance = this.avance();
+    return avance
+      ? `${textoMinutos(avance.duracionRestante)} · ${textoMetros(avance.restante)} hasta ${this.parqueo().nombre}`
+      : '';
+  });
+
   readonly enVivo = computed(() => {
     const tu = this.tu();
     return tu && this.ubicacion.estado() === 'en-vivo'
@@ -141,7 +178,13 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   });
 
   constructor() {
-    addIcons({ locationSharp, navigateOutline, ...ICONOS_DE_GIRO });
+    addIcons({
+      chevronDownOutline,
+      closeOutline,
+      locationSharp,
+      navigateOutline,
+      ...ICONOS_DE_GIRO,
+    });
 
     // Con cada posición: pide la ruta la primera vez, si te saliste del camino o si el servidor
     // no había respondido

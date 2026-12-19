@@ -16,20 +16,41 @@
   display: flex;
   gap: 12px;
   align-items: center;
+  width: calc(100% - 32px);
   max-width: 720px;
   margin: calc(var(--ion-safe-area-top, 0px) + 12px) 16px 12px;
-  padding: 12px 16px 12px 12px;
+  padding: 12px 8px 12px 12px;
+  border: 0;
   border-radius: var(--movird-radius-l);
   background: var(--movird-white);
   box-shadow: var(--movird-shadow-soft);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
 
   @media (min-width: 752px) {
     margin-inline: auto;
   }
 
-  p {
-    margin: 0;
+  .texto {
+    flex: 1;
   }
+
+  .abrir {
+    flex: none;
+    padding: 14px 6px;
+    color: var(--movird-muted);
+    font-size: 20px;
+  }
+}
+
+.texto span {
+  display: block;
 }
 
 .cuadro {
@@ -157,6 +178,91 @@
 }
 
 .entrada {
+  color: var(--movird-muted);
+  font-size: 13px;
+}
+
+// Lista de indicaciones
+.hoja-indicaciones {
+  --background: var(--movird-cream);
+  --backdrop-opacity: 0.12;
+}
+
+.contenido {
+  padding: 14px 16px calc(32px + var(--ion-safe-area-bottom, 0px));
+}
+
+.cabecera {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+
+  h2 {
+    margin: 0;
+    color: var(--movird-ink);
+    font-size: 18px;
+  }
+}
+
+.resumen {
+  margin: 2px 0 0;
+  color: var(--movird-muted);
+  font-size: 13px;
+}
+
+.cerrar {
+  --color: var(--movird-ink);
+  --padding-start: 0;
+  --padding-end: 0;
+  --border-radius: 50%;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin: 0 -8px 0 0;
+}
+
+.pasos {
+  margin: 12px 0 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--movird-card-border);
+  border-radius: var(--movird-radius-l);
+  background: var(--movird-white);
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 16px;
+
+    & + li {
+      border-top: 1px solid var(--movird-border);
+    }
+  }
+
+  .cuadro {
+    width: 40px;
+    height: 40px;
+    font-size: 24px;
+  }
+
+  .texto {
+    flex: 1;
+  }
+
+  .accion {
+    font-size: 15px;
+  }
+
+  .calle {
+    font-size: 13px;
+  }
+}
+
+.metros {
+  flex: none;
   color: var(--movird-muted);
   font-size: 13px;
 }

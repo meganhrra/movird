@@ -2,19 +2,27 @@
 
 <ion-header #arriba class="movird-header encabezado-flotante ion-no-border">
   @if (indicacion(); as i) {
-    <section class="indicacion" aria-label="Próxima indicación">
+    <button
+      type="button"
+      class="indicacion"
+      aria-haspopup="dialog"
+      [disabled]="lista().length === 0"
+      (click)="listaAbierta.set(true)"
+    >
       <span class="cuadro"><ion-icon aria-hidden="true" [name]="i.icono"></ion-icon></span>
-      <div class="texto">
-        <p class="distancia">{{ i.distancia }}</p>
-        <!-- Solo cambia con cada maniobra: el lector de pantalla la anuncia sin repetir la distancia -->
-        <div aria-live="polite">
-          <p class="accion">{{ i.accion }}</p>
-          @if (i.calle) {
-            <p class="calle">{{ i.calle }}</p>
-          }
-        </div>
-      </div>
-    </section>
+      <span class="texto">
+        <span class="distancia">{{ i.distancia }}</span>
+        <span class="accion">{{ i.accion }}</span>
+        @if (i.calle) {
+          <span class="calle">{{ i.calle }}</span>
+        }
+      </span>
+      @if (lista().length) {
+        <ion-icon class="abrir" aria-hidden="true" name="chevron-down-outline"></ion-icon>
+      }
+    </button>
+    <!-- Solo cambia con cada maniobra: el lector de pantalla la anuncia sin repetir la distancia -->
+    <p class="solo-lector" aria-live="polite">{{ i.accion }} {{ i.calle }}</p>
   }
 </ion-header>
 
@@ -23,6 +31,50 @@
     <div #visor class="mapa"></div>
   </div>
 </ion-content>
+
+<ion-modal
+  class="hoja-auto hoja-indicaciones"
+  aria-label="Indicaciones"
+  [isOpen]="listaAbierta()"
+  [breakpoints]="[0, 1]"
+  [initialBreakpoint]="1"
+  (didDismiss)="listaAbierta.set(false)"
+>
+  <ng-template>
+    <div class="contenido">
+      <div class="cabecera">
+        <div>
+          <h2>Indicaciones</h2>
+          <p class="resumen">{{ resumenLista() }}</p>
+        </div>
+        <ion-button
+          class="cerrar"
+          fill="clear"
+          aria-label="Cerrar"
+          (click)="listaAbierta.set(false)"
+        >
+          <ion-icon slot="icon-only" aria-hidden="true" name="close-outline"></ion-icon>
+        </ion-button>
+      </div>
+      <ol class="pasos">
+        @for (fila of lista(); track $index) {
+          <li>
+            <span class="cuadro"><ion-icon aria-hidden="true" [name]="fila.icono"></ion-icon></span>
+            <span class="texto">
+              <span class="accion">{{ fila.accion }}</span>
+              @if (fila.calle) {
+                <span class="calle">{{ fila.calle }}</span>
+              }
+            </span>
+            @if (fila.distancia) {
+              <span class="metros">{{ fila.distancia }}</span>
+            }
+          </li>
+        }
+      </ol>
+    </div>
+  </ng-template>
+</ion-modal>
 
 <ion-footer class="ion-no-border">
   @if (movido()) {

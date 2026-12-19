@@ -18,6 +18,7 @@ describe('avanceEnRuta', () => {
     const avance = avanceEnRuta(ruta, tu);
 
     expect(avance.paso.calle).toBe('Avenida Juan Pablo Duarte');
+    expect(avance.indice).toBe(2);
     expect(avance.hastaElPaso).toBeCloseTo(200, 0);
     expect(avance.lejos).toBeLessThan(1);
   });

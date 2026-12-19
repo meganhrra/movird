@@ -133,6 +133,41 @@ describe('SiguiendoPage', () => {
     expect(rutas.pedidas).toHaveLength(1);
   });
 
+  // El contenido de la hoja solo existe cuando Ionic la abre, y eso no pasa en jsdom: se prueba
+  // lo que va a mostrar
+  describe('lista de indicaciones', () => {
+    it('se abre al tocar el cartel', async () => {
+      await estarEn(EN_LAS_CARRERAS);
+
+      pagina().querySelector<HTMLElement>('.indicacion')!.click();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.listaAbierta()).toBe(true);
+      expect(pagina().querySelector<HTMLIonModalElement>('ion-modal')!.isOpen).toBe(true);
+    });
+
+    it('lleva la calle en la que vas y cada maniobra con lo que se recorre hasta la siguiente', async () => {
+      await estarEn(EN_LAS_CARRERAS);
+      const pagina = fixture.componentInstance;
+
+      expect(pagina.resumenLista()).toBe('1 min · 760 m hasta Parqueo Centro');
+      expect(pagina.lista().map((f) => [f.icono, f.accion, f.calle, f.distancia])).toEqual([
+        ['giro-recto', 'Sigue derecho', 'Av. Las Carreras', '200 m'],
+        ['giro-izquierda', 'Gira a la izquierda', 'Av. Juan Pablo Duarte', '350 m'],
+        ['giro-izquierda', 'Al final, gira a la izquierda', 'Calle del Sol', '210 m'],
+        ['location-sharp', 'Llegas a Parqueo Centro', 'Entrada por la calle del Sol', ''],
+      ]);
+    });
+
+    it('sin ruta no hay lista que abrir', async () => {
+      rutas.respuesta = null;
+      await estarEn(EN_LAS_CARRERAS);
+
+      expect(pagina().querySelector<HTMLButtonElement>('.indicacion')!.disabled).toBe(true);
+      expect(pagina().querySelector('.indicacion .abrir')).toBeNull();
+    });
+  });
+
   describe('si no se pudo cargar la ruta', () => {
     beforeEach(() => (rutas.respuesta = null));
 

@@ -6,8 +6,9 @@ import { Coordenadas } from './parqueos';
 export const FUERA_DE_RUTA_M = 40;
 
 export interface Avance {
-  // La próxima maniobra; al final es la llegada
+  // La próxima maniobra (ruta.pasos[indice]); al final es la llegada
   paso: Paso;
+  indice: number;
   hastaElPaso: number; // metros por la ruta
   restante: number; // metros por la ruta hasta el parqueo
   duracionRestante: number; // segundos
@@ -95,6 +96,7 @@ export function avanceEnRuta(ruta: Ruta, tu: Coordenadas): Avance {
 
   return {
     paso: ruta.pasos[k],
+    indice: k,
     hastaElPaso: Math.max(0, enPaso[k] - recorrido),
     restante: Math.max(0, total - recorrido),
     duracionRestante,
