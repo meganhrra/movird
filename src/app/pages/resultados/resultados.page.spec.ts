@@ -3,7 +3,13 @@ import { Router, provideRouter } from '@angular/router';
 import { ModalController, ScrollCustomEvent } from '@ionic/angular/lazy';
 import { RelojService } from '../../services/reloj.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
+import { UbicacionService } from '../../services/ubicacion.service';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
+import {
+  UbicacionFalsa,
+  posicionDePrueba,
+  proveerUbicacionFalsa,
+} from '../../testing/ubicacion-falsa';
 import { ResultadosPage } from './resultados.page';
 import { ResultadosPageModule } from './resultados.module';
 
@@ -17,7 +23,7 @@ describe('ResultadosPage', () => {
   function abrir(filtro?: string) {
     TestBed.configureTestingModule({
       imports: [ResultadosPageModule],
-      providers: [provideRouter([]), proveerAlmacenamientoFalso()],
+      providers: [provideRouter([]), proveerAlmacenamientoFalso(), proveerUbicacionFalsa()],
     });
     TestBed.overrideProvider(ModalController, { useValue: { create: vi.fn() } });
     // A las 6:00 p. m.: Las Carreras ya cerró (7:00 a. m. – 5:00 p. m.)
@@ -28,18 +34,47 @@ describe('ResultadosPage', () => {
     fixture.detectChanges();
   }
 
-  it('sin atajo muestra todos, del más cercano al más lejano', () => {
+  const ubicacion = () => TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
+
+  it('sin atajo muestra todos', () => {
     abrir();
 
     expect(dom().querySelector('ion-title')?.textContent?.trim()).toBe('Cerca de ti');
-    expect(nombres()).toEqual([
-      'Centro',
-      'Calle del Sol',
-      'Monumento',
-      'Las Carreras',
-      'Los Jardines',
-    ]);
+    expect(nombres()).toHaveLength(5);
     expect(dom().querySelector('.resumen h2')?.textContent?.trim()).toBe('5 parqueos');
+  });
+
+  it('con ubicación ordena del más cercano al más lejano y lo dice', () => {
+    abrir();
+    // Pegado a Los Jardines
+    ubicacion().posicion.set(posicionDePrueba({ lat: 19.4592, lng: -70.6944 }));
+    ubicacion().estado.set('en-vivo');
+    fixture.detectChanges();
+
+    expect(nombres()).toEqual([
+      'Los Jardines',
+      'Las Carreras',
+      'Monumento',
+      'Calle del Sol',
+      'Centro',
+    ]);
+    expect(dom().querySelector('.resumen p')?.textContent?.trim()).toBe('Más cercanos primero');
+    expect(dom().querySelector('app-tarjeta-sin-ubicacion')).toBeNull();
+  });
+
+  it('sin ubicación no promete «más cercanos primero» y muestra la tarjeta para activarla', () => {
+    abrir();
+
+    expect(dom().querySelector('.resumen p')).toBeNull();
+    expect(dom().querySelector('app-tarjeta-sin-ubicacion')).not.toBeNull();
+  });
+
+  it('al entrar lee la ubicación si ya hay permiso', () => {
+    abrir();
+
+    pagina.ionViewWillEnter();
+
+    expect(ubicacion().vecesRevisada).toBe(1);
   });
 
   it('cada atajo de Inicio pone su título y su filtro', () => {

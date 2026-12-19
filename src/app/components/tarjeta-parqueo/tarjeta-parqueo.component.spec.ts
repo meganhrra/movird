@@ -7,10 +7,16 @@ import { ActionSheetController, ModalController, ToastController } from '@ionic/
 import { PARQUEOS } from '../../data/parqueos';
 import { MENSAJE_SIN_CONEXION } from '../../services/sincronizacion.service';
 import { NetworkService } from '../../services/network.service';
+import { UbicacionService } from '../../services/ubicacion.service';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { PluginBluetoothFalso, proveerBluetoothFalso } from '../../testing/bluetooth-falso';
 import { RedFalsa, proveerRedFalsa } from '../../testing/red-falsa';
+import {
+  UbicacionFalsa,
+  posicionDePrueba,
+  proveerUbicacionFalsa,
+} from '../../testing/ubicacion-falsa';
 import { TarjetaParqueoComponent } from './tarjeta-parqueo.component';
 
 describe('TarjetaParqueoComponent', () => {
@@ -26,6 +32,7 @@ describe('TarjetaParqueoComponent', () => {
         provideRouter([]),
         proveerAlmacenamientoFalso(),
         proveerRedFalsa(),
+        proveerUbicacionFalsa(),
         // Servidor simulado: las pruebas nunca envían datos a Firebase
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -74,9 +81,20 @@ describe('TarjetaParqueoComponent', () => {
       tarjeta.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
 
     expect(texto('ion-card-title')).toBe('Parqueo Las Carreras');
-    expect(texto('ion-card-subtitle')).toBe('Público · 1.6 km');
+    // Sin ubicación no se muestra distancia: no se inventa
+    expect(texto('ion-card-subtitle')).toBe('Público');
     expect(texto('.precio')).toBe('RD$ 60 por hora');
     expect(texto('.disponibilidad')).toBe('Sin confirmar');
+  });
+
+  it('con ubicación muestra la distancia real desde donde estás', () => {
+    const ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
+    // Las Carreras queda a unos 266 m de este punto
+    ubicacion.posicion.set(posicionDePrueba({ lat: 19.4505, lng: -70.6965 }));
+    fixture.detectChanges();
+
+    const subtitulo = fixture.nativeElement.querySelector('ion-card-subtitle');
+    expect(subtitulo.textContent.replace(/\s+/g, ' ').trim()).toBe('Público · 270 m');
   });
 
   it('«Ver detalles» lleva a la pantalla del parqueo', () => {

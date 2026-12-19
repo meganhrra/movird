@@ -58,6 +58,10 @@
     <a routerLink="/resultados">Ver todas</a>
   </div>
 
+  @if (!ubicacion.posicion()) {
+    <app-tarjeta-sin-ubicacion class="sin-ubicacion"></app-tarjeta-sin-ubicacion>
+  }
+
   <!-- El aviso va fuera de la lista: una lista solo debe tener elementos de lista -->
   @if (opciones().length > 0) {
     <ion-list lines="none" class="lista">

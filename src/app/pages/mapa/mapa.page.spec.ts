@@ -3,14 +3,14 @@ import * as L from 'leaflet';
 import { provideRouter } from '@angular/router';
 import { MenuController, ModalController } from '@ionic/angular/lazy';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
-import { iconosSinOcultar } from '../../testing/accesibilidad';
-import { PARQUEOS } from '../../data/parqueos';
-import { UbicacionService } from '../../services/ubicacion.service';
 import {
   UbicacionFalsa,
   posicionDePrueba,
   proveerUbicacionFalsa,
 } from '../../testing/ubicacion-falsa';
+import { iconosSinOcultar } from '../../testing/accesibilidad';
+import { PARQUEOS } from '../../data/parqueos';
+import { UbicacionService } from '../../services/ubicacion.service';
 import { MapaPage } from './mapa.page';
 
 describe('MapaPage', () => {
@@ -42,6 +42,29 @@ describe('MapaPage', () => {
 
   it('los íconos no se anuncian como imágenes sin nombre', () => {
     expect(iconosSinOcultar(fixture.nativeElement)).toEqual([]);
+  });
+
+  it('el panel muestra primero los parqueos más cercanos a ti, con su distancia', () => {
+    const ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
+    // Pegado a Los Jardines
+    ubicacion.posicion.set(posicionDePrueba({ lat: 19.4592, lng: -70.6944 }));
+    fixture.detectChanges();
+
+    const filas = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('ion-list.cercanos ion-item'),
+    ).map((f) => [
+      f.querySelector('ion-label')?.textContent,
+      f.querySelector('ion-note')?.textContent,
+    ]);
+    expect(filas).toEqual([
+      ['Parqueo Los Jardines', '10 m'],
+      ['Parqueo Las Carreras', '760 m'],
+      ['Parqueo Monumento', '800 m'],
+    ]);
+  });
+
+  it('sin ubicación el panel no muestra distancias', () => {
+    expect(fixture.nativeElement.querySelector('ion-list.cercanos ion-note')).toBeNull();
   });
 
   it('sin resultados, el aviso queda fuera de la lista', () => {

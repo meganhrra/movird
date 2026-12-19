@@ -28,7 +28,7 @@ import {
 } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
 import { UbicacionService } from '../../services/ubicacion.service';
-import { TuUbicacionEnMapa, aLatLng, crearMapa, iconoParqueo } from '../../shared/mapa-osm';
+import { TuUbicacionEnMapa, crearMapa, aLatLng, iconoParqueo } from '../../shared/mapa-osm';
 
 // Alto que ocupan el encabezado (64) y el buscador (8 + 52 + 12) encima del mapa
 const ALTO_CONTROLES = 136;
@@ -64,9 +64,9 @@ export class MapaPage implements OnInit, OnDestroy {
   arrastrePanel = signal<string | null>(null);
 
   private reloj = inject(RelojService);
+  private ubicacion = inject(UbicacionService);
   private gestureCtrl = inject(GestureController);
   private menuCtrl = inject(MenuController);
-  private ubicacion = inject(UbicacionService);
   private detenerRastreo?: () => void;
   private tuUbicacion?: TuUbicacionEnMapa;
   private gestoPanel?: Gesture;
@@ -96,8 +96,14 @@ export class MapaPage implements OnInit, OnDestroy {
 
   // Sin búsqueda ni filtros, los 3 más cercanos; con alguno, todos los que coincidan
   cercanos = computed(() => {
-    const lista = ordenarPorDistancia(this.visibles());
-    return this.busqueda().trim() || this.hayFiltros() ? lista : lista.slice(0, 3);
+    const texto = this.busqueda();
+    const lista = ordenarPorDistancia(
+      this.visibles(),
+      this.ubicacion.posicion()?.coordenadas,
+    ).filter(
+      (p) => coincideBusqueda(p, texto) && cumpleFiltros(p, this.filtros(), this.reloj.ahora()),
+    );
+    return texto.trim() || this.hayFiltros() ? lista : lista.slice(0, 3);
   });
 
   constructor() {

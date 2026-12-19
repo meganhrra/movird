@@ -15,10 +15,11 @@ import {
   mapOutline,
   paperPlaneOutline,
 } from 'ionicons/icons';
-import { textoDistancia } from '../../data/formato-parqueo';
+import { textoDistanciaA } from '../../data/formato-parqueo';
 import { Parqueo } from '../../data/parqueos';
 import { BluetoothService } from '../../services/bluetooth.service';
 import { FavoritosService } from '../../services/favoritos.service';
+import { UbicacionService } from '../../services/ubicacion.service';
 import { DistanciaPipe } from '../../shared/distancia.pipe';
 import { cambiarFavoritoConAviso } from '../../shared/favorito-con-aviso';
 import { PrecioPipe } from '../../shared/precio.pipe';
@@ -45,6 +46,7 @@ export class TarjetaParqueoComponent implements OnDestroy {
   private toastCtrl = inject(ToastController);
   private router = inject(Router);
   private favoritos = inject(FavoritosService);
+  private ubicacion = inject(UbicacionService);
 
   private temporizador?: ReturnType<typeof setTimeout>;
   private inicioX = 0;
@@ -106,9 +108,10 @@ export class TarjetaParqueoComponent implements OnDestroy {
   private async abrirOpciones() {
     this.temporizador = undefined;
     const parqueo = this.parqueo();
+    const distancia = textoDistanciaA(parqueo, this.ubicacion.posicion()?.coordenadas);
     const hoja = await this.actionSheetCtrl.create({
       header: parqueo.nombre,
-      subHeader: `${parqueo.tipo} · ${textoDistancia(parqueo)}`,
+      subHeader: distancia ? `${parqueo.tipo} · ${distancia}` : parqueo.tipo,
       cssClass: 'hoja-movird',
       buttons: [
         {

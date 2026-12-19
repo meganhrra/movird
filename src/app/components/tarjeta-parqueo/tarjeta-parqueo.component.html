@@ -14,7 +14,8 @@
     </div>
     <div class="info">
       <ion-card-title>{{ p.nombre }}</ion-card-title>
-      <ion-card-subtitle>{{ p.tipo }} · {{ p | distancia }}</ion-card-subtitle>
+      @let distancia = p | distancia;
+      <ion-card-subtitle>{{ distancia ? p.tipo + ' · ' + distancia : p.tipo }}</ion-card-subtitle>
       <app-horario-parqueo class="horario" [parqueo]="p"></app-horario-parqueo>
     </div>
     <ion-button

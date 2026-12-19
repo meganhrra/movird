@@ -1,0 +1,23 @@
+<ion-card class="tarjeta">
+  <div class="fila">
+    <span class="caja-icono"><ion-icon aria-hidden="true" name="locate-outline"></ion-icon></span>
+
+    @if (buscando()) {
+      <p class="buscando" role="status">
+        <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+        Buscando tu ubicación…
+      </p>
+    } @else {
+      <div class="textos">
+        <h2>{{ texto().titulo }}</h2>
+        <p>{{ texto().ayuda }}</p>
+      </div>
+    }
+  </div>
+
+  @if (!buscando() && boton(); as etiqueta) {
+    <ion-button fill="outline" class="boton compacto" (click)="accion()">
+      {{ etiqueta }}
+    </ion-button>
+  }
+</ion-card>

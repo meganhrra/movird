@@ -87,7 +87,9 @@
           >
             <ion-icon aria-hidden="true" name="location-sharp" slot="start"></ion-icon>
             <ion-label>{{ p.nombre }}</ion-label>
-            <ion-note slot="end">{{ p | distancia }}</ion-note>
+            @if (p | distancia; as distancia) {
+              <ion-note slot="end">{{ distancia }}</ion-note>
+            }
           </ion-item>
         }
       </ion-list>
