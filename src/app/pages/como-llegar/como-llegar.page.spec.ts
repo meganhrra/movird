@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { ToastController } from '@ionic/angular/lazy';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
+import { RutaFalsa, proveerRutaFalsa } from '../../testing/ruta-falsa';
 import {
   UbicacionFalsa,
   posicionDePrueba,
@@ -14,17 +15,20 @@ import { ComoLlegarPageModule } from './como-llegar.module';
 describe('ComoLlegarPage', () => {
   let fixture: ComponentFixture<ComoLlegarPage>;
   let ubicacion: UbicacionFalsa;
+  let rutas: RutaFalsa;
   const crearAviso = vi.fn();
   const pagina = () => fixture.nativeElement as HTMLElement;
 
   beforeEach(() => {
     crearAviso.mockReset().mockResolvedValue({ present: async () => undefined });
+    rutas = new RutaFalsa();
     TestBed.configureTestingModule({
       imports: [ComoLlegarPageModule],
       providers: [
         provideRouter([]),
         { provide: ToastController, useValue: { create: crearAviso } },
         proveerUbicacionFalsa(),
+        proveerRutaFalsa(rutas),
       ],
     });
     ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
@@ -36,13 +40,51 @@ describe('ComoLlegarPage', () => {
   const distancia = () =>
     pagina().querySelector('.distancia')?.textContent?.replace(/\s+/g, ' ').trim();
 
-  it('muestra el parqueo y lo que mide la línea recta desde ti', () => {
-    // Desde Parqueo Centro hasta Calle del Sol hay 171 m
-    ubicacion.posicion.set(posicionDePrueba({ lat: 19.45003, lng: -70.69638 }, 12));
+  // Deja que llegue la respuesta de la ruta y que la pantalla la muestre
+  const conPosicion = async (lat: number, lng: number) => {
+    ubicacion.posicion.set(posicionDePrueba({ lat, lng }, 12));
     fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  it('muestra el parqueo y, con la ruta por calles, el tiempo y lo que mide', async () => {
+    await conPosicion(19.453, -70.693);
 
     expect(pagina().querySelector('h1')?.textContent?.trim()).toBe('Parqueo Calle del Sol');
+    expect(distancia()).toBe('2 min 1.1 km por calles');
+    expect(rutas.pedidas).toEqual([
+      { desde: { lat: 19.453, lng: -70.693 }, hasta: { lat: 19.44985, lng: -70.69476 } },
+    ]);
+  });
+
+  it('pide la ruta una sola vez aunque te muevas', async () => {
+    await conPosicion(19.453, -70.693);
+    await conPosicion(19.4525, -70.6935);
+
+    expect(rutas.pedidas).toHaveLength(1);
+  });
+
+  it('al volver a la pantalla la pide otra vez, desde donde estés', async () => {
+    await conPosicion(19.453, -70.693);
+    fixture.componentInstance.ionViewWillLeave();
+    fixture.componentInstance.ionViewWillEnter();
+    await conPosicion(19.4525, -70.6935);
+
+    expect(rutas.pedidas.map((p) => p.desde)).toEqual([
+      { lat: 19.453, lng: -70.693 },
+      { lat: 19.4525, lng: -70.6935 },
+    ]);
+  });
+
+  it('si no se pudo cargar la ruta, muestra lo que mide la línea recta', async () => {
+    rutas.respuesta = null;
+    // Desde Parqueo Centro hasta Calle del Sol hay 171 m
+    await conPosicion(19.45003, -70.69638);
+
     expect(distancia()).toBe('170 m de ti, en línea recta');
+    expect(pagina().querySelector('app-mapa-parqueo path.linea-recta')).not.toBeNull();
+    expect(pagina().querySelector('app-mapa-parqueo path.ruta')).toBeNull();
   });
 
   it('mientras busca tu ubicación lo dice', () => {
@@ -91,11 +133,11 @@ describe('ComoLlegarPage', () => {
     expect(ubicacion.siguiendo()).toBe(false);
   });
 
-  it('el mapa muestra tu punto y la línea recta hasta el parqueo', () => {
-    ubicacion.posicion.set(posicionDePrueba({ lat: 19.452, lng: -70.6937 }, 12));
-    fixture.detectChanges();
+  it('el mapa muestra tu punto y la ruta por calles hasta el parqueo', async () => {
+    await conPosicion(19.452, -70.6937);
 
     expect(pagina().querySelector('app-mapa-parqueo .punto-usuario')).not.toBeNull();
-    expect(pagina().querySelector('app-mapa-parqueo path.linea-recta')).not.toBeNull();
+    expect(pagina().querySelector('app-mapa-parqueo path.ruta')).not.toBeNull();
+    expect(pagina().querySelector('app-mapa-parqueo path.linea-recta')).toBeNull();
   });
 });

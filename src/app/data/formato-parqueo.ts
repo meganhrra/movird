@@ -52,3 +52,13 @@ export function textoHace(minutos: number): string {
   const horas = Math.floor(minutos / 60);
   return horas === 1 ? 'Hace 1 hora' : `Hace ${horas} horas`;
 }
+
+// Tiempo de manejo: en minutos, nunca menos de 1; desde una hora, "1 h 5 min"
+export function textoMinutos(segundos: number): string {
+  const minutos = Math.max(1, Math.round(segundos / 60));
+  if (minutos < 60) {
+    return `${minutos} min`;
+  }
+  const resto = minutos % 60;
+  return resto ? `${Math.floor(minutos / 60)} h ${resto} min` : `${minutos / 60} h`;
+}

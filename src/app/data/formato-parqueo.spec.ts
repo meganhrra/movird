@@ -5,6 +5,7 @@ import {
   textoHora,
   textoHorarioSemana,
   textoMetros,
+  textoMinutos,
   textoPrecio,
 } from './formato-parqueo';
 import { PARQUEOS } from './parqueos';
@@ -63,6 +64,13 @@ describe('textos cortos', () => {
     expect(textoMetros(994)).toBe('990 m');
     expect(textoMetros(996)).toBe('1.0 km');
     expect(textoMetros(1249)).toBe('1.2 km');
+  });
+
+  it('tiempo de manejo en minutos, nunca menos de 1, y desde una hora en horas', () => {
+    expect(textoMinutos(20)).toBe('1 min');
+    expect(textoMinutos(106.6)).toBe('2 min');
+    expect(textoMinutos(3599)).toBe('1 h');
+    expect(textoMinutos(3900)).toBe('1 h 5 min');
   });
 
   it('hace cuánto se confirmó', () => {
