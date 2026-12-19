@@ -15,7 +15,9 @@ import {
   posicionDePrueba,
   proveerUbicacionFalsa,
 } from '../../testing/ubicacion-falsa';
+import { PluginVibracionFalso, proveerVibracionFalsa } from '../../testing/vibracion-falsa';
 import { PluginVozFalso, proveerVozFalsa } from '../../testing/voz-falsa';
+import { ESPERA_LLEGADA_MS } from '../../data/navegacion';
 import { NUEVA_RUTA_MS, REINTENTO_MS, SiguiendoPage } from './siguiendo.page';
 import { SiguiendoPageModule } from './siguiendo.module';
 
@@ -33,7 +35,10 @@ describe('SiguiendoPage', () => {
   let rutas: RutaFalsa;
   let voz: PluginVozFalso;
   let pantalla: PluginPantallaFalso;
+  let vibracion: PluginVibracionFalso;
   let volver: ReturnType<typeof vi.fn>;
+  let avanzar: ReturnType<typeof vi.fn>;
+  let aLaRaiz: ReturnType<typeof vi.fn>;
   const pagina = () => fixture.nativeElement as HTMLElement;
   const texto = (selector: string) =>
     pagina().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
@@ -42,7 +47,10 @@ describe('SiguiendoPage', () => {
     rutas = new RutaFalsa();
     voz = new PluginVozFalso();
     pantalla = new PluginPantallaFalso();
+    vibracion = new PluginVibracionFalso();
     volver = vi.fn().mockResolvedValue(true);
+    avanzar = vi.fn().mockResolvedValue(true);
+    aLaRaiz = vi.fn().mockResolvedValue(true);
     TestBed.configureTestingModule({
       imports: [SiguiendoPageModule],
       providers: [
@@ -51,8 +59,12 @@ describe('SiguiendoPage', () => {
         proveerRutaFalsa(rutas),
         proveerVozFalsa(voz),
         proveerPantallaFalsa(pantalla),
+        proveerVibracionFalsa(vibracion),
         proveerAlmacenamientoFalso(),
-        { provide: NavController, useValue: { navigateBack: volver } },
+        {
+          provide: NavController,
+          useValue: { navigateBack: volver, navigateForward: avanzar, navigateRoot: aLaRaiz },
+        },
       ],
     });
     ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
@@ -250,6 +262,177 @@ describe('SiguiendoPage', () => {
       fixture.componentInstance.ionViewWillLeave();
 
       expect(voz.callado).toBe(1);
+    });
+  });
+
+  describe('al llegar', () => {
+    // Parqueo Centro, y unos 20 m al norte
+    const centro = { lat: 19.45003, lng: -70.69638 };
+    const enLaPuerta = { lat: centro.lat + 0.00018, lng: centro.lng };
+    const pasarPor = async (coordenadas: Coordenadas, velocidad: number) => {
+      ubicacion.estado.set('en-vivo');
+      ubicacion.posicion.set({ ...posicionDePrueba(coordenadas), velocidad });
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    const llegar = async () => {
+      await estarEn(EN_LAS_CARRERAS);
+      await pasarPor(enLaPuerta, 1);
+    };
+    const boton = (nombre: string) =>
+      Array.from(pagina().querySelectorAll<HTMLElement>('app-llegaste ion-button')).find(
+        (b) => b.textContent?.trim() === nombre,
+      )!;
+
+    it('despacio y a menos de 50 m: vibra, lo dice y pregunta si había espacio', async () => {
+      await llegar();
+      await new Promise((listo) => setTimeout(listo));
+
+      expect(texto('app-llegaste h2')).toBe('¡Llegaste!');
+      expect(texto('app-llegaste .nota')).toBe('Estás a menos de 50 m de Parqueo Centro.');
+      expect(texto('app-llegaste .espacio')).toBe('¿Había espacio?');
+      expect(vibracion.vibraciones).toHaveLength(1);
+      expect(voz.dichos.at(-1)?.text).toBe('Llegaste a Parqueo Centro');
+      expect(texto('.solo-lector')).toBe('¡Llegaste a Parqueo Centro! ¿Había espacio?');
+    });
+
+    it('ya no hay cartel, ni botón de voz, ni camino en el mapa', async () => {
+      await llegar();
+
+      expect(pagina().querySelector('.indicacion')).toBeNull();
+      expect(pagina().querySelector('.sonido')).toBeNull();
+      expect(pagina().querySelector('path.ruta')).toBeNull();
+      expect(pagina().querySelector('path.linea-recta')).toBeNull();
+    });
+
+    it('al llegar no lee el aviso de la última maniobra, solo que llegaste', async () => {
+      await llegar();
+      await new Promise((listo) => setTimeout(listo));
+
+      expect(voz.dichos.map((d) => d.text)).toEqual([
+        'En 200 metros, gira a la izquierda hacia Avenida Juan Pablo Duarte',
+        'Llegaste a Parqueo Centro',
+      ]);
+    });
+
+    // El navegador no da la velocidad y, si no te mueves, tampoco manda otra lectura
+    it('sin velocidad, cuenta a los 3 s cerca aunque no llegue otra lectura', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      await estarEn(EN_LAS_CARRERAS);
+      await estarEn(enLaPuerta);
+      await vi.advanceTimersByTimeAsync(ESPERA_LLEGADA_MS - 100);
+      fixture.detectChanges();
+      expect(pagina().querySelector('app-llegaste')).toBeNull();
+
+      await vi.advanceTimersByTimeAsync(100);
+      fixture.detectChanges();
+      expect(texto('app-llegaste h2')).toBe('¡Llegaste!');
+    });
+
+    it('sin velocidad, si te vas antes de los 3 s no cuenta', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      await estarEn(EN_LAS_CARRERAS);
+      await estarEn(enLaPuerta);
+      await estarEn(EN_LAS_CARRERAS);
+      await vi.advanceTimersByTimeAsync(ESPERA_LLEGADA_MS);
+      fixture.detectChanges();
+
+      expect(pagina().querySelector('app-llegaste')).toBeNull();
+    });
+
+    it('pasar frente al parqueo en el carro no cuenta', async () => {
+      await estarEn(EN_LAS_CARRERAS);
+      await pasarPor(enLaPuerta, 8);
+
+      expect(pagina().querySelector('app-llegaste')).toBeNull();
+      expect(vibracion.vibraciones).toHaveLength(0);
+    });
+
+    it('avisa una sola vez y deja de pedir rutas', async () => {
+      await llegar();
+      const pedidas = rutas.pedidas.length;
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(Date.now() + REINTENTO_MS);
+      // Lejos de la ruta, donde antes pediría otra
+      await pasarPor({ lat: centro.lat + 0.0003, lng: centro.lng + 0.0003 }, 0);
+
+      expect(vibracion.vibraciones).toHaveLength(1);
+      expect(rutas.pedidas).toHaveLength(pedidas);
+    });
+
+    it('«Sí, había» va a los detalles del parqueo', async () => {
+      await llegar();
+
+      boton('Sí, había').click();
+
+      expect(volver).toHaveBeenCalledWith(['/parqueo', 1]);
+    });
+
+    it('con «No había» el mapa muestra a la vez el tuyo y los otros', async () => {
+      const mapa = pagina().querySelector<HTMLElement>('.mapa')!;
+      Object.defineProperty(mapa, 'clientHeight', { value: 800 });
+      Object.defineProperty(mapa, 'clientWidth', { value: 400 });
+      fixture.componentInstance.ionViewDidEnter();
+      await llegar();
+
+      boton('No había').click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const panel = L.DomUtil.getPosition(
+        pagina().querySelector<HTMLElement>('.leaflet-map-pane')!,
+      );
+      const marcadores = Array.from(pagina().querySelectorAll<HTMLElement>('.marcador-parqueo'));
+      expect(marcadores).toHaveLength(4);
+      // Todos dentro de lo que se ve, con margen: el mapa termina 20 px debajo de la hoja
+      for (const marcador of marcadores) {
+        const { x, y } = L.DomUtil.getPosition(marcador).add(panel);
+        expect(x).toBeGreaterThan(30);
+        expect(x).toBeLessThan(400 - 30);
+        expect(y).toBeGreaterThan(30);
+        expect(y).toBeLessThan(800 - 20 - 30);
+      }
+    });
+
+    describe('«No había»', () => {
+      beforeEach(async () => {
+        await llegar();
+        boton('No había').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+      });
+
+      it('muestra los parqueos abiertos cerca, del más cercano al más lejano', () => {
+        expect(texto('app-llegaste h2')).toBe('Parqueos cerca');
+        const filas = Array.from(pagina().querySelectorAll('app-llegaste .fila')).map((f) => [
+          f.querySelector('.nombre')?.textContent,
+          f.querySelector('.datos')?.textContent,
+        ]);
+        expect(filas).toEqual([
+          ['Parqueo Calle del Sol', 'Privado · 170 m · RD$ 75 por hora'],
+          ['Parqueo Las Carreras', 'Público · 290 m · RD$ 60 por hora'],
+          ['Parqueo Monumento', 'Público · 340 m · RD$ 50 por hora'],
+        ]);
+      });
+
+      it('los íconos no se anuncian como imágenes sin nombre', () => {
+        expect(iconosSinOcultar(pagina())).toEqual([]);
+      });
+
+      it('al tocar uno, abre sus detalles', () => {
+        pagina().querySelector<HTMLButtonElement>('app-llegaste .fila')!.click();
+
+        expect(avanzar).toHaveBeenCalledWith(['/parqueo', 2]);
+      });
+
+      it('«Ver en el mapa» abre el mapa y «Terminar», los detalles del parqueo', () => {
+        boton('Ver en el mapa').click();
+        expect(aLaRaiz).toHaveBeenCalledWith('/mapa');
+
+        boton('Terminar').click();
+        expect(volver).toHaveBeenCalledWith(['/parqueo', 1]);
+      });
     });
   });
 

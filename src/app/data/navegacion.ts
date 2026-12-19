@@ -1,6 +1,8 @@
 import type { Paso, Ruta } from '../services/ruta.service';
-import { distanciaMetros } from './geo';
-import { Coordenadas } from './parqueos';
+import type { Posicion } from '../services/ubicacion.service';
+import { estadoHorario } from './formato-parqueo';
+import { dentroDelRadio, distanciaMetros } from './geo';
+import { Coordenadas, Parqueo } from './parqueos';
 
 // Más lejos que esto de la ruta (o que la precisión del GPS, si es peor), te saliste del camino
 export const FUERA_DE_RUTA_M = 40;
@@ -107,4 +109,38 @@ export function avanceEnRuta(ruta: Ruta, tu: Coordenadas): Avance {
 
 export function fueraDeRuta(avance: Avance, precision: number): boolean {
   return avance.lejos > Math.max(FUERA_DE_RUTA_M, precision);
+}
+
+// Llegaste cuando estás a menos de 50 m y vas despacio: pasar frente al parqueo en el carro no
+// cuenta. 10 km/h es ir buscando dónde entrar
+export const RADIO_LLEGADA_M = 50;
+export const VELOCIDAD_LLEGADA = 10 / 3.6; // m/s
+// Sin velocidad, como pasa en el navegador, cuenta después de 3 s dentro del radio. No se puede
+// esperar otra lectura: si no te mueves, el navegador no manda ninguna
+export const ESPERA_LLEGADA_MS = 3_000;
+
+// true si llegaste; null si estás cerca, pero sin velocidad no se sabe si vas despacio
+export function llegaste(tu: Posicion, destino: Coordenadas): boolean | null {
+  if (!dentroDelRadio(tu.coordenadas, destino, RADIO_LLEGADA_M)) {
+    return false;
+  }
+  return tu.velocidad === null ? null : tu.velocidad <= VELOCIDAD_LLEGADA;
+}
+
+// Si no había espacio, los parqueos abiertos a menos de 1 km, del más cercano al más lejano
+export const OTROS_CERCA_M = 1000;
+export const OTROS_CERCA_MAXIMO = 3;
+
+export function otrosCerca(
+  parqueos: readonly Parqueo[],
+  desde: Coordenadas,
+  excepto: Parqueo,
+  fecha: Date,
+): { parqueo: Parqueo; metros: number }[] {
+  return parqueos
+    .filter((p) => p.id !== excepto.id && estadoHorario(p, fecha).abierto)
+    .map((parqueo) => ({ parqueo, metros: distanciaMetros(desde, parqueo.coordenadas) }))
+    .filter(({ metros }) => metros <= OTROS_CERCA_M)
+    .sort((a, b) => a.metros - b.metros)
+    .slice(0, OTROS_CERCA_MAXIMO);
 }

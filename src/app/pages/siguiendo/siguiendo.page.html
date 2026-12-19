@@ -21,9 +21,6 @@
         <ion-icon class="abrir" aria-hidden="true" name="chevron-down-outline"></ion-icon>
       }
     </button>
-    <!-- Solo cambia con cada maniobra: el lector de pantalla la anuncia sin repetir la distancia -->
-    <p class="solo-lector" aria-live="polite">{{ i.accion }} {{ i.calle }}</p>
-
     <button
       type="button"
       class="sonido"
@@ -37,6 +34,8 @@
       ></ion-icon>
     </button>
   }
+  <!-- Sin la distancia, para que el lector de pantalla no la repita con cada posición -->
+  <p class="solo-lector" aria-live="polite">{{ anuncio() }}</p>
 </ion-header>
 
 <ion-content [fullscreen]="true" [scrollY]="false">
@@ -97,29 +96,43 @@
     </ion-button>
   }
 
-  <section class="hoja" [attr.aria-label]="'Camino a ' + p.nombre">
-    <div class="llegada">
-      <div class="tiempo">
-        <p class="titulo">{{ resumen().titulo }}</p>
-        @if (resumen().detalle) {
-          <p class="detalle">{{ resumen().detalle }}</p>
+  @if (llegada(); as fase) {
+    <section class="hoja" [attr.aria-label]="'Llegaste a ' + p.nombre">
+      <app-llegaste
+        [parqueo]="p"
+        [fase]="fase"
+        [cercanos]="cercanos()"
+        (respuesta)="responder($event)"
+        (abrir)="abrirParqueo($event)"
+        (verMapa)="verMapa()"
+        (terminar)="irADetalles()"
+      ></app-llegaste>
+    </section>
+  } @else {
+    <section class="hoja" [attr.aria-label]="'Camino a ' + p.nombre">
+      <div class="llegada">
+        <div class="tiempo">
+          <p class="titulo">{{ resumen().titulo }}</p>
+          @if (resumen().detalle) {
+            <p class="detalle">{{ resumen().detalle }}</p>
+          }
+        </div>
+        @if (enVivo(); as texto) {
+          <span class="en-vivo"><span class="punto" aria-hidden="true"></span>{{ texto }}</span>
         }
       </div>
-      @if (enVivo(); as texto) {
-        <span class="en-vivo"><span class="punto" aria-hidden="true"></span>{{ texto }}</span>
-      }
-    </div>
 
-    <div class="destino">
-      <span class="cuadro"><ion-icon aria-hidden="true" name="location-sharp"></ion-icon></span>
-      <div>
-        <p class="nombre">{{ p.nombre }}</p>
-        <p class="entrada">{{ entrada() }}</p>
+      <div class="destino">
+        <span class="cuadro"><ion-icon aria-hidden="true" name="location-sharp"></ion-icon></span>
+        <div>
+          <p class="nombre">{{ p.nombre }}</p>
+          <p class="entrada">{{ entrada() }}</p>
+        </div>
       </div>
-    </div>
 
-    <ion-button expand="block" fill="outline" class="boton terminar" (click)="terminar()">
-      Terminar
-    </ion-button>
-  </section>
+      <ion-button expand="block" fill="outline" class="boton terminar" (click)="terminar()">
+        Terminar
+      </ion-button>
+    </section>
+  }
 </ion-footer>
