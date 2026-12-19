@@ -1,0 +1,162 @@
+// El mapa ocupa toda la pantalla y llega un poco debajo de la hoja
+.visor-mapa {
+  position: absolute;
+  inset: 0 0 calc(var(--offset-bottom, 260px) - 20px);
+  // La atribución se sube para quedar encima de la hoja
+  --mapa-abajo: 20px;
+}
+
+.mapa {
+  width: 100%;
+  height: 100%;
+}
+
+// Cartel de la próxima indicación
+.indicacion {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 720px;
+  margin: calc(var(--ion-safe-area-top, 0px) + 12px) 16px 12px;
+  padding: 12px 16px 12px 12px;
+  border-radius: var(--movird-radius-l);
+  background: var(--movird-white);
+  box-shadow: var(--movird-shadow-soft);
+
+  @media (min-width: 752px) {
+    margin-inline: auto;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.cuadro {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--movird-radius-m);
+  background: var(--movird-coral-soft);
+  color: var(--movird-red);
+}
+
+.indicacion .cuadro {
+  width: 56px;
+  height: 56px;
+  font-size: 32px;
+}
+
+.distancia {
+  color: var(--movird-ink);
+  font-family: 'Manrope', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.accion {
+  color: var(--movird-ink);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.calle {
+  color: var(--movird-muted);
+  font-size: 15px;
+}
+
+// Aparece al mover el mapa con el dedo, encima de la atribución
+.volver {
+  position: absolute;
+  bottom: calc(100% + 32px);
+  left: 16px;
+  --background: var(--movird-white);
+  --color: var(--movird-red-dark);
+  --box-shadow: var(--movird-shadow-float);
+}
+
+.hoja {
+  display: block;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px calc(24px + var(--ion-safe-area-bottom, 0px));
+  border-radius: var(--movird-radius-xl) var(--movird-radius-xl) 0 0;
+  background: var(--movird-white);
+  box-shadow: var(--movird-shadow-sheet);
+
+  p {
+    margin: 0;
+  }
+}
+
+.llegada {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--movird-border);
+}
+
+.tiempo {
+  flex: 1;
+}
+
+.titulo {
+  color: var(--movird-ink);
+  font-family: 'Manrope', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.detalle {
+  margin-top: 2px;
+  color: var(--movird-muted);
+  font-size: 14px;
+}
+
+.en-vivo {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: var(--movird-radius-pill);
+  background: var(--movird-online-bg);
+  color: var(--movird-online-text);
+  font-size: 13px;
+  font-weight: 500;
+
+  .punto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+}
+
+.destino {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 14px 0 16px;
+
+  .cuadro {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+}
+
+.nombre {
+  color: var(--movird-ink);
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.entrada {
+  color: var(--movird-muted);
+  font-size: 13px;
+}

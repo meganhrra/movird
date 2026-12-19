@@ -23,6 +23,11 @@ describe('textoHora', () => {
     expect(textoHora(0)).toBe('12:00 a. m.');
     expect(textoHora(24)).toBe('12:00 a. m.');
   });
+
+  it('con minutos, como la hora de llegada', () => {
+    expect(textoHora(9, 42)).toBe('9:42 a. m.');
+    expect(textoHora(13, 5)).toBe('1:05 p. m.');
+  });
 });
 
 describe('estadoHorario', () => {

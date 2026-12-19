@@ -1,0 +1,60 @@
+@let p = parqueo();
+
+<ion-header #arriba class="movird-header encabezado-flotante ion-no-border">
+  @if (indicacion(); as i) {
+    <section class="indicacion" aria-label="Próxima indicación">
+      <span class="cuadro"><ion-icon aria-hidden="true" [name]="i.icono"></ion-icon></span>
+      <div class="texto">
+        <p class="distancia">{{ i.distancia }}</p>
+        <!-- Solo cambia con cada maniobra: el lector de pantalla la anuncia sin repetir la distancia -->
+        <div aria-live="polite">
+          <p class="accion">{{ i.accion }}</p>
+          @if (i.calle) {
+            <p class="calle">{{ i.calle }}</p>
+          }
+        </div>
+      </div>
+    </section>
+  }
+</ion-header>
+
+<ion-content [fullscreen]="true" [scrollY]="false">
+  <div class="visor-mapa" role="region" aria-label="Mapa del camino">
+    <div #visor class="mapa"></div>
+  </div>
+</ion-content>
+
+<ion-footer class="ion-no-border">
+  @if (movido()) {
+    <ion-button class="boton volver" (click)="volverACentrar()">
+      <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
+      Volver a centrar
+    </ion-button>
+  }
+
+  <section class="hoja" [attr.aria-label]="'Camino a ' + p.nombre">
+    <div class="llegada">
+      <div class="tiempo">
+        <p class="titulo">{{ resumen().titulo }}</p>
+        @if (resumen().detalle) {
+          <p class="detalle">{{ resumen().detalle }}</p>
+        }
+      </div>
+      @if (enVivo(); as texto) {
+        <span class="en-vivo"><span class="punto" aria-hidden="true"></span>{{ texto }}</span>
+      }
+    </div>
+
+    <div class="destino">
+      <span class="cuadro"><ion-icon aria-hidden="true" name="location-sharp"></ion-icon></span>
+      <div>
+        <p class="nombre">{{ p.nombre }}</p>
+        <p class="entrada">{{ entrada() }}</p>
+      </div>
+    </div>
+
+    <ion-button expand="block" fill="outline" class="boton terminar" (click)="terminar()">
+      Terminar
+    </ion-button>
+  </section>
+</ion-footer>

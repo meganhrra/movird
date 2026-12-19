@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { ToastController } from '@ionic/angular/lazy';
+import { Router, UrlTree, provideRouter } from '@angular/router';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { RutaFalsa, proveerRutaFalsa } from '../../testing/ruta-falsa';
@@ -16,20 +15,13 @@ describe('ComoLlegarPage', () => {
   let fixture: ComponentFixture<ComoLlegarPage>;
   let ubicacion: UbicacionFalsa;
   let rutas: RutaFalsa;
-  const crearAviso = vi.fn();
   const pagina = () => fixture.nativeElement as HTMLElement;
 
   beforeEach(() => {
-    crearAviso.mockReset().mockResolvedValue({ present: async () => undefined });
     rutas = new RutaFalsa();
     TestBed.configureTestingModule({
       imports: [ComoLlegarPageModule],
-      providers: [
-        provideRouter([]),
-        { provide: ToastController, useValue: { create: crearAviso } },
-        proveerUbicacionFalsa(),
-        proveerRutaFalsa(rutas),
-      ],
+      providers: [provideRouter([]), proveerUbicacionFalsa(), proveerRutaFalsa(rutas)],
     });
     ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
     fixture = TestBed.createComponent(ComoLlegarPage);
@@ -114,15 +106,15 @@ describe('ComoLlegarPage', () => {
     expect(iconosSinOcultar(pagina())).toEqual([]);
   });
 
-  it('«Seguir en MoviRD» todavía no navega: avisa que viene pronto', async () => {
+  it('«Seguir en MoviRD» abre Siguiendo para este parqueo', () => {
+    const router = TestBed.inject(Router);
+    const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const boton = pagina().querySelector<HTMLElement>('.seguir')!;
+
+    boton.click();
+
     expect(boton.textContent?.trim()).toBe('Seguir en MoviRD');
-
-    await fixture.componentInstance.seguir();
-
-    expect(crearAviso).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'Muy pronto podrás seguir la ruta aquí.' }),
-    );
+    expect(router.serializeUrl(navegar.mock.calls[0][0] as UrlTree)).toBe('/parqueo/2/siguiendo');
   });
 
   it('sigue tu ubicación solo mientras se ve la pantalla', () => {

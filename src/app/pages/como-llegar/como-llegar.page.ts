@@ -1,5 +1,4 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { ToastController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import { navigateOutline } from 'ionicons/icons';
 import { enlaceGoogleMaps, enlaceWaze } from '../../data/enlaces';
@@ -10,7 +9,7 @@ import { Ruta, RutaService } from '../../services/ruta.service';
 import { UbicacionService } from '../../services/ubicacion.service';
 
 // Muestra la ruta por calles desde donde estás hasta el parqueo (o la línea recta, si el servidor
-// de rutas no responde) y la abre en Google Maps o Waze. "Seguir en MoviRD" todavía solo avisa
+// de rutas no responde). Desde aquí se sigue en MoviRD o se abre en Google Maps o Waze
 @Component({
   selector: 'app-como-llegar',
   templateUrl: './como-llegar.page.html',
@@ -25,7 +24,6 @@ export class ComoLlegarPage {
   readonly googleMaps = computed(() => enlaceGoogleMaps(this.parqueo()));
   readonly waze = computed(() => enlaceWaze(this.parqueo()));
 
-  private toastCtrl = inject(ToastController);
   private ubicacion = inject(UbicacionService);
   private rutas = inject(RutaService);
   private detenerRastreo?: () => void;
@@ -73,14 +71,5 @@ export class ComoLlegarPage {
 
   private async pedirRuta(desde: Coordenadas) {
     this.ruta.set(await this.rutas.calcular(desde, this.parqueo().coordenadas));
-  }
-
-  async seguir(): Promise<void> {
-    const aviso = await this.toastCtrl.create({
-      message: 'Muy pronto podrás seguir la ruta aquí.',
-      duration: 2000,
-      position: 'top',
-    });
-    await aviso.present();
   }
 }
