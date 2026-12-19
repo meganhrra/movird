@@ -28,6 +28,7 @@ import { distanciaMetros } from '../../data/geo';
 import { ICONOS_DE_GIRO, iconoDeFlecha, indicacion, nombreCorto } from '../../data/indicaciones';
 import { avanceEnRuta, fueraDeRuta } from '../../data/navegacion';
 import { Coordenadas, Parqueo, buscarParqueo } from '../../data/parqueos';
+import { PantallaService } from '../../services/pantalla.service';
 import { RelojService } from '../../services/reloj.service';
 import { Ruta, RutaService } from '../../services/ruta.service';
 import { UbicacionService } from '../../services/ubicacion.service';
@@ -71,6 +72,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   private reloj = inject(RelojService);
   private navCtrl = inject(NavController);
   private voz = inject(VozService);
+  private pantalla = inject(PantallaService);
 
   readonly tu = this.ubicacion.posicion;
   readonly ruta = signal<Ruta | null>(null);
@@ -278,6 +280,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
 
   ionViewWillEnter() {
     this.detenerRastreo = this.ubicacion.seguir(CADA_MS);
+    void this.pantalla.mantenerEncendida();
   }
 
   // Leaflet mide el mapa al crearlo, pero la animación de Ionic al entrar cambia el tamaño
@@ -289,6 +292,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   ionViewWillLeave() {
     this.detenerRastreo?.();
     this.voz.callar();
+    void this.pantalla.dejarApagar();
   }
 
   ngOnDestroy() {

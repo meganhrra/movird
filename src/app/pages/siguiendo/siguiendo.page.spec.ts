@@ -8,6 +8,7 @@ import { RelojService } from '../../services/reloj.service';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
+import { PluginPantallaFalso, proveerPantallaFalsa } from '../../testing/pantalla-falsa';
 import { RutaFalsa, proveerRutaFalsa, rutaDePrueba } from '../../testing/ruta-falsa';
 import {
   UbicacionFalsa,
@@ -31,6 +32,7 @@ describe('SiguiendoPage', () => {
   let ubicacion: UbicacionFalsa;
   let rutas: RutaFalsa;
   let voz: PluginVozFalso;
+  let pantalla: PluginPantallaFalso;
   let volver: ReturnType<typeof vi.fn>;
   const pagina = () => fixture.nativeElement as HTMLElement;
   const texto = (selector: string) =>
@@ -39,6 +41,7 @@ describe('SiguiendoPage', () => {
   beforeEach(() => {
     rutas = new RutaFalsa();
     voz = new PluginVozFalso();
+    pantalla = new PluginPantallaFalso();
     volver = vi.fn().mockResolvedValue(true);
     TestBed.configureTestingModule({
       imports: [SiguiendoPageModule],
@@ -47,6 +50,7 @@ describe('SiguiendoPage', () => {
         proveerUbicacionFalsa(),
         proveerRutaFalsa(rutas),
         proveerVozFalsa(voz),
+        proveerPantallaFalsa(pantalla),
         proveerAlmacenamientoFalso(),
         { provide: NavController, useValue: { navigateBack: volver } },
       ],
@@ -263,6 +267,16 @@ describe('SiguiendoPage', () => {
 
     fixture.componentInstance.ionViewWillLeave();
     expect(ubicacion.siguiendo()).toBe(false);
+  });
+
+  it('la pantalla no se apaga sola mientras se ve', async () => {
+    fixture.componentInstance.ionViewWillEnter();
+    await fixture.whenStable();
+    expect(pantalla.encendida).toBe(true);
+
+    fixture.componentInstance.ionViewWillLeave();
+    await fixture.whenStable();
+    expect(pantalla.encendida).toBe(false);
   });
 
   // Leaflet anima el desplazamiento durante 0.25 s; por eso las esperas de 400 ms
