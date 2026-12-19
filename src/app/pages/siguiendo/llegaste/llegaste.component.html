@@ -1,0 +1,42 @@
+@if (fase() === 'pregunta') {
+  <div class="pregunta">
+    <span class="sello"><ion-icon aria-hidden="true" name="checkmark-circle"></ion-icon></span>
+    <h2>¡Llegaste!</h2>
+    <p class="nota">Estás a menos de {{ radio }} m de {{ parqueo().nombre }}.</p>
+    <p class="espacio" id="habia-espacio">¿Había espacio?</p>
+    <div class="respuestas" role="group" aria-labelledby="habia-espacio">
+      <ion-button class="boton" (click)="respuesta.emit(true)">Sí, había</ion-button>
+      <ion-button class="boton" fill="outline" (click)="respuesta.emit(false)">No había</ion-button>
+    </div>
+  </div>
+} @else {
+  <h2 class="otros">Parqueos cerca</h2>
+  @if (filas().length) {
+    <p class="nota">Estos están cerca de aquí.</p>
+    <ul class="lista">
+      @for (fila of filas(); track fila.parqueo.id) {
+        <li>
+          <button type="button" class="fila" (click)="abrir.emit(fila.parqueo)">
+            <span class="cuadro"
+              ><ion-icon aria-hidden="true" name="car-sport-outline"></ion-icon
+            ></span>
+            <span class="texto">
+              <span class="nombre">{{ fila.parqueo.nombre }}</span>
+              <span class="datos">{{ fila.datos }}</span>
+            </span>
+            <ion-icon class="ir" aria-hidden="true" name="chevron-forward-outline"></ion-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="nota vacio">No hay otros parqueos abiertos a menos de 1 km.</p>
+  }
+  <ion-button expand="block" class="boton tonal" (click)="verMapa.emit()">
+    <ion-icon aria-hidden="true" slot="start" name="map-outline"></ion-icon>
+    Ver en el mapa
+  </ion-button>
+  <ion-button expand="block" fill="clear" class="boton terminar" (click)="terminar.emit()">
+    Terminar
+  </ion-button>
+}

@@ -1,0 +1,145 @@
+:host {
+  display: block;
+}
+
+h2 {
+  margin: 0;
+  color: var(--movird-ink);
+  font-family: 'Manrope', sans-serif;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+.nota {
+  color: var(--movird-muted);
+  font-size: 14px;
+}
+
+.pregunta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+  text-align: center;
+
+  h2 {
+    margin-top: 16px;
+    font-size: 22px;
+  }
+
+  .nota {
+    margin-top: 6px;
+  }
+}
+
+.sello {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--movird-ok-bg);
+  color: var(--movird-ok-text);
+  font-size: 44px;
+}
+
+.espacio {
+  margin-top: 24px;
+  color: var(--movird-ink);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.respuestas {
+  display: flex;
+  gap: 12px;
+  align-self: stretch;
+  margin-top: 12px;
+
+  ion-button {
+    flex: 1;
+  }
+}
+
+.otros {
+  font-size: 18px;
+}
+
+.otros + .nota {
+  margin-top: 4px;
+}
+
+.lista {
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--movird-border);
+  }
+}
+
+.fila {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cuadro {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--movird-radius-m);
+  background: var(--movird-coral-soft);
+  color: var(--movird-red);
+  font-size: 22px;
+}
+
+.texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nombre {
+  color: var(--movird-ink);
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.datos {
+  color: var(--movird-muted);
+  font-size: 13px;
+}
+
+.ir {
+  flex: none;
+  color: var(--movird-muted);
+  font-size: 20px;
+}
+
+.vacio {
+  margin-bottom: 16px;
+}
+
+.terminar {
+  margin-top: 8px;
+}

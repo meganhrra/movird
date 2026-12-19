@@ -27,6 +27,12 @@ const routes: Routes = [
       import('./pages/resultados/resultados.module').then((m) => m.ResultadosPageModule),
   },
   {
+    path: 'parqueo/:id/siguiendo',
+    canActivate: [parqueoExiste],
+    loadChildren: () =>
+      import('./pages/siguiendo/siguiendo.module').then((m) => m.SiguiendoPageModule),
+  },
+  {
     path: 'parqueo/:id/como-llegar',
     canActivate: [parqueoExiste],
     loadChildren: () =>

@@ -1,0 +1,138 @@
+@let p = parqueo();
+
+<ion-header #arriba class="movird-header encabezado-flotante ion-no-border">
+  @if (indicacion(); as i) {
+    <button
+      type="button"
+      class="indicacion"
+      aria-haspopup="dialog"
+      [disabled]="lista().length === 0"
+      (click)="listaAbierta.set(true)"
+    >
+      <span class="cuadro"><ion-icon aria-hidden="true" [name]="i.icono"></ion-icon></span>
+      <span class="texto">
+        <span class="distancia">{{ i.distancia }}</span>
+        <span class="accion">{{ i.accion }}</span>
+        @if (i.calle) {
+          <span class="calle">{{ i.calle }}</span>
+        }
+      </span>
+      @if (lista().length) {
+        <ion-icon class="abrir" aria-hidden="true" name="chevron-down-outline"></ion-icon>
+      }
+    </button>
+    <button
+      type="button"
+      class="sonido"
+      aria-label="Leer las indicaciones en voz alta"
+      [attr.aria-pressed]="vozActiva()"
+      (click)="cambiarVoz()"
+    >
+      <ion-icon
+        aria-hidden="true"
+        [name]="vozActiva() ? 'volume-high-outline' : 'volume-mute-outline'"
+      ></ion-icon>
+    </button>
+  }
+  <!-- Sin la distancia, para que el lector de pantalla no la repita con cada posición -->
+  <p class="solo-lector" aria-live="polite">{{ anuncio() }}</p>
+</ion-header>
+
+<ion-content [fullscreen]="true" [scrollY]="false">
+  <div class="visor-mapa" role="region" aria-label="Mapa del camino">
+    <div #visor class="mapa"></div>
+  </div>
+</ion-content>
+
+<ion-modal
+  class="hoja-auto hoja-indicaciones"
+  aria-label="Indicaciones"
+  [isOpen]="listaAbierta()"
+  [breakpoints]="[0, 1]"
+  [initialBreakpoint]="1"
+  (didDismiss)="listaAbierta.set(false)"
+>
+  <ng-template>
+    <div class="contenido">
+      <div class="cabecera">
+        <div>
+          <h2>Indicaciones</h2>
+          <p class="resumen">{{ resumenLista() }}</p>
+        </div>
+        <ion-button
+          class="cerrar"
+          fill="clear"
+          aria-label="Cerrar"
+          (click)="listaAbierta.set(false)"
+        >
+          <ion-icon slot="icon-only" aria-hidden="true" name="close-outline"></ion-icon>
+        </ion-button>
+      </div>
+      <ol class="pasos">
+        @for (fila of lista(); track $index) {
+          <li>
+            <span class="cuadro"><ion-icon aria-hidden="true" [name]="fila.icono"></ion-icon></span>
+            <span class="texto">
+              <span class="accion">{{ fila.accion }}</span>
+              @if (fila.calle) {
+                <span class="calle">{{ fila.calle }}</span>
+              }
+            </span>
+            @if (fila.distancia) {
+              <span class="metros">{{ fila.distancia }}</span>
+            }
+          </li>
+        }
+      </ol>
+    </div>
+  </ng-template>
+</ion-modal>
+
+<ion-footer class="ion-no-border">
+  @if (movido()) {
+    <ion-button class="boton volver" (click)="volverACentrar()">
+      <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
+      Volver a centrar
+    </ion-button>
+  }
+
+  @if (llegada(); as fase) {
+    <section class="hoja" [attr.aria-label]="'Llegaste a ' + p.nombre">
+      <app-llegaste
+        [parqueo]="p"
+        [fase]="fase"
+        [cercanos]="cercanos()"
+        (respuesta)="responder($event)"
+        (abrir)="abrirParqueo($event)"
+        (verMapa)="verMapa()"
+        (terminar)="irADetalles()"
+      ></app-llegaste>
+    </section>
+  } @else {
+    <section class="hoja" [attr.aria-label]="'Camino a ' + p.nombre">
+      <div class="llegada">
+        <div class="tiempo">
+          <p class="titulo">{{ resumen().titulo }}</p>
+          @if (resumen().detalle) {
+            <p class="detalle">{{ resumen().detalle }}</p>
+          }
+        </div>
+        @if (enVivo(); as texto) {
+          <span class="en-vivo"><span class="punto" aria-hidden="true"></span>{{ texto }}</span>
+        }
+      </div>
+
+      <div class="destino">
+        <span class="cuadro"><ion-icon aria-hidden="true" name="location-sharp"></ion-icon></span>
+        <div>
+          <p class="nombre">{{ p.nombre }}</p>
+          <p class="entrada">{{ entrada() }}</p>
+        </div>
+      </div>
+
+      <ion-button expand="block" fill="outline" class="boton terminar" (click)="terminar()">
+        Terminar
+      </ion-button>
+    </section>
+  }
+</ion-footer>

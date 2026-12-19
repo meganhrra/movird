@@ -11,9 +11,15 @@ import {
   untracked,
 } from '@angular/core';
 import * as L from 'leaflet';
-import { PARQUEOS, Parqueo } from '../../data/parqueos';
+import { Coordenadas, PARQUEOS, Parqueo } from '../../data/parqueos';
 import type { Posicion } from '../../services/ubicacion.service';
-import { TuUbicacionEnMapa, aLatLng, crearMapa, iconoParqueo } from '../../shared/mapa-osm';
+import {
+  CaminoEnMapa,
+  TuUbicacionEnMapa,
+  aLatLng,
+  crearMapa,
+  iconoParqueo,
+} from '../../shared/mapa-osm';
 
 // Un solo parqueo se ve de cerca, como en la calle
 const ZOOM_PARQUEO = 16;
@@ -26,7 +32,8 @@ const MEDIA_ETIQUETA = 72;
 const MARGEN_ABAJO = 24;
 
 // Mapa pequeño de un parqueo (Detalles, Resultados, Cómo llegar). Sin parqueo muestra todos
-// (Inicio). Con tu posición, dibuja una línea recta desde ti hasta el parqueo
+// (Inicio). Con tu posición, dibuja el camino por calles si lo hay o, si no, una línea recta
+// desde ti hasta el parqueo
 @Component({
   selector: 'app-mapa-parqueo',
   standalone: true,
@@ -37,6 +44,7 @@ const MARGEN_ABAJO = 24;
 export class MapaParqueoComponent {
   readonly parqueo = input<Parqueo>();
   readonly tu = input<Posicion | null>(null);
+  readonly camino = input<Coordenadas[] | null>(null);
   // Altura, como fracción del alto del cuadro, donde se quiere el centro de lo que se muestra
   readonly ancla = input(0.5);
   // Si se puede mover y acercar con los dedos. Quieto, no pelea con el scroll de la pantalla
@@ -45,8 +53,8 @@ export class MapaParqueoComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly mapa = signal<L.Map | null>(null);
   private readonly marcadores = L.layerGroup();
-  private readonly linea = L.polyline([], { className: 'linea-recta', interactive: false });
   private tuUbicacion?: TuUbicacionEnMapa;
+  private caminoEnMapa?: CaminoEnMapa;
   // Si la persona movió el mapa, ya no se vuelve a encuadrar solo
   private movido = false;
 
@@ -56,6 +64,7 @@ export class MapaParqueoComponent {
       const mapa = crearMapa(this.host, { quieto: !this.movible() });
       this.marcadores.addTo(mapa);
       this.tuUbicacion = new TuUbicacionEnMapa(mapa);
+      this.caminoEnMapa = new CaminoEnMapa(mapa);
       L.DomEvent.on(mapa.getContainer(), 'pointerdown wheel keydown', () => {
         this.movido = this.movible();
       });
@@ -103,11 +112,10 @@ export class MapaParqueoComponent {
     }
 
     this.tuUbicacion?.mostrar(tu);
-    if (parqueo && tu) {
-      this.linea.setLatLngs([aLatLng(tu.coordenadas), aLatLng(parqueo.coordenadas)]).addTo(mapa);
-    } else {
-      this.linea.remove();
-    }
+    this.caminoEnMapa?.mostrar(
+      parqueo && tu ? this.camino() : null,
+      parqueo && tu ? [tu.coordenadas, parqueo.coordenadas] : null,
+    );
     this.encuadrar();
   }
 
@@ -129,7 +137,9 @@ export class MapaParqueoComponent {
     }
 
     const puntos =
-      parqueo && tu ? [parqueo.coordenadas, tu.coordenadas] : PARQUEOS.map((p) => p.coordenadas);
+      parqueo && tu
+        ? [parqueo.coordenadas, tu.coordenadas, ...(this.camino() ?? [])]
+        : PARQUEOS.map((p) => p.coordenadas);
     const lado = parqueo ? MEDIA_ETIQUETA : MARGEN_LADO;
     const arriba = parqueo ? MARGEN_ETIQUETA : MARGEN_PIN;
     mapa.fitBounds(L.latLngBounds(puntos.map(aLatLng)), {
