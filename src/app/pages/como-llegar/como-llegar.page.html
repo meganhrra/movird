@@ -17,6 +17,7 @@
     class="mapa"
     [parqueo]="p"
     [tu]="tu()"
+    [camino]="camino()"
     [ancla]="0.55"
     [movible]="true"
   ></app-mapa-parqueo>
@@ -28,7 +29,9 @@
     <h1 id="como-llegar-nombre">{{ p.nombre }}</h1>
     <p class="direccion">{{ p.direccion }}</p>
     <p class="distancia">
-      @if (distancia(); as metros) {
+      @if (tiempo(); as t) {
+        <strong>{{ t.minutos }}</strong> {{ t.metros }} por calles
+      } @else if (distancia(); as metros) {
         <strong>{{ metros }}</strong> de ti, en línea recta
       } @else if (buscando()) {
         Buscando dónde estás…
@@ -37,7 +40,7 @@
       }
     </p>
 
-    <ion-button expand="block" class="boton seguir" (click)="seguir()">
+    <ion-button expand="block" class="boton seguir" [routerLink]="['/parqueo', p.id, 'siguiendo']">
       <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
       Seguir en MoviRD
     </ion-button>

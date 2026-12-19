@@ -1,7 +1,7 @@
 import * as L from 'leaflet';
 
 import { posicionDePrueba } from '../testing/ubicacion-falsa';
-import { TuUbicacionEnMapa, crearMapa, iconoParqueo } from './mapa-osm';
+import { CaminoEnMapa, TuUbicacionEnMapa, crearMapa, iconoParqueo } from './mapa-osm';
 
 const centro = { lat: 19.45003, lng: -70.69638 };
 
@@ -153,5 +153,43 @@ describe('TuUbicacionEnMapa', () => {
 
     expect(capas(mapa, L.Circle)).toHaveLength(0);
     expect(capas(mapa, L.Marker)).toHaveLength(0);
+  });
+});
+
+describe('CaminoEnMapa', () => {
+  let mapa: L.Map;
+  let camino: CaminoEnMapa;
+  const otro = { lat: 19.452, lng: -70.6937 };
+  const clases = () => capas(mapa, L.Polyline).map((linea) => linea.options.className);
+
+  beforeEach(() => {
+    mapa = crearMapa(contenedor()).setView([centro.lat, centro.lng], 16);
+    camino = new CaminoEnMapa(mapa);
+  });
+
+  afterEach(() => mapa.remove());
+
+  it('con ruta dibuja la línea roja sobre su borde blanco', () => {
+    camino.mostrar([otro, centro], [otro, centro]);
+
+    expect(clases()).toEqual(['ruta-borde', 'ruta']);
+    expect(capas(mapa, L.Polyline)[1].getLatLngs()).toEqual([
+      L.latLng(otro.lat, otro.lng),
+      L.latLng(centro.lat, centro.lng),
+    ]);
+  });
+
+  it('sin ruta dibuja la línea recta', () => {
+    camino.mostrar(null, [otro, centro]);
+
+    expect(clases()).toEqual(['linea-recta']);
+  });
+
+  it('al cambiar de una a la otra no deja la anterior', () => {
+    camino.mostrar(null, [otro, centro]);
+    camino.mostrar([otro, centro], [otro, centro]);
+    camino.mostrar(null, null);
+
+    expect(clases()).toEqual([]);
   });
 });
