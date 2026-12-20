@@ -129,3 +129,46 @@ ion-content {
     left: max(16px, calc((100% - 720px) / 2));
   }
 }
+
+// Tarjeta flotante con las lecturas del acelerómetro.
+.tarjeta-sensor {
+  position: absolute;
+  top: calc(var(--offset-top, 64px) + 76px);
+  right: 16px;
+  z-index: 2;
+  width: 190px;
+  padding: 10px 12px;
+  border: 1px solid var(--movird-card-border);
+  border-radius: var(--movird-radius-m);
+  background: var(--movird-cream);
+  box-shadow: var(--movird-shadow-sheet);
+  color: var(--movird-ink);
+  font-size: 12px;
+
+  .sensor-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .sensor-activo {
+    color: var(--movird-red);
+    font-weight: 700;
+  }
+
+  .sensor-ejes {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    color: var(--movird-muted);
+  }
+
+  small {
+    display: block;
+    margin-top: 8px;
+    color: var(--movird-red);
+    font-weight: 700;
+  }
+}

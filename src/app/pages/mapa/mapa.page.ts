@@ -28,7 +28,10 @@ import {
 } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
 import { UbicacionService } from '../../services/ubicacion.service';
+
+import { MovimientoService } from '../../services/movimiento.service';
 import { TuUbicacionEnMapa, crearMapa, aLatLng, iconoParqueo } from '../../shared/mapa-osm';
+
 
 // Alto que ocupan el encabezado (64) y el buscador (8 + 52 + 12) encima del mapa
 const ALTO_CONTROLES = 136;
@@ -67,6 +70,9 @@ export class MapaPage implements OnInit, OnDestroy {
   private ubicacion = inject(UbicacionService);
   private gestureCtrl = inject(GestureController);
   private menuCtrl = inject(MenuController);
+
+   private movimiento = inject(MovimientoService);
+
   private detenerRastreo?: () => void;
   private tuUbicacion?: TuUbicacionEnMapa;
   private gestoPanel?: Gesture;
@@ -120,6 +126,13 @@ export class MapaPage implements OnInit, OnDestroy {
       });
 
     effect(() => this.dibujarMarcadores());
+
+    // Al detectar una sacudida, se vuelve a centrar el mapa.
+    effect(() => {
+      if (this.movimiento.sacudida()) {
+        this.recentrarMapa({ animar: true });
+      }
+    });
 
     // Mientras no se toque el mapa, sigue a la persona
     effect(() => {
@@ -177,6 +190,7 @@ export class MapaPage implements OnInit, OnDestroy {
   ionViewWillEnter() {
     this.menuCtrl.swipeGesture(false);
     this.detenerRastreo = this.ubicacion.seguir();
+    void this.movimiento.iniciar();
   }
 
   // Leaflet mide el mapa al crearlo, pero la animación de Ionic al entrar cambia el tamaño
@@ -187,6 +201,7 @@ export class MapaPage implements OnInit, OnDestroy {
   ionViewWillLeave() {
     this.menuCtrl.swipeGesture(true);
     this.detenerRastreo?.();
+    void this.movimiento.detener();
   }
 
   ngOnDestroy() {
