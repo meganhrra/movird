@@ -36,6 +36,8 @@ npm test -- --watch=false
 ionic build
 ```
 
+En cada PR, GitHub corre lo mismo (lint, Prettier, pruebas y build) con `.github/workflows/revisar.yml`. Si algo falla, el PR lo muestra antes de unirlo.
+
 ## Estructura
 
 ```
