@@ -16,7 +16,6 @@ import { esProblemaUbicacion } from '../../components/problema-ubicacion/problem
 import { ahoraCadaSegundo } from '../../shared/ahora-cada-segundo';
 import { MovimientoService } from '../../services/movimiento.service';
 
-
 @Component({
   selector: 'app-tu-ubicacion',
   templateUrl: './tu-ubicacion.page.html',
@@ -26,7 +25,6 @@ import { MovimientoService } from '../../services/movimiento.service';
 export class TuUbicacionPage {
   protected ubicacion = inject(UbicacionService);
   protected movimiento = inject(MovimientoService);
-
 
   readonly posicion = this.ubicacion.posicion;
   readonly estado = this.ubicacion.estado;
@@ -69,16 +67,16 @@ export class TuUbicacionPage {
   constructor() {
     addIcons({ locateOutline });
     effect(() => {
-    const sacudida = this.movimiento.sacudida();
+      const sacudida = this.movimiento.sacudida();
 
-    if (sacudida) {
-      untracked(() => {
-        if (this.visible()) {
-          void this.ubicacion.pedir();
-        }
-      });
-    }
-  });
+      if (sacudida) {
+        untracked(() => {
+          if (this.visible()) {
+            void this.ubicacion.pedir();
+          }
+        });
+      }
+    });
   }
 
   // En una página, el rastreo empieza al entrar y se detiene en ionViewWillLeave:

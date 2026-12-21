@@ -32,7 +32,6 @@ import { UbicacionService } from '../../services/ubicacion.service';
 import { MovimientoService } from '../../services/movimiento.service';
 import { TuUbicacionEnMapa, crearMapa, aLatLng, iconoParqueo } from '../../shared/mapa-osm';
 
-
 // Alto que ocupan el encabezado (64) y el buscador (8 + 52 + 12) encima del mapa
 const ALTO_CONTROLES = 136;
 // Parte del panel que se sigue viendo cuando está bajado
@@ -71,7 +70,7 @@ export class MapaPage implements OnInit, OnDestroy {
   private gestureCtrl = inject(GestureController);
   private menuCtrl = inject(MenuController);
 
-   private movimiento = inject(MovimientoService);
+  private movimiento = inject(MovimientoService);
 
   private detenerRastreo?: () => void;
   private tuUbicacion?: TuUbicacionEnMapa;

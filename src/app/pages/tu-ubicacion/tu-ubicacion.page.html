@@ -19,7 +19,7 @@
   } @else if (posicion()) {
     <div class="resumen">
       <h1>Dónde estás</h1>
-            @if (estadoTexto()) {
+      @if (estadoTexto()) {
         <span class="estado" [class.baja]="precisionBaja()">{{ estadoTexto() }}</span>
       }
     </div>
@@ -60,25 +60,24 @@
     }
 
     <div class="tarjeta-sensor">
-  <div class="sensor-encabezado">
-    <strong>Sensor de movimiento</strong>
-    <span [class.sensor-activo]="movimiento.activo()">
-      {{ movimiento.activo() ? 'Activo' : 'Inactivo' }}
-    </span>
-  </div>
+      <div class="sensor-encabezado">
+        <strong>Sensor de movimiento</strong>
+        <span [class.sensor-activo]="movimiento.activo()">
+          {{ movimiento.activo() ? 'Activo' : 'Inactivo' }}
+        </span>
+      </div>
 
-  <div class="sensor-ejes">
-    <span>X: {{ movimiento.lectura().x | number: '1.1-1' }}</span>
-    <span>Y: {{ movimiento.lectura().y | number: '1.1-1' }}</span>
-    <span>Z: {{ movimiento.lectura().z | number: '1.1-1' }}</span>
-  </div>
+      <div class="sensor-ejes">
+        <span>X: {{ movimiento.lectura().x | number: '1.1-1' }}</span>
+        <span>Y: {{ movimiento.lectura().y | number: '1.1-1' }}</span>
+        <span>Z: {{ movimiento.lectura().z | number: '1.1-1' }}</span>
+      </div>
 
-  @if (movimiento.sacudida()) {
-    <small>¡Sacudida detectada!</small>
-  }
-</div>
-  }
-  @else {
+      @if (movimiento.sacudida()) {
+        <small>¡Sacudida detectada!</small>
+      }
+    </div>
+  } @else {
     <p class="buscando" role="status">Buscando tu ubicación…</p>
   }
 </ion-content>
