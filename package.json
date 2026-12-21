@@ -28,6 +28,7 @@
     "@capacitor/device": "^9.0.2",
     "@capacitor/geolocation": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "9.1.0",
     "@capacitor/keyboard": "^9.0.0",
     "@capacitor/motion": "^9.0.2",
     "@capacitor/network": "^9.0.0",
