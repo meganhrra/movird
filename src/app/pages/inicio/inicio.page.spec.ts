@@ -1,3 +1,4 @@
+import { PROBLEMAS_UBICACION } from '../../components/problema-ubicacion/problema-ubicacion.component';
 import { signal } from '@angular/core';
 import { SesionService } from '../../services/sesion.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -71,7 +72,7 @@ describe('InicioPage', () => {
         fixture.detectChanges();
         const tarjetas = fixture.nativeElement.querySelectorAll('app-tarjeta-sin-ubicacion');
         expect(tarjetas).toHaveLength(1);
-        expect(tarjetas[0].textContent).toContain('Servicios de ubicación desactivados');
+        expect(tarjetas[0].textContent).toContain(PROBLEMAS_UBICACION[estado]!.titulo);
         expect(fixture.nativeElement.querySelectorAll('app-tarjeta-parqueo')).toHaveLength(0);
         expect(fixture.nativeElement.querySelectorAll('.marcador-parqueo')).toHaveLength(0);
         expect(

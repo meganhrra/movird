@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { IonicModule } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
-import { pulseOutline, refreshOutline, chevronForwardOutline } from 'ionicons/icons';
+import { pulseOutline, refreshOutline, settingsOutline } from 'ionicons/icons';
 import { LecturaMovimiento, MovimientoService } from '../../services/movimiento.service';
 
 const CADA_LECTURA_VISIBLE_MS = 3000;
@@ -29,7 +29,7 @@ export class MovimientoDatosComponent {
   });
 
   constructor() {
-    addIcons({ pulseOutline, refreshOutline, chevronForwardOutline });
+    addIcons({ pulseOutline, refreshOutline, settingsOutline });
     effect((limpiar) => {
       if (!this.visible() || !this.movimiento.activo()) {
         this.lecturaMostrada.set(null);

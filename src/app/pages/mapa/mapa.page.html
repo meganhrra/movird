@@ -74,41 +74,19 @@
   </div>
 
   @if (!ubicacionDesactivada()) {
-    <div class="controles-superiores">
-      <app-controles-mapa
-        class="controles-movimiento"
-        [visible]="visible()"
-        (centrar)="centrarSolicitado()"
-      ></app-controles-mapa>
-    </div>
-  } @else {
-    <div
-      class="aviso-ubicacion-mapa"
-      [style.--mapa-abajo]="altoPanelVisible() + 'px'"
-      animate.enter="movird-fundido-entrada"
-      animate.leave="movird-fundido-salida"
-    >
-      <section
-        class="mensaje-ubicacion"
-        [class.resaltado]="avisoResaltado()"
-        aria-labelledby="titulo-aviso-ubicacion"
-      >
-        <span class="icono-ubicacion">
-          <ion-icon name="locate-outline" aria-hidden="true"></ion-icon>
-        </span>
-        <h2 id="titulo-aviso-ubicacion">Ubicación desactivada</h2>
-        <p>Actívala para encontrar parqueos cercanos y seguir rutas.</p>
-        <ion-button
-          class="boton compacto"
-          expand="block"
-          routerLink="/configuracion"
-          [queryParams]="{ acceso: 'ubicacion' }"
-        >
-          Activar ubicación
-        </ion-button>
-      </section>
-    </div>
+    <app-controles-mapa
+      class="controles-movimiento"
+      [visible]="visible()"
+      (centrar)="centrarSolicitado()"
+    ></app-controles-mapa>
   }
+  <app-aviso-ubicacion-mapa
+    [style.--mapa-abajo]="altoPanelVisible() + 'px'"
+    [oculto]="avisoOculto()"
+    [resaltado]="avisoResaltado()"
+    [cerrable]="true"
+    (cerrar)="avisoCerrado.set(true)"
+  ></app-aviso-ubicacion-mapa>
 
   <div
     #panel
@@ -122,7 +100,7 @@
     <ion-button
       class="boton-redondo recentrar"
       [attr.aria-label]="
-        ubicacionDesactivada() ? 'Activar ubicación para centrar el mapa' : 'Centrar mapa'
+        ubicacionDesactivada() ? 'Activa la ubicación para centrar el mapa' : 'Centrar mapa'
       "
       (click)="centrarSolicitado()"
     >
@@ -140,7 +118,7 @@
     >
       <span>{{ busqueda().trim() || hayFiltros() ? 'Resultados' : 'Cerca de aquí' }}</span>
       @if (ubicacionDesactivada()) {
-        <small>Activar ubicación para ver parqueos</small>
+        <small>Activa la ubicación para ver parqueos</small>
       } @else if (panelBajado()) {
         <small>{{ seleccionado()?.nombre ?? 'Selecciona un parqueo en el mapa' }}</small>
       }
@@ -167,7 +145,7 @@
           <app-tarjeta-parqueo [parqueo]="parqueo">
             <ion-button
               class="boton compacto"
-              [routerLink]="['/parqueo', parqueo.id, 'como-llegar']"
+              [appConUbicacion]="['/parqueo', parqueo.id, 'como-llegar']"
               (pointerdown)="$event.stopPropagation()"
             >
               <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>

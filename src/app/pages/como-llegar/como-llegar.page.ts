@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { addIcons } from 'ionicons';
-import { navigateOutline } from 'ionicons/icons';
+import { navigateOutline, refreshOutline, settingsOutline } from 'ionicons/icons';
 import { enlaceGoogleMaps, enlaceWaze } from '../../data/enlaces';
 import { textoMetros, textoMinutos } from '../../data/formato-parqueo';
 import { distanciaMetros } from '../../data/geo';
@@ -31,6 +31,8 @@ export class ComoLlegarPage {
 
   readonly tu = this.ubicacion.posicion;
   readonly buscando = computed(() => this.ubicacion.estado() === 'buscando');
+  // Aquí Configuración no resuelve nada: solo queda volver a intentar
+  readonly sinSenal = computed(() => ['sin-senal', 'error'].includes(this.ubicacion.estado()));
   readonly ruta = signal<Ruta | null>(null);
   readonly camino = computed(() => this.ruta()?.linea ?? null);
   // Lo que mide la línea recta del mapa, desde ti hasta el parqueo
@@ -46,7 +48,7 @@ export class ComoLlegarPage {
   });
 
   constructor() {
-    addIcons({ navigateOutline });
+    addIcons({ navigateOutline, refreshOutline, settingsOutline });
 
     // La ruta se pide una vez por visita, con la primera posición; las siguientes solo mueven tu
     // punto. Así no se le pide al servidor una ruta nueva cada pocos segundos
@@ -63,6 +65,10 @@ export class ComoLlegarPage {
   ionViewWillEnter() {
     this.rutaPedida = false;
     this.detenerRastreo = this.ubicacion.seguir();
+  }
+
+  reintentar() {
+    void this.ubicacion.pedir();
   }
 
   ionViewWillLeave() {

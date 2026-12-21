@@ -35,7 +35,14 @@
         <strong>{{ metros }}</strong> de ti, en línea recta
       } @else if (buscando()) {
         Buscando dónde estás…
+      } @else if (sinSenal()) {
+        No pudimos encontrarte.
+        <ion-button fill="clear" size="small" class="boton compacto" (click)="reintentar()">
+          <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+          Intentar de nuevo
+        </ion-button>
       } @else {
+        Falta tu ubicación.
         <ion-button
           fill="clear"
           size="small"
@@ -43,11 +50,16 @@
           routerLink="/configuracion"
           [queryParams]="{ acceso: 'ubicacion' }"
         >
-          Configurar ubicación
+          <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+          Configuración
         </ion-button>
       }
     </p>
-    <ion-button expand="block" class="boton seguir" [routerLink]="['/parqueo', p.id, 'siguiendo']">
+    <ion-button
+      expand="block"
+      class="boton seguir"
+      [appConUbicacion]="['/parqueo', p.id, 'siguiendo']"
+    >
       <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
       Seguir en MoviRD
     </ion-button>

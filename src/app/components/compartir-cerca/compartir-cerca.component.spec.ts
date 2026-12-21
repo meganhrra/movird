@@ -71,7 +71,7 @@ describe('CompartirCercaComponent', () => {
     await vi.waitFor(() => expect(TestBed.inject(BluetoothService).estado()).toBe('apagado'));
     fixture.detectChanges();
 
-    expect(texto()).toContain('El Bluetooth está apagado');
+    expect(texto()).toContain('Bluetooth apagado');
   });
 
   it('al cerrarse deja de buscar', async () => {

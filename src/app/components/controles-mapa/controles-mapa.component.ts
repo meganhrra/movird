@@ -12,7 +12,7 @@ import {
 import { IonicModule } from '@ionic/angular/lazy';
 import { RouterLink } from '@angular/router';
 import { addIcons } from 'ionicons';
-import { speedometerOutline, navigateOutline } from 'ionicons/icons';
+import { speedometerOutline, navigateOutline, settingsOutline } from 'ionicons/icons';
 import { textoVelocidad } from '../../data/formato-ubicacion';
 import { MovimientoService } from '../../services/movimiento.service';
 import { SolicitudMovimientoService } from '../../services/solicitud-movimiento.service';
@@ -56,7 +56,7 @@ export class ControlesMapaComponent implements OnDestroy {
   });
 
   constructor() {
-    addIcons({ speedometerOutline, navigateOutline });
+    addIcons({ speedometerOutline, navigateOutline, settingsOutline });
     let detectadas = this.movimiento.sacudidasDetectadas();
     effect(() => {
       const actuales = this.movimiento.sacudidasDetectadas();
@@ -84,7 +84,7 @@ export class ControlesMapaComponent implements OnDestroy {
 
     const error = this.movimiento.error();
     const mensaje = this.movimiento.permisoDenegado()
-      ? 'Movimiento sin permiso'
+      ? 'Falta el permiso del sensor.'
       : (error ?? (this.movimiento.activo() ? 'Sacude dos veces para centrar' : null));
     if (mensaje) {
       this.aviso.set(mensaje);

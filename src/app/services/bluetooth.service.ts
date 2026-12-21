@@ -1,4 +1,4 @@
-import { Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { Device } from '@capacitor/device';
 import {
@@ -153,7 +153,9 @@ export class BluetoothService {
   private preferencias = inject(PreferenciasPermisosService);
 
   readonly disponible = this.plugin.esNativo;
-  readonly permitido = this.preferencias.bluetooth.asReadonly();
+  // Sin preguntar todavía se puede empezar a compartir: el permiso se pide en ese momento
+  readonly permitido = computed(() => this.preferencias.bluetooth() !== false);
+  readonly activado = computed(() => this.preferencias.bluetooth() === true);
 
   private _estado = signal<EstadoBluetooth>(this.permitido() ? 'inactivo' : 'desactivado');
   private _cercanos = signal<readonly TelefonoCercano[]>([]);
@@ -184,7 +186,10 @@ export class BluetoothService {
       if (necesitaLimpiar) await this.liberar();
       return;
     }
-    if (!this.disponible) return;
+    if (!this.disponible) {
+      this._estado.set('inactivo');
+      return;
+    }
     const op = this.nuevaOperacion();
     await this.enCola(op, async () => {
       await this.plugin.initialize({ mode: 'central', showPowerAlert: false });
@@ -216,7 +221,11 @@ export class BluetoothService {
         }
         return;
       }
-      if (permiso.bluetooth !== 'granted') return;
+      if (permiso.bluetooth !== 'granted') {
+        // El sistema puede retirar el permiso y volver a preguntar la próxima vez
+        if (this.activado()) this.preferencias.olvidarBluetooth();
+        return;
+      }
       if (!this.permitido()) {
         this._estado.set('desactivado');
         return;
@@ -414,6 +423,7 @@ export class BluetoothService {
       this.preferencias.cambiar('bluetooth', false);
       return false;
     }
+    this.preferencias.cambiar('bluetooth', true);
 
     await this.plugin.initialize({ mode: modo, showPowerAlert: false });
     this.adaptadorInicializado = true;
@@ -444,6 +454,9 @@ export class BluetoothService {
 
   private async autorizar(op: number): Promise<PermisoBluetooth> {
     let permisos = await this.plugin.requestPermissions();
+    if (permisos.bluetooth !== 'prompt') return permisos.bluetooth;
+    // Android responde con el diálogo ya cerrado: si sigue en «prompt», dijeron que no
+    if ((await this.plugin.versionAndroid()) !== null) return 'denied';
     // En iOS el plugin puede responder mientras el diálogo de autorización sigue abierto
     const hasta = Date.now() + TIEMPO_PASO_MS * 3;
     while (permisos.bluetooth === 'prompt' && this.vigente(op) && Date.now() < hasta) {

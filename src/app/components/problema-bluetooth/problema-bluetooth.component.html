@@ -4,16 +4,16 @@
 
   @switch (estado()) {
     @case ('desactivado') {
-      <p>Permite el acceso desde Configuración para compartir parqueos.</p>
+      <p>Actívalo para compartir parqueos.</p>
     }
     @case ('apagado') {
-      <p>Gestiona el Bluetooth desde Configuración.</p>
+      <p>Enciéndelo en los ajustes del teléfono.</p>
     }
     @case ('sin-permiso') {
       <p>Solo se usa para enviar y recibir parqueos.</p>
     }
     @case ('ubicacion-apagada') {
-      <p>Android la necesita para buscar por Bluetooth. MoviRD no guarda tu ubicación.</p>
+      <p>Android la necesita para buscar teléfonos por Bluetooth.</p>
     }
   }
 

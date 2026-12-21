@@ -1,9 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AlertController } from '@ionic/angular/lazy';
-import { CONFIRMACIONES } from './dialogo-permisos.service';
+import { CONFIRMACIONES, DialogoPermisosService } from './dialogo-permisos.service';
+import { SolicitudMovimientoService } from './solicitud-movimiento.service';
 import { PreferenciasPermisosService } from './preferencias-permisos.service';
 import { UbicacionService } from './ubicacion.service';
 import { MovimientoService } from './movimiento.service';
+import { BluetoothService } from './bluetooth.service';
 import { SesionService } from './sesion.service';
 
 const CLAVE_ACCESOS = 'movird.accesos-iniciales';
@@ -24,8 +26,11 @@ export class PermisosInicialesService {
   private preferencias = inject(PreferenciasPermisosService);
   private ubicacion = inject(UbicacionService);
   private movimiento = inject(MovimientoService);
+  private bluetooth = inject(BluetoothService);
   private alertas = inject(AlertController);
   private sesion = inject(SesionService);
+  private dialogo = inject(DialogoPermisosService);
+  private solicitudMovimiento = inject(SolicitudMovimientoService);
   private completados = leerAccesos();
   private preparado = false;
   private movimientoEntrada?: { acceso: string; solicitud: Promise<boolean> };
@@ -115,12 +120,19 @@ export class PermisosInicialesService {
     return this.sesion.invitado() ? 'invitado' : null;
   }
 
+  // El sistema no vuelve a preguntar lo que ya se permitió: pregunta MoviRD y vale lo que se
+  // responda. El sensor va primero porque WebKit exige que salga de la pulsación
   async repetir(): Promise<void> {
-    const acceso = this.accesoActual();
-    if (!acceso || this.solicitando()) return;
-    this.completados.delete(acceso);
-    this.preparado = false;
-    this.preferencias.reiniciarBienvenida();
-    await this.solicitar();
+    if (!this.accesoActual() || this.solicitando()) return;
+    this.solicitando.set(true);
+    try {
+      if (!(await this.solicitudMovimiento.activar(false))) {
+        this.movimiento.habilitado.set(false);
+      }
+      await this.ubicacion.cambiarPermiso(await this.dialogo.confirmar('ubicacion'));
+      await this.bluetooth.cambiarPermiso(await this.dialogo.confirmar('bluetooth'));
+    } finally {
+      this.solicitando.set(false);
+    }
   }
 }

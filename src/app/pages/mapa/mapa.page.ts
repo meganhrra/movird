@@ -15,13 +15,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Gesture, GestureController, MenuController } from '@ionic/angular/lazy';
 import * as L from 'leaflet';
 import { addIcons } from 'ionicons';
-import {
-  closeOutline,
-  locationSharp,
-  navigateOutline,
-  optionsOutline,
-  locateOutline,
-} from 'ionicons/icons';
+import { closeOutline, locationSharp, navigateOutline, optionsOutline } from 'ionicons/icons';
 import {
   Filtros,
   Parqueo,
@@ -33,6 +27,7 @@ import {
   ordenarPorDistancia,
 } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
+import { esProblemaUbicacion } from '../../components/problema-ubicacion/problema-ubicacion.component';
 import { UbicacionService, sinAccesoAUbicacion } from '../../services/ubicacion.service';
 
 import { MovimientoService } from '../../services/movimiento.service';
@@ -83,6 +78,13 @@ export class MapaPage implements OnInit, OnDestroy {
   private movimiento = inject(MovimientoService);
   protected visible = signal(false);
   protected avisoResaltado = signal(false);
+  protected avisoCerrado = signal(false);
+  // Sin señal el mapa sigue sirviendo: el aviso se quita al buscar o elegir, para no tapar pines
+  protected avisoOculto = computed(
+    () =>
+      !this.ubicacionDesactivada() &&
+      (this.avisoCerrado() || !this.panelBajado() || !!this.busqueda().trim()),
+  );
   private temporizadorAviso?: ReturnType<typeof setTimeout>;
   protected ubicacionDesactivada = computed(() => sinAccesoAUbicacion(this.ubicacion.estado()));
 
@@ -128,13 +130,7 @@ export class MapaPage implements OnInit, OnDestroy {
   });
 
   constructor() {
-    addIcons({
-      closeOutline,
-      locationSharp,
-      navigateOutline,
-      optionsOutline,
-      locateOutline,
-    });
+    addIcons({ closeOutline, locationSharp, navigateOutline, optionsOutline });
 
     // "Ver en el mapa" desde la pulsación larga llega con ?id=
     inject(ActivatedRoute)
@@ -165,6 +161,11 @@ export class MapaPage implements OnInit, OnDestroy {
       if (!this.visible()) return;
       if (this.ubicacionDesactivada()) untracked(() => void this.movimiento.detener());
       else untracked(() => this.movimiento.reanudar());
+    });
+
+    // Cerrarlo vale para ese problema; si después hay otro, se avisa
+    effect(() => {
+      if (!['sin-senal', 'error'].includes(this.ubicacion.estado())) this.avisoCerrado.set(false);
     });
 
     // Mientras no se toque el mapa, sigue a la persona
@@ -374,11 +375,14 @@ export class MapaPage implements OnInit, OnDestroy {
   }
 
   protected centrarSolicitado() {
-    if (this.ubicacionDesactivada()) {
+    // Sin ubicación no hay dónde centrar: vuelve a mostrar el aviso, aunque se haya cerrado
+    if (esProblemaUbicacion(this.ubicacion.estado())) {
       clearTimeout(this.temporizadorAviso);
+      this.avisoCerrado.set(false);
       this.avisoResaltado.set(true);
       this.temporizadorAviso = setTimeout(() => this.avisoResaltado.set(false), 650);
-      return;
+      if (this.ubicacionDesactivada()) return;
+      this.panelBajado.set(true);
     }
     this.recentrarMapa({ animar: true });
   }

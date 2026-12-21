@@ -6,10 +6,10 @@ import { type EstadoBluetooth } from '../../services/bluetooth.service';
 
 // Estados que el usuario puede resolver; Enviar y Recibir los muestran igual
 export const TITULOS_PROBLEMA: Partial<Record<EstadoBluetooth, string>> = {
-  apagado: 'El Bluetooth está apagado',
-  'sin-permiso': 'MoviRD necesita permiso para usar el Bluetooth',
-  desactivado: 'El Bluetooth está desactivado en MoviRD',
-  'ubicacion-apagada': 'Activa la ubicación',
+  apagado: 'Bluetooth apagado',
+  'sin-permiso': 'Falta el permiso de Bluetooth',
+  desactivado: 'Bluetooth desactivado',
+  'ubicacion-apagada': 'Ubicación apagada',
   'no-compatible': 'Este teléfono no puede compartir parqueos',
 };
 

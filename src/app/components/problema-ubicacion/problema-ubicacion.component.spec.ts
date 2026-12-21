@@ -40,6 +40,17 @@ describe('ProblemaUbicacionComponent', () => {
     expect(esProblemaUbicacion('en-vivo')).toBe(false);
   });
 
+  it.each<EstadoUbicacion>(['desactivada', 'sin-permiso', 'apagada', 'sin-senal', 'error'])(
+    'el lector de pantalla anuncia el aviso «%s» sin leer el botón',
+    (estado) => {
+      abrir(estado);
+
+      const aviso: HTMLElement = fixture.nativeElement.querySelector('[role="alert"]');
+      expect(aviso.querySelector('h2')).not.toBeNull();
+      expect(aviso.querySelector('ion-button')).toBeNull();
+    },
+  );
+
   it.each(['sin-permiso', 'apagada', 'desactivada'] as const)(
     'con %s lleva a la sección de ubicación de Configuración',
     (estado) => {

@@ -42,6 +42,17 @@ describe('TarjetaSinUbicacionComponent', () => {
     expect(ubicacion.vecesPedida).toBe(0);
   });
 
+  it('el lector de pantalla anuncia los problemas, no la invitación a activarla', () => {
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+
+    ubicacion.estado.set('sin-senal');
+    fixture.detectChanges();
+
+    const aviso: HTMLElement = fixture.nativeElement.querySelector('[role="alert"]');
+    expect(aviso.textContent).toContain('No pudimos encontrar tu ubicación');
+    expect(aviso.querySelector('ion-button')).toBeNull();
+  });
+
   it('mientras busca no ofrece ningún botón', () => {
     ubicacion.estado.set('buscando');
     fixture.detectChanges();

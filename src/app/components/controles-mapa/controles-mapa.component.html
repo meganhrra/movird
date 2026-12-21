@@ -23,7 +23,10 @@
     <span animate.enter="movird-entrada" animate.leave="movird-salida">
       {{ mensaje }}
       @if (movimiento.permisoDenegado()) {
-        <a routerLink="/configuracion" [queryParams]="{ acceso: 'movimiento' }">Revisar acceso</a>
+        <a routerLink="/configuracion" [queryParams]="{ acceso: 'movimiento' }">
+          <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
+          Configuración
+        </a>
       }
     </span>
   }

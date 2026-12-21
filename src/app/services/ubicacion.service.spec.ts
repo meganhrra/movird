@@ -5,13 +5,14 @@ import {
   lecturaDePrueba,
   proveerPluginUbicacionFalso,
 } from '../testing/ubicacion-falsa';
-import { UbicacionService, estadoPorError } from './ubicacion.service';
+import { AL_VOLVER_A_LA_APP, UbicacionService, estadoPorError } from './ubicacion.service';
 
 // Deja correr lo que el servicio hace en fila con el plugin
 const terminar = () => new Promise((resolver) => setTimeout(resolver));
 
 const SIN_PERMISO = { code: 'OS-PLUG-GLOC-0003' };
 const TIEMPO_AGOTADO = { code: 'OS-PLUG-GLOC-0010' };
+const APAGADA = { code: 'OS-PLUG-GLOC-0017' };
 
 describe('estadoPorError', () => {
   it.each([
@@ -44,11 +45,23 @@ describe('estadoPorError', () => {
 describe('UbicacionService', () => {
   let plugin: PluginUbicacionFalso;
   let servicio: UbicacionService;
+  let volverALaApp: () => void;
 
   beforeEach(() => {
     localStorage.removeItem('movird.permisos');
     plugin = new PluginUbicacionFalso();
-    TestBed.configureTestingModule({ providers: [proveerPluginUbicacionFalso(plugin)] });
+    TestBed.configureTestingModule({
+      providers: [
+        proveerPluginUbicacionFalso(plugin),
+        {
+          provide: AL_VOLVER_A_LA_APP,
+          useValue: async (alVolver: () => void) => {
+            volverALaApp = alVolver;
+            return { remove: async () => undefined };
+          },
+        },
+      ],
+    });
     servicio = TestBed.inject(UbicacionService);
   });
 
@@ -105,6 +118,20 @@ describe('UbicacionService', () => {
     expect(servicio.posicion()).toBeNull();
     expect(servicio.estado()).toBe('inactivo');
     expect(plugin.lecturasPedidas).toHaveLength(0);
+  });
+
+  it('si Safari sigue diciendo «prompt» después de permitirla, no pierde la ubicación', async () => {
+    await servicio.pedir();
+    expect(servicio.estado()).toBe('en-vivo');
+
+    plugin.permiso = 'prompt';
+    await servicio.revisar();
+    expect(servicio.estado()).toBe('en-vivo');
+    expect(servicio.permitida()).toBe(true);
+
+    plugin.permiso = 'denied';
+    await servicio.revisar();
+    expect(servicio.estado()).toBe('sin-permiso');
   });
 
   it('fuera de Configuración no solicita una autorización pendiente', async () => {
@@ -311,5 +338,75 @@ describe('UbicacionService', () => {
     plugin.lectura = lecturaDePrueba(19.45, -70.69, 51, 2000);
     await servicio.pedir();
     expect(servicio.precisionBaja()).toBe(true);
+  });
+
+  describe('al volver a la app', () => {
+    it('si encendió la ubicación en los ajustes, la lee sin tocar nada', async () => {
+      plugin.errorAlLeer = APAGADA;
+      await servicio.pedir();
+      expect(servicio.estado()).toBe('apagada');
+
+      plugin.errorAlLeer = null;
+      volverALaApp();
+      await vi.waitFor(() => expect(servicio.estado()).toBe('en-vivo'));
+    });
+
+    it('si dio el permiso en los ajustes, queda lista para activarla en MoviRD', async () => {
+      plugin.errorAlLeer = SIN_PERMISO;
+      await servicio.pedir();
+      expect(servicio.estado()).toBe('sin-permiso');
+
+      plugin.errorAlLeer = null;
+      plugin.permiso = 'granted';
+      volverALaApp();
+
+      await vi.waitFor(() => expect(servicio.estado()).toBe('desactivada'));
+    });
+
+    it('si no había ningún problema, no pide nada', async () => {
+      volverALaApp();
+      await terminar();
+
+      expect(plugin.lecturasPedidas).toHaveLength(0);
+    });
+  });
+
+  describe('después de un error del rastreo', () => {
+    it('«Intentar de nuevo» vuelve a seguirte, no solo lee una vez', async () => {
+      servicio.seguir();
+      await terminar();
+      plugin.emitir(null, TIEMPO_AGOTADO);
+      expect(servicio.estado()).toBe('sin-senal');
+
+      await servicio.pedir();
+      await terminar();
+
+      expect(servicio.estado()).toBe('en-vivo');
+      expect(plugin.rastreosAbiertos).toHaveLength(2);
+      expect(plugin.cantidadDeRastreos()).toBe(1);
+    });
+
+    it('si no pudo empezar, una lectura correcta lo abre', async () => {
+      plugin.errorAlRastrear = APAGADA;
+      servicio.seguir();
+      await terminar();
+      expect(plugin.cantidadDeRastreos()).toBe(0);
+
+      plugin.errorAlRastrear = null;
+      await servicio.pedir();
+      await terminar();
+
+      expect(plugin.cantidadDeRastreos()).toBe(1);
+    });
+
+    it('sin error, una lectura suelta no toca el rastreo', async () => {
+      servicio.seguir();
+      await terminar();
+
+      await servicio.pedir();
+      await terminar();
+
+      expect(plugin.rastreosAbiertos).toHaveLength(1);
+    });
   });
 });

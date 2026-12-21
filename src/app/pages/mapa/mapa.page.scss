@@ -171,107 +171,14 @@ ion-content {
   }
 }
 
-.controles-superiores {
+.controles-movimiento {
   position: absolute;
   top: calc(var(--offset-top, 64px) + 76px);
-  left: max(16px, calc((100% - 720px) / 2));
   right: max(16px, calc((100% - 720px) / 2));
   z-index: 2;
-  display: flex;
-  justify-content: flex-end;
-  align-items: stretch;
-  gap: 10px;
-  pointer-events: none;
 }
 
-.controles-movimiento {
-  position: relative;
-  flex: none;
-}
-
-// El contenedor organiza la tarjeta entre buscador y panel sin interceptar gestos del mapa.
-.aviso-ubicacion-mapa {
-  position: absolute;
-  inset: calc(var(--offset-top, 64px) + 72px) 16px calc(var(--mapa-abajo, 92px) + 8px);
-  display: grid;
-  place-items: center;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.mensaje-ubicacion {
-  width: min(100%, 292px);
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--movird-card-border);
-  border-radius: var(--movird-radius-xl);
-  background: rgba(var(--movird-surface-rgb), 0.95);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--movird-shadow-float);
-  color: var(--movird-ink);
-  text-align: center;
-
-  h2 {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.3;
-  }
-
-  p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--movird-muted);
-    line-height: 1.45;
-  }
-
-  ion-button {
-    width: 100%;
-    margin-top: 4px;
-    pointer-events: auto;
-  }
-
-  &.resaltado {
-    border-color: var(--movird-red);
-    animation: aviso-ubicacion 650ms ease-out;
-  }
-}
-
-.icono-ubicacion {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--movird-coral-soft);
-  color: var(--movird-red-dark);
-  font-size: 24px;
-}
-
-@keyframes aviso-ubicacion {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(1.025);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mensaje-ubicacion.resaltado {
-    animation: none;
-  }
-}
-
-@media (max-height: 520px) {
-  .mensaje-ubicacion {
-    gap: 4px;
-    padding: 10px 14px;
-  }
-  .icono-ubicacion {
-    display: none;
-  }
+app-aviso-ubicacion-mapa {
+  --aviso-arriba: calc(var(--offset-top, 64px) + 72px);
+  --aviso-abajo: calc(var(--mapa-abajo, 92px) + 8px);
 }

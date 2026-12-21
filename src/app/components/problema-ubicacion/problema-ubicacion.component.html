@@ -1,8 +1,11 @@
 @if (problema(); as p) {
   <div class="problema">
     <ion-icon class="icono" name="alert-circle-outline" aria-hidden="true"></ion-icon>
-    <h2>{{ p.titulo }}</h2>
-    <p>{{ p.ayuda }}</p>
+    <!-- Solo el mensaje: si el aviso incluyera el botón, el lector lo leería también -->
+    <div class="mensaje" role="alert">
+      <h2>{{ p.titulo }}</h2>
+      <p>{{ p.ayuda }}</p>
+    </div>
 
     @switch (p.accion) {
       @case ('configuracion') {

@@ -38,6 +38,7 @@ import { PantallaService } from '../../services/pantalla.service';
 import { MovimientoService } from '../../services/movimiento.service';
 import { RelojService } from '../../services/reloj.service';
 import { Ruta, RutaService } from '../../services/ruta.service';
+import { esProblemaUbicacion } from '../../components/problema-ubicacion/problema-ubicacion.component';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { VibracionService } from '../../services/vibracion.service';
 import { VozService } from '../../services/voz.service';
@@ -88,9 +89,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   protected visible = signal(false);
 
   readonly tu = this.ubicacion.posicion;
-  readonly faltaPermisoUbicacion = computed(() =>
-    ['desactivada', 'sin-permiso', 'apagada'].includes(this.ubicacion.estado()),
-  );
+  readonly problemaUbicacion = computed(() => esProblemaUbicacion(this.ubicacion.estado()));
   readonly ruta = signal<Ruta | null>(null);
   readonly buscandoRuta = signal(false);
   // Si la persona movió el mapa con el dedo, ya no la sigue hasta que toque "Volver a centrar"
@@ -147,12 +146,6 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   });
 
   readonly resumen = computed(() => {
-    if (this.faltaPermisoUbicacion()) {
-      return {
-        titulo: 'Ubicación no disponible',
-        detalle: 'Gestiona el acceso para seguir la ruta.',
-      };
-    }
     const avance = this.avance();
     if (avance) {
       const hora = new Date(this.reloj.ahora().getTime() + avance.duracionRestante * 1000);

@@ -18,7 +18,7 @@
     <p>Elige qué funciones puede utilizar MoviRD.</p>
   </section>
 
-  <section class="accesos" aria-label="Accesos del dispositivo">
+  <section class="accesos" aria-label="Permisos">
     <div class="acceso" [class.destacado]="accesoSolicitado() === 'ubicacion'">
       <span class="icono"><ion-icon name="locate-outline" aria-hidden="true"></ion-icon></span>
       <div class="texto">
@@ -26,12 +26,10 @@
         <p>Encuentra parqueos cercanos y sigue la ruta.</p>
         @if (ubicacion.estado() === 'sin-permiso') {
           <p class="aviso" role="status">
-            Permite la ubicación en los ajustes del dispositivo y vuelve a activarla aquí.
+            Permítela en los ajustes del teléfono y vuelve a activarla aquí.
           </p>
         } @else if (ubicacion.estado() === 'apagada') {
-          <p class="aviso" role="status">
-            Activa los servicios de ubicación en los ajustes del dispositivo.
-          </p>
+          <p class="aviso" role="status">Está apagada. Enciéndela en los ajustes del teléfono.</p>
         }
         @if (
           bluetooth.disponible &&
@@ -89,12 +87,10 @@
         <p>Comparte parqueos con teléfonos cercanos.</p>
         @if (bluetooth.estado() === 'sin-permiso') {
           <p class="aviso" role="status">
-            Permite que MoviRD use Bluetooth en los ajustes de la app y vuelve a activarlo aquí.
+            Permítelo en los ajustes del teléfono y vuelve a activarlo aquí.
           </p>
         } @else if (bluetooth.estado() === 'apagado') {
-          <p class="aviso" role="status">
-            Bluetooth del dispositivo está apagado. Enciéndelo para compartir parqueos.
-          </p>
+          <p class="aviso" role="status">Está apagado. Enciéndelo en los ajustes del teléfono.</p>
         }
         @if (bluetooth.estado() === 'sin-permiso' || bluetooth.estado() === 'apagado') {
           <button
@@ -109,8 +105,8 @@
       </div>
       <ion-toggle
         aria-label="Permitir Bluetooth"
-        [checked]="bluetooth.disponible && bluetooth.permitido()"
-        [disabled]="!bluetooth.disponible || ocupado() || permisos.solicitando()"
+        [checked]="bluetooth.activado()"
+        [disabled]="ocupado() || permisos.solicitando()"
         (ionChange)="cambiar('bluetooth', $event)"
       ></ion-toggle>
     </div>
@@ -129,15 +125,14 @@
         <ion-segment-button value="claro"><ion-label>Claro</ion-label></ion-segment-button>
         <ion-segment-button value="oscuro"><ion-label>Oscuro</ion-label></ion-segment-button>
       </ion-segment>
-      <p>Sistema sigue la apariencia de tu dispositivo.</p>
+      <p>Sistema sigue la apariencia de tu teléfono.</p>
     </div>
   </section>
   @if (bluetooth.disponible) {
     <button type="button" class="ajustes" (click)="abrirAjustes()">
       <span class="icono"><ion-icon name="settings-outline" aria-hidden="true"></ion-icon></span>
       <span class="texto"
-        ><strong>Ajustes del dispositivo</strong
-        ><small>Gestiona los permisos del sistema</small></span
+        ><strong>Ajustes del teléfono</strong><small>Revisa los permisos de MoviRD.</small></span
       >
       <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
     </button>
@@ -150,8 +145,8 @@
   >
     <span class="icono"><ion-icon name="refresh-outline" aria-hidden="true"></ion-icon></span>
     <span class="texto">
-      <strong>Volver a solicitar permisos</strong>
-      <small>Revisa los accesos del dispositivo.</small>
+      <strong>Volver a pedir los permisos</strong>
+      <small>Ubicación, sensor de movimiento y Bluetooth.</small>
     </span>
     <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
   </button>

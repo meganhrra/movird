@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavController, RefresherCustomEvent } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
-import { locateOutline, chevronForwardOutline } from 'ionicons/icons';
+import { settingsOutline } from 'ionicons/icons';
 import {
   textoAltitud,
   textoCoordenada,
@@ -66,7 +66,7 @@ export class TuUbicacionPage {
   });
 
   constructor() {
-    addIcons({ locateOutline, chevronForwardOutline });
+    addIcons({ settingsOutline });
     let detectadas = this.movimiento.sacudidasDetectadas();
     effect(() => {
       const actuales = this.movimiento.sacudidasDetectadas();

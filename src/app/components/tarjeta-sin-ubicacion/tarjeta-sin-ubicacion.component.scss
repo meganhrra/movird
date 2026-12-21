@@ -37,6 +37,7 @@ p {
   color: var(--movird-muted);
   font-size: 13px;
   line-height: 1.4;
+  text-wrap: pretty;
 }
 
 .buscando {
@@ -52,19 +53,4 @@ ion-spinner {
   width: 18px;
   height: 18px;
   color: var(--movird-red);
-}
-
-ion-button {
-  align-self: flex-start;
-}
-
-.opciones-bloqueadas {
-  .caja-icono {
-    background: var(--movird-coral-soft);
-    color: var(--movird-red-dark);
-  }
-
-  ion-button {
-    align-self: stretch;
-  }
 }

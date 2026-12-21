@@ -1,6 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, UrlTree, provideRouter } from '@angular/router';
-import { ModalController, ScrollCustomEvent, ToastController } from '@ionic/angular/lazy';
+import { provideRouter } from '@angular/router';
+import {
+  ModalController,
+  NavController,
+  ScrollCustomEvent,
+  ToastController,
+} from '@ionic/angular/lazy';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
@@ -93,9 +98,11 @@ describe('DetallesPage', () => {
     expect(llamar.href).toBe('tel:+18095550142');
   });
 
-  it('«Cómo llegar» lleva a su pantalla', () => {
+  it('«Cómo llegar» lleva a su pantalla', async () => {
     abrir('3');
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const navegar = vi
+      .spyOn(TestBed.inject(NavController), 'navigateForward')
+      .mockResolvedValue(true);
 
     const boton = Array.from(pagina().querySelectorAll<HTMLElement>('ion-footer ion-button')).at(
       -1,
@@ -103,8 +110,8 @@ describe('DetallesPage', () => {
     boton.click();
 
     expect(boton.textContent?.trim()).toBe('Cómo llegar');
-    const destino = navegar.mock.calls[0][0] as UrlTree;
-    expect(TestBed.inject(Router).serializeUrl(destino)).toBe('/parqueo/3/como-llegar');
+    await fixture.whenStable();
+    expect(navegar).toHaveBeenCalledWith(['/parqueo', 3, 'como-llegar']);
   });
 
   it('en el navegador no ofrece enviar por Bluetooth', () => {

@@ -70,3 +70,10 @@ h1 {
   gap: 12px;
   margin-top: 8px;
 }
+
+// El botón queda alineado con el texto de la izquierda, no con su propio margen
+.distancia ion-button {
+  --padding-start: 0;
+  margin: 0;
+  vertical-align: middle;
+}

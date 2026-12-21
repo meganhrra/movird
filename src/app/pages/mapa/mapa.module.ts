@@ -9,6 +9,7 @@ import { MapaPage } from './mapa.page';
 import { HojaFiltrosComponent } from '../../components/hoja-filtros/hoja-filtros.component';
 import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
 import { SharedModule } from '../../shared/shared-module';
+import { AvisoUbicacionMapaComponent } from '../../components/aviso-ubicacion-mapa/aviso-ubicacion-mapa.component';
 import { ControlesMapaComponent } from '../../components/controles-mapa/controles-mapa.component';
 
 @NgModule({
@@ -20,6 +21,7 @@ import { ControlesMapaComponent } from '../../components/controles-mapa/controle
     TarjetaParqueoComponent,
     HojaFiltrosComponent,
     ControlesMapaComponent,
+    AvisoUbicacionMapaComponent,
     SharedModule,
   ],
   declarations: [MapaPage],

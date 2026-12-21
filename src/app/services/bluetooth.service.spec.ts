@@ -74,6 +74,48 @@ describe('BluetoothService', () => {
     expect(servicio.permitido()).toBe(false);
   });
 
+  it('no figura activado hasta que se da el permiso', async () => {
+    plugin.permiso = 'prompt';
+    await servicio.revisarPermiso();
+    expect(servicio.activado()).toBe(false);
+
+    vi.spyOn(plugin, 'requestPermissions').mockImplementation(async () => {
+      plugin.permiso = 'granted';
+      return plugin.checkPermissions();
+    });
+    await servicio.cambiarPermiso(true);
+    expect(servicio.activado()).toBe(true);
+  });
+
+  it('si el sistema retira el permiso, deja de figurar activado y se vuelve a pedir', async () => {
+    await servicio.cambiarPermiso(true);
+    plugin.permiso = 'prompt';
+
+    await servicio.revisarPermiso();
+
+    expect(servicio.activado()).toBe(false);
+    expect(servicio.permitido()).toBe(true);
+  });
+
+  it('en Android un «prompt» después de preguntar es un no, sin quedarse esperando', async () => {
+    plugin.permiso = 'prompt';
+
+    await servicio.cambiarPermiso(true);
+
+    expect(servicio.estado()).toBe('sin-permiso');
+    expect(servicio.activado()).toBe(false);
+  });
+
+  it('en iOS espera la respuesta si el diálogo sigue abierto', async () => {
+    plugin.version = null;
+    plugin.permiso = 'prompt';
+    setTimeout(() => (plugin.permiso = 'granted'), 100);
+
+    await servicio.cambiarPermiso(true);
+
+    expect(servicio.activado()).toBe(true);
+  });
+
   it('en el navegador no está disponible, porque no puede anunciarse', () => {
     const web = new PluginBluetoothFalso();
     web.esNativo = false;
@@ -387,6 +429,7 @@ describe('BluetoothService', () => {
 
       expect(pedir).toHaveBeenCalledOnce();
       expect(plugin.llamo('startScan')).toBe(true);
+      expect(servicio.activado()).toBe(true);
     });
 
     it('si al pedirlo lo niegan, avisa y no busca', async () => {

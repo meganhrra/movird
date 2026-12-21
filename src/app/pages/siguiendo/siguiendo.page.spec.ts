@@ -99,6 +99,41 @@ describe('SiguiendoPage', () => {
     expect(pagina().querySelector('.indicacion')).toBeNull();
   });
 
+  it.each([
+    ['sin-senal', 'No pudimos encontrar tu ubicación', 'Intentar de nuevo'],
+    ['error', 'Algo falló al buscar tu ubicación', 'Intentar de nuevo'],
+    ['sin-permiso', 'Falta el permiso', 'Configuración'],
+    ['apagada', 'Ubicación apagada', 'Configuración'],
+  ] as const)(
+    'con %s no dice que está buscando: avisa y ofrece cómo seguir',
+    (estado, titulo, boton) => {
+      ubicacion.estado.set(estado);
+      fixture.detectChanges();
+
+      expect(pagina().querySelector('.hoja .titulo')).toBeNull();
+      expect(texto('app-aviso-ubicacion-mapa')).toContain(titulo);
+      expect(texto('app-aviso-ubicacion-mapa ion-button')).toBe(boton);
+      expect(pagina().querySelector('app-aviso-ubicacion-mapa .cerrar')).toBeNull();
+      expect(pagina().querySelector('.hoja app-tarjeta-sin-ubicacion')).toBeNull();
+      expect(texto('.destino .nombre')).toBe('Parqueo Centro');
+    },
+  );
+
+  it('si se pierde la señal en el camino, avisa en la hoja sin tapar la ruta, y al volver sigue la guía', async () => {
+    await estarEn(EN_LAS_CARRERAS);
+    const antes = texto('.hoja .titulo');
+    ubicacion.estado.set('sin-senal');
+    fixture.detectChanges();
+    expect(pagina().querySelector('.hoja .titulo')).toBeNull();
+    expect(pagina().querySelector('.hoja app-tarjeta-sin-ubicacion')).not.toBeNull();
+    expect(pagina().querySelector('app-aviso-ubicacion-mapa .aviso')).toBeNull();
+
+    await estarEn(EN_LAS_CARRERAS);
+
+    expect(pagina().querySelector('.hoja app-tarjeta-sin-ubicacion')).toBeNull();
+    expect(texto('.hoja .titulo')).toBe(antes);
+  });
+
   it('pide la ruta desde donde estás hasta el parqueo', async () => {
     await estarEn(EN_LAS_CARRERAS);
 

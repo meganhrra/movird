@@ -48,6 +48,8 @@
     [mostrarVelocidad]="true"
     (centrar)="volverACentrar()"
   ></app-controles-mapa>
+  <!-- En camino no: taparía la ruta. Ahí el aviso va en la hoja -->
+  <app-aviso-ubicacion-mapa [oculto]="!!tu() || !!llegada()"></app-aviso-ubicacion-mapa>
 </ion-content>
 
 <ion-modal
@@ -116,28 +118,23 @@
     </section>
   } @else {
     <section class="hoja" [attr.aria-label]="'Camino a ' + p.nombre">
-      <div class="llegada">
-        <div class="tiempo">
-          <p class="titulo">{{ resumen().titulo }}</p>
-          @if (resumen().detalle) {
-            <p class="detalle">{{ resumen().detalle }}</p>
+      <!-- Sin ubicación no se sabe cuánto falta. Si se perdió en el camino, el aviso va aquí -->
+      @if (problemaUbicacion()) {
+        @if (tu()) {
+          <app-tarjeta-sin-ubicacion></app-tarjeta-sin-ubicacion>
+        }
+      } @else {
+        <div class="llegada">
+          <div class="tiempo">
+            <p class="titulo">{{ resumen().titulo }}</p>
+            @if (resumen().detalle) {
+              <p class="detalle">{{ resumen().detalle }}</p>
+            }
+          </div>
+          @if (enVivo(); as texto) {
+            <span class="en-vivo"><span class="punto" aria-hidden="true"></span>{{ texto }}</span>
           }
         </div>
-        @if (enVivo(); as texto) {
-          <span class="en-vivo"><span class="punto" aria-hidden="true"></span>{{ texto }}</span>
-        }
-      </div>
-
-      @if (faltaPermisoUbicacion()) {
-        <ion-button
-          fill="clear"
-          size="small"
-          class="boton compacto"
-          routerLink="/configuracion"
-          [queryParams]="{ acceso: 'ubicacion' }"
-        >
-          Configurar ubicación
-        </ion-button>
       }
 
       <div class="destino">

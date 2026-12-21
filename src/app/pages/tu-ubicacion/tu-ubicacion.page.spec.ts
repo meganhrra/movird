@@ -117,7 +117,7 @@ describe('TuUbicacionPage', () => {
     });
     TestBed.inject(MovimientoService).habilitado.set(true);
     fixture.detectChanges();
-    expect(boton.textContent).toContain('Gestionar acceso');
+    expect(boton.textContent).toContain('Configuración');
     boton.click();
     expect(navegar).toHaveBeenCalledTimes(2);
     dom().querySelector<HTMLElement>('.gestionar-ubicacion')!.click();
@@ -235,10 +235,10 @@ describe('TuUbicacionPage', () => {
 
   describe('cuando algo falla', () => {
     it.each([
-      ['sin-permiso', 'necesita permiso'],
+      ['sin-permiso', 'Falta el permiso'],
       ['apagada', 'apagada'],
       ['sin-senal', 'No pudimos encontrar'],
-      ['error', 'No pudimos obtener'],
+      ['error', 'Algo falló'],
     ] as const)('%s muestra el aviso en vez de los datos', (estado, titulo) => {
       conPosicion();
       ubicacion.estado.set(estado);

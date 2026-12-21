@@ -100,9 +100,7 @@ export class MovimientoService implements OnDestroy {
         if (permiso !== 'granted') {
           this.permisoPendiente.set(true);
           this.permisoDenegado.set(true);
-          this.error.set(
-            'Permite el movimiento en el aviso del sistema. Si sigue bloqueado, revisa los ajustes del dispositivo.',
-          );
+          this.error.set('Falta el permiso. Actívalo otra vez o revisa los ajustes del teléfono.');
           return false;
         }
         this.permisoPendiente.set(false);

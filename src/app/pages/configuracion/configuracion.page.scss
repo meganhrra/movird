@@ -129,6 +129,8 @@
 
 ion-toggle {
   flex: none;
+  // El interruptor mide 14 px de alto; así se toca en 44
+  padding: 15px 0;
   --track-background-checked: var(--movird-red);
 }
 

@@ -44,6 +44,7 @@ src/
 │   ├── app.component.*      menú lateral y split-pane
 │   ├── app-routing.module.ts
 │   ├── components/
+│   │   ├── aviso-ubicacion-mapa/ aviso en el centro del Mapa y de Siguiendo cuando falta tu ubicación
 │   │   ├── compartir-cerca/    ventana para enviar un parqueo por Bluetooth
 │   │   ├── controles-mapa/     botón del sensor y velocidad sobre el mapa
 │   │   ├── estado-red/         banner de conexión (sin conexión, en línea, sincronizado)
@@ -55,7 +56,7 @@ src/
 │   │   ├── problema-bluetooth/ aviso de Bluetooth apagado, sin permiso o no compatible
 │   │   ├── problema-ubicacion/ aviso de ubicación desactivada, sin permiso, apagada o sin señal
 │   │   ├── tarjeta-parqueo/    tarjeta de cada parqueo
-│   │   └── tarjeta-sin-ubicacion/ aviso de Inicio, las listas y el Mapa sin tu ubicación
+│   │   └── tarjeta-sin-ubicacion/ aviso de Inicio, las listas y la hoja de Siguiendo sin tu ubicación
 │   ├── data/
 │   │   ├── parqueos.ts          datos de demostración y filtros
 │   │   ├── formato-parqueo.ts   precio, distancia y horario en texto
@@ -126,7 +127,8 @@ src/
 
 ## Ubicación
 
-- `UbicacionService` guarda la última posición del teléfono y avisa si la ubicación está desactivada en MoviRD, falta el permiso, está apagada o no hay señal.
+- "Cómo llegar" y "Seguir en MoviRD" no abren con la ubicación desactivada, sin permiso o apagada: la directiva `appConUbicacion` avisa y lleva a Configuración.
+- `UbicacionService` guarda la última posición del teléfono y avisa si la ubicación está desactivada en MoviRD, falta el permiso, está apagada o no hay señal. Al volver a la app (por ejemplo, desde los ajustes) revisa otra vez.
 - `seguir()` devuelve la función que detiene el rastreo. Una página la llama en `ionViewWillLeave`, porque Ionic no la destruye al navegar hacia adelante; una hoja o un componente, en `ngOnDestroy`.
 - Android: los permisos están en `AndroidManifest.xml`. iOS: `NSLocationWhenInUseUsageDescription` y `NSLocationAlwaysAndWhenInUseUsageDescription` están en `ios/App/App/Info.plist`.
 - En el navegador, el permiso lo pide el propio navegador y solo funciona con HTTPS o en `localhost`.

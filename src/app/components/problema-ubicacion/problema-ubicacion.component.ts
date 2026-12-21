@@ -14,31 +14,31 @@ export interface TextoProblema {
   accion: AccionProblema;
 }
 
-// Estados que la persona puede resolver; Tu ubicación, el Mapa y la tarjeta los muestran igual
+// Estados que la persona puede resolver. Todas las pantallas toman de aquí el texto
 export const PROBLEMAS_UBICACION: Partial<Record<EstadoUbicacion, TextoProblema>> = {
   desactivada: {
-    titulo: 'La ubicación está desactivada en MoviRD',
-    ayuda: 'Puedes permitir el acceso desde Configuración.',
+    titulo: 'Ubicación desactivada',
+    ayuda: 'Actívala para ver parqueos cercanos.',
     accion: 'configuracion',
   },
   'sin-permiso': {
-    titulo: 'MoviRD necesita permiso para ver tu ubicación',
-    ayuda: 'Solo se usa para mostrarte qué tan lejos queda cada parqueo. MoviRD no la guarda.',
+    titulo: 'Falta el permiso de ubicación',
+    ayuda: 'Solo se usa para mostrarte parqueos y guiarte. MoviRD no la guarda.',
     accion: 'configuracion',
   },
   apagada: {
-    titulo: 'La ubicación está apagada',
-    ayuda: 'Actívala para ver los parqueos cerca de ti.',
+    titulo: 'Ubicación apagada',
+    ayuda: 'Enciéndela en los ajustes del teléfono.',
     accion: 'configuracion',
   },
   'sin-senal': {
     titulo: 'No pudimos encontrar tu ubicación',
-    ayuda: 'Sal a un lugar abierto, con vista al cielo, e inténtalo otra vez.',
+    ayuda: 'Sal a un lugar abierto e inténtalo de nuevo.',
     accion: 'reintentar',
   },
   error: {
-    titulo: 'No pudimos obtener tu ubicación',
-    ayuda: 'Algo salió mal. Inténtalo otra vez.',
+    titulo: 'Algo falló al buscar tu ubicación',
+    ayuda: 'Espera un momento e inténtalo de nuevo.',
     accion: 'reintentar',
   },
 };

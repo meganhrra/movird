@@ -39,6 +39,7 @@ export class PluginUbicacionFalso implements PluginUbicacion {
   errorAlRevisar: unknown = null;
   lectura: Position = lecturaDePrueba(19.45003, -70.69638);
   errorAlLeer: unknown = null;
+  errorAlRastrear: unknown = null;
 
   readonly lecturasPedidas: PositionOptions[] = [];
   readonly rastreosAbiertos: PositionOptions[] = [];
@@ -66,6 +67,9 @@ export class PluginUbicacionFalso implements PluginUbicacion {
   };
 
   watchPosition: PluginUbicacion['watchPosition'] = async (opciones, callback) => {
+    if (this.errorAlRastrear) {
+      throw this.errorAlRastrear;
+    }
     const id = String(this.siguienteId++);
     this.rastreos.set(id, callback);
     this.rastreosAbiertos.push(opciones);
@@ -112,7 +116,7 @@ export function posicionDePrueba(coordenadas: Coordenadas, precision = 8): Posic
 // la posición y el estado a mano; la app siempre usa el GPS real
 export class UbicacionFalsa implements Pick<
   UbicacionService,
-  'posicion' | 'estado' | 'precisionBaja' | 'pedir' | 'revisar' | 'seguir'
+  'posicion' | 'estado' | 'precisionBaja' | 'pedir' | 'revisar' | 'revisarPermiso' | 'seguir'
 > {
   readonly posicion = signal<Posicion | null>(null);
   readonly estado = signal<EstadoUbicacion>('inactivo');
@@ -124,6 +128,10 @@ export class UbicacionFalsa implements Pick<
 
   async pedir(): Promise<void> {
     this.vecesPedida++;
+  }
+
+  revisarPermiso(): Promise<void> {
+    return Promise.resolve();
   }
 
   async revisar(): Promise<void> {

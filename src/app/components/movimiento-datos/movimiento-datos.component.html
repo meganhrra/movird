@@ -60,7 +60,7 @@
             } @else {
               {{
                 movimiento.error() ??
-                  'Usa dos sacudidas para actualizar tu ubicación o centrar el mapa.'
+                  'Sacude el teléfono dos veces para actualizar tu ubicación o centrar el mapa.'
               }}
             }
           </p>
@@ -82,11 +82,11 @@
       fill="clear"
       size="small"
       class="gestionar-acceso gestionar-movimiento"
-      aria-label="Gestionar permiso del sensor de movimiento"
+      aria-label="Configuración del sensor de movimiento"
       (click)="gestionar.emit()"
     >
-      {{ movimiento.habilitado() ? 'Gestionar acceso' : 'Activar en Configuración' }}
-      <ion-icon slot="end" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+      <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+      Configuración
     </ion-button>
   </div>
 </section>

@@ -1,4 +1,6 @@
-import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
+import { App } from '@capacitor/app';
+import type { PluginListenerHandle } from '@capacitor/core';
 import { Capacitor } from '@capacitor/core';
 import {
   Geolocation,
@@ -50,6 +52,14 @@ export type PluginUbicacion = Pick<
   Partial<Pick<GeolocationPlugin, 'requestPermissions'>>;
 
 // Igual que en NetworkService: un objeto simple que las pruebas reemplazan por uno simulado
+// Avisa cada vez que la persona vuelve a la app (por ejemplo, desde los ajustes del teléfono)
+export const AL_VOLVER_A_LA_APP = new InjectionToken<
+  (alVolver: () => void) => Promise<PluginListenerHandle>
+>('AL_VOLVER_A_LA_APP', {
+  providedIn: 'root',
+  factory: () => (alVolver) => App.addListener('resume', alVolver),
+});
+
 export const PLUGIN_UBICACION = new InjectionToken<PluginUbicacion>('PLUGIN_UBICACION', {
   providedIn: 'root',
   factory: (): PluginUbicacion => ({
@@ -128,6 +138,19 @@ export class UbicacionService {
   private vuelta = 0;
   private revisionPermiso = 0;
   private permisoEnCurso: number | null = null;
+  // Tras un error el rastreo puede quedar detenido, aunque después se consiga la ubicación
+  private rastreoConError = false;
+
+  constructor() {
+    // Si dio el permiso o encendió la ubicación en los ajustes, todas las pantallas lo ven al
+    // volver, no solo Configuración
+    const escucha = inject(AL_VOLVER_A_LA_APP)(() => {
+      if (this.estado() === 'sin-permiso' || this.estado() === 'apagada') {
+        void this.revisarPermiso().then(() => this.revisar());
+      }
+    });
+    inject(DestroyRef).onDestroy(() => void escucha.then((e) => e.remove()));
+  }
   private cola: Promise<void> = Promise.resolve();
 
   async cambiarPermiso(permitida: boolean): Promise<void> {
@@ -213,7 +236,13 @@ export class UbicacionService {
   private async leer(revision: number): Promise<void> {
     try {
       const lectura = await this.plugin.getCurrentPosition(LECTURA);
-      if (revision === this.revisionPermiso && this.permitida()) this.recibir(lectura);
+      if (revision === this.revisionPermiso && this.permitida()) {
+        this.recibir(lectura);
+        if (this.rastreoConError && this.pedidos.size > 0) {
+          this.cadaActual = null;
+          this.ajustarRastreo();
+        }
+      }
     } catch (error) {
       if (revision !== this.revisionPermiso || !this.permitida()) return;
       this.informarError(error);
@@ -237,6 +266,10 @@ export class UbicacionService {
       if (revision !== this.revisionPermiso || !this.permitida() || this.permisoEnCurso !== null)
         return false;
       if (permiso.coarseLocation === 'granted' || permiso.location === 'granted') return true;
+      // Safari sigue diciendo «prompt» después de permitirla: vale que ya se haya leído
+      if (!this.plugin.requestPermissions && permiso.location === 'prompt' && this._posicion()) {
+        return true;
+      }
       this.bloquearPorPermiso();
     } catch (error) {
       if (
@@ -307,6 +340,7 @@ export class UbicacionService {
       return;
     }
     this.cadaActual = cadaMs;
+    this.rastreoConError = false;
     // En fila, para que no queden dos rastreos abiertos si se piden y se detienen muy rápido
     this.cola = this.cola.then(async () => {
       const vuelta = ++this.vuelta;
@@ -321,8 +355,11 @@ export class UbicacionService {
         !(await this.comprobarPermiso(this.revisionPermiso)) ||
         vuelta !== this.vuelta ||
         cadaMs !== this.cadaActual
-      )
+      ) {
+        // Con la ubicación apagada ni siquiera llega a empezar
+        if (vuelta === this.vuelta) this.rastreoConError = true;
         return;
+      }
       try {
         this.idRastreo = await this.plugin.watchPosition(
           { ...LECTURA, maximumAge: 0, interval: cadaMs, minimumUpdateInterval: cadaMs },
@@ -331,14 +368,19 @@ export class UbicacionService {
               return;
             }
             if (lectura) {
+              this.rastreoConError = false;
               this.recibir(lectura);
             } else {
+              this.rastreoConError = true;
               this.informarError(error);
             }
           },
         );
       } catch (error) {
-        if (this.permitida() && vuelta === this.vuelta) this.informarError(error);
+        if (this.permitida() && vuelta === this.vuelta) {
+          this.rastreoConError = true;
+          this.informarError(error);
+        }
       }
     });
   }

@@ -107,7 +107,7 @@
     <app-tarjeta-parqueo class="tarjeta-flotante" [parqueo]="lista[0]">
       <ion-button
         class="boton compacto"
-        [routerLink]="['/parqueo', lista[0].id, 'como-llegar']"
+        [appConUbicacion]="['/parqueo', lista[0].id, 'como-llegar']"
         (pointerdown)="$event.stopPropagation()"
       >
         <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>

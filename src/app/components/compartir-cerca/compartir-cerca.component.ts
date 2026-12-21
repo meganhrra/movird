@@ -8,6 +8,7 @@ import {
   carSportOutline,
   checkmarkCircle,
   closeOutline,
+  paperPlaneOutline,
   phonePortraitOutline,
   refreshOutline,
 } from 'ionicons/icons';
@@ -87,6 +88,7 @@ export class CompartirCercaComponent implements OnInit, OnDestroy {
       carSportOutline,
       checkmarkCircle,
       closeOutline,
+      paperPlaneOutline,
       phonePortraitOutline,
       refreshOutline,
     });

@@ -69,7 +69,7 @@ export class ConfiguracionPage {
   ionViewWillEnter() {
     this.enPantalla = true;
     this.accesoSolicitado.set(this.ruta.snapshot.queryParamMap.get('acceso'));
-    if (Capacitor.isNativePlatform()) void this.revisarPermisos();
+    void this.revisarPermisos();
   }
 
   ionViewWillLeave() {
@@ -162,7 +162,7 @@ export class ConfiguracionPage {
       case 'ubicacion':
         return this.ubicacion.permitida();
       case 'bluetooth':
-        return this.bluetooth.permitido();
+        return this.bluetooth.activado();
       case 'movimiento':
         return this.movimiento.habilitado();
     }

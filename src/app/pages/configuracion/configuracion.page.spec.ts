@@ -146,37 +146,79 @@ describe('ConfiguracionPage', () => {
     expect(JSON.parse(localStorage.getItem('movird.accesos-iniciales')!)).toEqual(['invitado']);
   });
 
-  it('en el navegador muestra el Bluetooth apagado, sin poder encenderlo', () => {
-    const servicio = TestBed.inject(BluetoothService) as unknown as { disponible: boolean };
-    servicio.disponible = false;
-    const pagina = TestBed.createComponent(ConfiguracionPage);
-    pagina.detectChanges();
-    const interruptor = (pagina.nativeElement as HTMLElement).querySelector<HTMLIonToggleElement>(
-      'ion-toggle[aria-label="Permitir Bluetooth"]',
-    )!;
+  describe('interruptor de Bluetooth', () => {
+    const interruptor = () =>
+      fixture.nativeElement.querySelector(
+        'ion-toggle[aria-label="Permitir Bluetooth"]',
+      ) as HTMLIonToggleElement;
 
-    expect(interruptor.disabled).toBe(true);
-    expect(interruptor.checked).toBe(false);
+    async function tocar(checked: boolean) {
+      interruptor().dispatchEvent(new CustomEvent('ionChange', { detail: { checked } }));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(interruptor().disabled).toBe(false);
+      });
+    }
+
+    it('empieza apagado y se activa, se apaga y se vuelve a activar desde aquí', async () => {
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(interruptor().disabled).toBe(false);
+      });
+      expect(interruptor().checked).toBe(false);
+
+      await tocar(true);
+      expect(confirmar).toHaveBeenCalledWith('bluetooth');
+      expect(bluetooth.requestPermissions).toHaveBeenCalledOnce();
+      expect(interruptor().checked).toBe(true);
+
+      await tocar(false);
+      expect(interruptor().checked).toBe(false);
+      expect(TestBed.inject(BluetoothService).estado()).toBe('desactivado');
+
+      await tocar(true);
+      expect(interruptor().checked).toBe(true);
+    });
+
+    it('sigue apagado si la persona o el teléfono dicen que no', async () => {
+      confirmar.mockResolvedValueOnce(false);
+      await tocar(true);
+      expect(bluetooth.requestPermissions).not.toHaveBeenCalled();
+      expect(interruptor().checked).toBe(false);
+
+      bluetooth.permiso = 'denied';
+      await tocar(true);
+      expect(interruptor().checked).toBe(false);
+      expect(TestBed.inject(BluetoothService).estado()).toBe('sin-permiso');
+    });
+
+    it('en el navegador también se activa, sin llamar al Bluetooth del teléfono', async () => {
+      const servicio = TestBed.inject(BluetoothService) as unknown as { disponible: boolean };
+      servicio.disponible = false;
+
+      await tocar(true);
+
+      expect(confirmar).toHaveBeenCalledWith('bluetooth');
+      expect(bluetooth.requestPermissions).not.toHaveBeenCalled();
+      expect(interruptor().checked).toBe(true);
+    });
   });
 
-  it('el Bluetooth también se administra aquí: apagarlo y volver a pedirlo', async () => {
-    const servicio = TestBed.inject(BluetoothService);
-    const interruptor = (checked: boolean) =>
-      ({ detail: { checked }, target: { checked: !checked } }) as unknown as CustomEvent<{
-        checked: boolean;
-      }>;
-    const pagina = fixture.componentInstance as unknown as {
-      cambiar(acceso: 'bluetooth', evento: CustomEvent<{ checked: boolean }>): Promise<void>;
-    };
+  it('al entrar revisa el permiso, también en el navegador: el interruptor no miente', async () => {
+    const ubicacion = TestBed.inject(UbicacionService);
+    await ubicacion.cambiarPermiso(true);
+    expect(ubicacion.permitida()).toBe(true);
+    gps.permiso = 'denied';
 
-    await pagina.cambiar('bluetooth', interruptor(false));
-    expect(servicio.permitido()).toBe(false);
-    expect(servicio.estado()).toBe('desactivado');
+    fixture.componentInstance.ionViewWillEnter();
+    await vi.waitFor(() => expect(ubicacion.estado()).toBe('sin-permiso'));
+    fixture.detectChanges();
 
-    await pagina.cambiar('bluetooth', interruptor(true));
-    expect(confirmar).toHaveBeenCalledWith('bluetooth');
-    expect(bluetooth.requestPermissions).toHaveBeenCalledOnce();
-    expect(servicio.permitido()).toBe(true);
+    const interruptor = fixture.nativeElement.querySelector('ion-toggle');
+    expect(interruptor.checked).toBe(false);
+    expect(fixture.nativeElement.querySelector('.aviso')?.textContent).toContain(
+      'Permítela en los ajustes',
+    );
   });
 
   it('solo ofrece la salida del invitado, y pregunta antes de borrar sus datos', async () => {
@@ -212,7 +254,7 @@ describe('ConfiguracionPage', () => {
     fixture.detectChanges();
     const repetir = Array.from<HTMLButtonElement>(
       fixture.nativeElement.querySelectorAll('.ajustes'),
-    ).find((boton) => boton.textContent?.includes('Volver a solicitar permisos'))!;
+    ).find((boton) => boton.textContent?.includes('Volver a pedir los permisos'))!;
     repetir.click();
     await vi.waitFor(() => expect(permisoMovimiento).toHaveBeenCalledTimes(2));
     await fixture.whenStable();
@@ -223,6 +265,34 @@ describe('ConfiguracionPage', () => {
     expect(TestBed.inject(BluetoothService).permitido()).toBe(true);
     expect(TestBed.inject(MovimientoService).habilitado()).toBe(true);
     expect(apariencia.modo()).toBe('oscuro');
+  });
+
+  it('al volver a pedir los permisos pregunta uno por uno y respeta un «No permitir»', async () => {
+    const permisos = TestBed.inject(PermisosInicialesService);
+    await permisos.solicitar();
+    expect(confirmar).not.toHaveBeenCalled();
+
+    // Ya estaban permitidos: el sistema no preguntaría nada
+    await permisos.repetir();
+    expect(confirmar.mock.calls).toEqual([['movimiento'], ['ubicacion'], ['bluetooth']]);
+    expect(TestBed.inject(UbicacionService).permitida()).toBe(true);
+    expect(TestBed.inject(BluetoothService).activado()).toBe(true);
+
+    confirmar.mockResolvedValue(false);
+    await permisos.repetir();
+    expect(TestBed.inject(MovimientoService).habilitado()).toBe(false);
+    expect(TestBed.inject(UbicacionService).estado()).toBe('desactivada');
+    expect(TestBed.inject(BluetoothService).estado()).toBe('desactivado');
+  });
+
+  it('al volver a pedirlos, un «No permitir» no detiene las otras preguntas', async () => {
+    confirmar.mockImplementation(async (acceso: string) => acceso !== 'ubicacion');
+
+    await TestBed.inject(PermisosInicialesService).repetir();
+
+    expect(TestBed.inject(MovimientoService).habilitado()).toBe(true);
+    expect(TestBed.inject(UbicacionService).permitida()).toBe(false);
+    expect(TestBed.inject(BluetoothService).activado()).toBe(true);
   });
 
   it('informa si el sistema deniega los accesos y ofrece abrir sus ajustes', async () => {

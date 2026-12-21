@@ -1,3 +1,4 @@
+import { PROBLEMAS_UBICACION } from '../../components/problema-ubicacion/problema-ubicacion.component';
 import { DialogoPermisosService } from '../../services/dialogo-permisos.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import * as L from 'leaflet';
@@ -53,6 +54,9 @@ describe('MapaPage', () => {
     fixture.detectChanges();
   });
 
+  const avisoCentro = (): HTMLElement | null =>
+    fixture.nativeElement.querySelector('app-aviso-ubicacion-mapa .aviso');
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
@@ -62,8 +66,12 @@ describe('MapaPage', () => {
     async (estado) => {
       ubicacion.estado.set(estado);
       fixture.detectChanges();
-      const aviso = fixture.nativeElement.querySelector('.aviso-ubicacion-mapa') as HTMLElement;
-      expect(aviso.textContent).toContain('Ubicación desactivada');
+      const aviso = fixture.nativeElement.querySelector(
+        'app-aviso-ubicacion-mapa .aviso',
+      ) as HTMLElement;
+      expect(aviso.textContent).toContain(PROBLEMAS_UBICACION[estado]!.titulo);
+      expect(aviso.querySelector('[role="alert"]')).not.toBeNull();
+      expect(aviso.querySelector('ion-button')?.textContent?.trim()).toBe('Configuración');
       const enlace = fixture.debugElement
         .queryAll(By.directive(RouterLink))
         .find((el) => el.nativeElement === aviso.querySelector('ion-button'))!;
@@ -73,7 +81,7 @@ describe('MapaPage', () => {
       ubicacion.estado.set('en-vivo');
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(fixture.nativeElement.querySelector('.aviso-ubicacion-mapa')).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-aviso-ubicacion-mapa .aviso')).toBeNull();
     },
   );
 
@@ -96,7 +104,9 @@ describe('MapaPage', () => {
     expect(fixture.nativeElement.querySelector('.recentrar')).not.toBeNull();
     fixture.nativeElement.querySelector('.recentrar').click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.mensaje-ubicacion.resaltado')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('app-aviso-ubicacion-mapa .aviso.resaltado'),
+    ).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.boton-sensor')).toBeNull();
     const mapa = component['mapa']()!;
     expect(mapa.dragging.enabled()).toBe(true);
@@ -140,6 +150,47 @@ describe('MapaPage', () => {
     ubicacion.posicion.set(null);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.punto-usuario')).toBeNull();
+  });
+
+  it('sin señal u otro error avisa en el centro, y el mapa sigue funcionando', () => {
+    ubicacion.estado.set('sin-senal');
+    fixture.detectChanges();
+    expect(avisoCentro()?.textContent).toContain('No pudimos encontrar tu ubicación');
+    expect(avisoCentro()?.textContent).toContain('Intentar de nuevo');
+    expect(marcadores().length).toBeGreaterThan(0);
+    expect(fixture.nativeElement.querySelector('.buscador').disabled).toBe(false);
+
+    ubicacion.estado.set('error');
+    fixture.detectChanges();
+    expect(avisoCentro()?.textContent).toContain('Algo falló');
+  });
+
+  it('sin señal, el aviso no tapa lo que se busca o se elige', async () => {
+    ubicacion.estado.set('sin-senal');
+    component.elegir(PARQUEOS[0]);
+    fixture.detectChanges();
+    expect(avisoCentro()).toBeNull();
+
+    component.buscar('monumento');
+    fixture.detectChanges();
+    expect(avisoCentro()).toBeNull();
+
+    component.buscar('');
+    fixture.detectChanges();
+    expect(avisoCentro()).not.toBeNull();
+  });
+
+  it('el aviso sin señal se cierra, y el botón de centrar lo vuelve a mostrar', async () => {
+    ubicacion.estado.set('sin-senal');
+    fixture.detectChanges();
+    avisoCentro()!.querySelector<HTMLButtonElement>('.cerrar')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(avisoCentro()).toBeNull();
+
+    fixture.nativeElement.querySelector('.recentrar').click();
+    fixture.detectChanges();
+    expect(avisoCentro()).not.toBeNull();
   });
 
   it('el sensor empieza apagado, pide permiso al activarlo y permite apagarlo', async () => {

@@ -4,7 +4,7 @@ const CLAVE = 'movird.permisos';
 
 interface PreferenciasPermisos {
   ubicacion: boolean;
-  bluetooth: boolean;
+  bluetooth: boolean | null; // null: todavía no se ha preguntado
   bienvenidaCompleta: boolean;
 }
 
@@ -15,11 +15,11 @@ function leer(): PreferenciasPermisos {
     ) as Partial<PreferenciasPermisos>;
     return {
       ubicacion: guardadas.ubicacion ?? true,
-      bluetooth: guardadas.bluetooth ?? true,
+      bluetooth: guardadas.bluetooth ?? null,
       bienvenidaCompleta: guardadas.bienvenidaCompleta ?? false,
     };
   } catch {
-    return { ubicacion: true, bluetooth: true, bienvenidaCompleta: false };
+    return { ubicacion: true, bluetooth: null, bienvenidaCompleta: false };
   }
 }
 
@@ -35,13 +35,13 @@ export class PreferenciasPermisosService {
     this.guardar();
   }
 
-  completarBienvenida(): void {
-    this.bienvenidaCompleta.set(true);
+  olvidarBluetooth(): void {
+    this.bluetooth.set(null);
     this.guardar();
   }
 
-  reiniciarBienvenida(): void {
-    this.bienvenidaCompleta.set(false);
+  completarBienvenida(): void {
+    this.bienvenidaCompleta.set(true);
     this.guardar();
   }
 
