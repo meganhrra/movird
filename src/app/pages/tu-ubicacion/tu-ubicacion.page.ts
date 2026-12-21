@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RefresherCustomEvent } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import { locateOutline } from 'ionicons/icons';
@@ -14,6 +14,8 @@ import {
 import { UbicacionService } from '../../services/ubicacion.service';
 import { esProblemaUbicacion } from '../../components/problema-ubicacion/problema-ubicacion.component';
 import { ahoraCadaSegundo } from '../../shared/ahora-cada-segundo';
+import { MovimientoService } from '../../services/movimiento.service';
+
 
 @Component({
   selector: 'app-tu-ubicacion',
@@ -23,6 +25,8 @@ import { ahoraCadaSegundo } from '../../shared/ahora-cada-segundo';
 })
 export class TuUbicacionPage {
   protected ubicacion = inject(UbicacionService);
+  protected movimiento = inject(MovimientoService);
+
 
   readonly posicion = this.ubicacion.posicion;
   readonly estado = this.ubicacion.estado;
@@ -64,6 +68,17 @@ export class TuUbicacionPage {
 
   constructor() {
     addIcons({ locateOutline });
+    effect(() => {
+    const sacudida = this.movimiento.sacudida();
+
+    if (sacudida) {
+      untracked(() => {
+        if (this.visible()) {
+          void this.ubicacion.pedir();
+        }
+      });
+    }
+  });
   }
 
   // En una página, el rastreo empieza al entrar y se detiene en ionViewWillLeave:
@@ -71,12 +86,14 @@ export class TuUbicacionPage {
   ionViewWillEnter() {
     this.visible.set(true);
     void this.iniciar();
+    void this.movimiento.iniciar();
   }
 
   ionViewWillLeave() {
     this.vuelta++;
     this.visible.set(false);
     this.detenerRastreo();
+    void this.movimiento.detener();
   }
   async actualizar(event: RefresherCustomEvent) {
     await this.iniciar();
