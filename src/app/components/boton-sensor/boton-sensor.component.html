@@ -1,7 +1,8 @@
 <button
   type="button"
   class="boton-sensor"
-  [attr.aria-pressed]="activo()"
+  [class.activo]="activo()"
+  [attr.aria-expanded]="abierto()"
   [attr.aria-busy]="solicitando()"
   [disabled]="solicitando()"
   [attr.aria-label]="etiqueta()"

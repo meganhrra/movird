@@ -1,6 +1,6 @@
 import {
   Component,
-  OnDestroy,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -10,35 +10,39 @@ import {
   untracked,
 } from '@angular/core';
 import { IonicModule } from '@ionic/angular/lazy';
-import { RouterLink } from '@angular/router';
 import { addIcons } from 'ionicons';
-import { speedometerOutline, navigateOutline, settingsOutline } from 'ionicons/icons';
+import { speedometerOutline, navigateOutline } from 'ionicons/icons';
 import { textoVelocidad } from '../../data/formato-ubicacion';
 import { MovimientoService } from '../../services/movimiento.service';
 import { SolicitudMovimientoService } from '../../services/solicitud-movimiento.service';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { ahoraCadaSegundo } from '../../shared/ahora-cada-segundo';
 import { BotonSensorComponent } from '../boton-sensor/boton-sensor.component';
+import { VentanaSensorComponent } from '../ventana-sensor/ventana-sensor.component';
 
 const ANTIGUEDAD_VELOCIDAD_MS = 10_000;
 
 @Component({
   selector: 'app-controles-mapa',
   standalone: true,
-  imports: [IonicModule, BotonSensorComponent, RouterLink],
+  imports: [IonicModule, BotonSensorComponent, VentanaSensorComponent],
   templateUrl: './controles-mapa.component.html',
   styleUrls: ['./controles-mapa.component.scss'],
+  host: { '(document:pointerdown)': 'cerrarSiTocaFuera($event)' },
 })
-export class ControlesMapaComponent implements OnDestroy {
+export class ControlesMapaComponent {
   readonly visible = input(false);
   readonly mostrarVelocidad = input(false);
+  readonly conVerMas = input(false);
   readonly centrar = output<void>();
+  readonly verMas = output<void>();
+  readonly abrir = output<void>();
   protected movimiento = inject(MovimientoService);
   private solicitud = inject(SolicitudMovimientoService);
   private ubicacion = inject(UbicacionService);
   private ahora = ahoraCadaSegundo(() => this.visible() && this.mostrarVelocidad());
-  protected aviso = signal<string | null>(null);
-  private temporizadorAviso?: ReturnType<typeof setTimeout>;
+  private controles = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected abierta = signal(false);
 
   protected velocidadTexto = computed(() => {
     const posicion = this.ubicacion.posicion();
@@ -56,48 +60,38 @@ export class ControlesMapaComponent implements OnDestroy {
   });
 
   constructor() {
-    addIcons({ speedometerOutline, navigateOutline, settingsOutline });
+    addIcons({ speedometerOutline, navigateOutline });
     let detectadas = this.movimiento.sacudidasDetectadas();
     effect(() => {
       const actuales = this.movimiento.sacudidasDetectadas();
       const visible = this.visible();
-      if (!visible) this.limpiarAviso();
+      if (!visible) this.abierta.set(false);
       if (actuales !== detectadas) {
         detectadas = actuales;
         if (visible && untracked(this.movimiento.activo)) {
-          this.limpiarAviso();
+          // Deja ver el mapa ya centrado
+          this.abierta.set(false);
           untracked(() => this.centrar.emit());
         }
       }
     });
   }
 
-  protected async alternarSensor() {
+  // Encendido, muestra lo que mide. Apagado, primero lo activa
+  protected async pulsarSensor() {
     if (!this.visible()) return;
-    this.limpiarAviso();
-    if (this.movimiento.habilitado()) {
-      await this.movimiento.desactivar();
-    } else {
-      await this.solicitud.activar();
+    if (this.abierta()) {
+      this.abierta.set(false);
+      return;
     }
-    if (!this.visible()) return;
-
-    const error = this.movimiento.error();
-    const mensaje = this.movimiento.permisoDenegado()
-      ? 'Falta el permiso del sensor.'
-      : (error ?? (this.movimiento.activo() ? 'Sacude dos veces para centrar' : null));
-    if (mensaje) {
-      this.aviso.set(mensaje);
-      this.temporizadorAviso = setTimeout(() => this.limpiarAviso(), error ? 6000 : 2000);
-    }
+    if (!this.movimiento.activo()) await this.solicitud.activar();
+    // Sin error y sin activar, la persona dijo que no: no hay nada que mostrar
+    if (!this.visible() || !(this.movimiento.activo() || this.movimiento.error())) return;
+    this.abierta.set(true);
+    this.abrir.emit();
   }
 
-  ngOnDestroy() {
-    this.limpiarAviso();
-  }
-
-  private limpiarAviso() {
-    clearTimeout(this.temporizadorAviso);
-    this.aviso.set(null);
+  protected cerrarSiTocaFuera(evento: Event) {
+    if (!evento.composedPath().includes(this.controles.nativeElement)) this.abierta.set(false);
   }
 }

@@ -37,7 +37,7 @@
     transition: background-color var(--movird-motion-rapido) var(--movird-motion-ease);
   }
 
-  &[aria-pressed='true'] .estado-sensor {
+  &.activo .estado-sensor {
     background: var(--movird-red);
     &::after {
       content: '';
@@ -74,7 +74,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton-sensor[aria-pressed='true'] .estado-sensor::after {
+  .boton-sensor.activo .estado-sensor::after {
     animation: none;
     opacity: 0;
   }

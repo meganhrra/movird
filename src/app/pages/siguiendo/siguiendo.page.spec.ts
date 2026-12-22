@@ -180,11 +180,12 @@ describe('SiguiendoPage', () => {
     expect(texto('.medidor-velocidad')).toBe('45 km/h');
 
     const boton = pagina().querySelector<HTMLButtonElement>('.boton-sensor')!;
-    expect(boton.getAttribute('aria-pressed')).toBe('false');
     boton.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(boton.getAttribute('aria-pressed')).toBe('true');
+    // En camino no hay «Ver más»: sacaría a la persona de la ruta
+    expect(pagina().querySelector('app-ventana-sensor dl')).not.toBeNull();
+    expect(pagina().querySelector('app-ventana-sensor .accion')).toBeNull();
 
     paginaSiguiendo.movido.set(true);
     const movimiento = TestBed.inject(MovimientoService);

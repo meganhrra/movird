@@ -1,15 +1,7 @@
 <section class="movimiento-datos" aria-labelledby="titulo-movimiento">
   <div class="sensor-encabezado">
     <h2 id="titulo-movimiento">Movimiento</h2>
-    <span class="estado-sensor" [class.sensor-activo]="movimiento.activo()" role="status">
-      @if (movimiento.solicitando()) {
-        Activando…
-      } @else if (movimiento.activo()) {
-        {{ lecturaMostrada() ? 'Activo' : 'Esperando datos' }}
-      } @else {
-        Inactivo
-      }
-    </span>
+    <app-estado-sensor [conDatos]="!!lecturaMostrada()"></app-estado-sensor>
   </div>
 
   <div class="tarjeta-sensor">

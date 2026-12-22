@@ -55,7 +55,10 @@
     <app-controles-mapa
       class="controles-movimiento"
       [visible]="visible()"
+      [conVerMas]="true"
       (centrar)="centrarSolicitado()"
+      (verMas)="irATuUbicacion()"
+      (abrir)="cerrarPuntoAzul()"
     ></app-controles-mapa>
   }
   <app-aviso-ubicacion-mapa

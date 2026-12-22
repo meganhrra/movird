@@ -51,6 +51,7 @@ src/
 │   │   ├── compartir-cerca/    ventana para enviar un parqueo por Bluetooth
 │   │   ├── controles-mapa/     botón del sensor y velocidad sobre el mapa
 │   │   ├── estado-red/         banner de conexión (sin conexión, en línea, sincronizado)
+│   │   ├── estado-sensor/      etiqueta «Activo» o «Inactivo» del sensor
 │   │   ├── estado-vacio/       aviso cuando no hay nada que mostrar
 │   │   ├── hoja-filtros/       filtros del Mapa y de Resultados
 │   │   ├── horario-parqueo/    "Abierto las 24 horas", "Cerrado hasta las 7:00 a. m."...
@@ -61,7 +62,8 @@ src/
 │   │   ├── problema-ubicacion/ aviso de ubicación desactivada, sin permiso, apagada o sin señal
 │   │   ├── sugerencias-parqueos/ parqueos que salen al escribir en el buscador de un mapa
 │   │   ├── tarjeta-parqueo/    tarjeta de cada parqueo
-│   │   └── tarjeta-sin-ubicacion/ aviso de Inicio, las listas y la hoja de Siguiendo sin tu ubicación
+│   │   ├── tarjeta-sin-ubicacion/ aviso de Inicio, las listas y la hoja de Siguiendo sin tu ubicación
+│   │   └── ventana-sensor/     X, Y y Z del sensor al tocar su botón en el mapa
 │   ├── data/
 │   │   ├── parqueos.ts          datos de demostración y filtros
 │   │   ├── formato-parqueo.ts   precio, distancia y horario en texto

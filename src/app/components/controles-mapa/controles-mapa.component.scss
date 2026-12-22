@@ -6,8 +6,8 @@
 
 .medidores {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row-reverse;
+  align-items: center;
   gap: 8px;
 }
 
@@ -41,6 +41,18 @@
   }
 }
 
+.ventana-sensor {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+
+  // Con el teléfono acostado no cabe debajo
+  @media (max-height: 520px) {
+    top: 0;
+    right: calc(100% + 8px);
+  }
+}
+
 .aviso-movimiento {
   position: absolute;
   top: calc(100% + 8px);
@@ -61,17 +73,6 @@
     font-size: 12px;
     line-height: 1.35;
     font-weight: 500;
-  }
-
-  a {
-    pointer-events: auto;
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
-    min-height: 32px;
-    color: var(--movird-red-dark);
-    font-weight: 700;
-    text-decoration: underline;
   }
 
   ion-icon {

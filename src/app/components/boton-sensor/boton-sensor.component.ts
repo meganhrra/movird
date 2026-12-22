@@ -13,6 +13,7 @@ import { pulseOutline } from 'ionicons/icons';
 export class BotonSensorComponent {
   readonly activo = input(false);
   readonly solicitando = input(false);
+  readonly abierto = input(false);
   readonly etiqueta = input('Sensor de movimiento');
   readonly pulsar = output<void>();
 

@@ -147,7 +147,7 @@ describe('TuUbicacionPage', () => {
     await fixture.whenStable();
     conPosicion();
     expect(pedirPermisoMovimiento).toHaveBeenCalledOnce();
-    expect(texto('.sensor-encabezado')).toContain('Esperando datos');
+    expect(texto('.sensor-encabezado')).toContain('Esperando');
     movimiento.sacudidasDetectadas.update((cantidad) => cantidad + 1);
     fixture.detectChanges();
     expect(ubicacion.vecesPedida).toBe(2);

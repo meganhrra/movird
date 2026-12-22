@@ -1,0 +1,75 @@
+.ventana {
+  box-sizing: border-box;
+  width: 224px;
+  padding: 12px 14px 0;
+  border: 1px solid var(--movird-card-border);
+  border-radius: var(--movird-radius-l);
+  background: var(--movird-surface);
+  box-shadow: var(--movird-shadow-float);
+  color: var(--movird-ink);
+  pointer-events: auto;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+h3 {
+  margin: 0;
+  font:
+    700 14px 'DM Sans',
+    sans-serif;
+}
+
+p {
+  margin: 6px 0 12px;
+  color: var(--movird-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+dl {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px 0 12px;
+  font-size: 14px;
+}
+
+dl div {
+  display: flex;
+  gap: 4px;
+}
+
+dt {
+  color: var(--movird-muted);
+}
+
+dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+// Enlace de texto, con 44 px de alto para tocarlo con el dedo
+.accion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--movird-border);
+  background: none;
+  color: var(--movird-red-dark);
+  font:
+    700 13px 'DM Sans',
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}

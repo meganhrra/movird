@@ -1,0 +1,28 @@
+:host {
+  flex-shrink: 0;
+}
+
+.estado-sensor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--movird-radius-pill);
+  background: var(--movird-surface);
+  color: var(--movird-muted);
+  font-size: 12px;
+  font-weight: 700;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.sensor-activo {
+    background: var(--movird-online-bg);
+    color: var(--movird-online-text);
+  }
+}

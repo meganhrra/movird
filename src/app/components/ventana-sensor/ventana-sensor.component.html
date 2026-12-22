@@ -1,0 +1,28 @@
+<section class="ventana" aria-labelledby="titulo-sensor">
+  <header>
+    <h3 id="titulo-sensor">Movimiento</h3>
+    <app-estado-sensor [conDatos]="!!lectura()"></app-estado-sensor>
+  </header>
+
+  @if (movimiento.error(); as error) {
+    <p role="alert">{{ error }}</p>
+    @if (movimiento.permisoDenegado()) {
+      <a class="accion" routerLink="/configuracion" [queryParams]="{ acceso: 'movimiento' }">
+        <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
+        Configuración
+      </a>
+    }
+  } @else {
+    <dl aria-label="Aceleración en metros por segundo al cuadrado">
+      @for (eje of ejes(); track eje.nombre) {
+        <div>
+          <dt>{{ eje.nombre }}</dt>
+          <dd>{{ eje.valor === undefined ? '—' : (eje.valor | number: '1.1-1') }}</dd>
+        </div>
+      }
+    </dl>
+    @if (conVerMas()) {
+      <button type="button" class="accion" (click)="verMas.emit()">Ver más</button>
+    }
+  }
+</section>

@@ -214,29 +214,105 @@ describe('MapaPage', () => {
     expect(fixture.nativeElement.querySelector('.popup-ubicacion')).toBeNull();
   });
 
-  it('el sensor empieza apagado, pide permiso al activarlo y permite apagarlo', async () => {
-    component.ionViewWillEnter();
-    fixture.detectChanges();
-    expect(pedirPermisoMovimiento).not.toHaveBeenCalled();
+  describe('ventanita del sensor', () => {
+    const buscar = <T extends HTMLElement>(selector: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<T>(selector);
+    const boton = () => buscar<HTMLButtonElement>('.boton-sensor')!;
+    const accion = (texto: string) =>
+      Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll('app-ventana-sensor .accion'),
+      ).find((e) => e.textContent?.trim() === texto)!;
+    const estabilizar = async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
 
-    const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.boton-sensor');
-    expect(boton.getAttribute('aria-pressed')).toBe('false');
-    boton.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    beforeEach(() => {
+      component.ionViewWillEnter();
+      fixture.detectChanges();
+    });
 
-    expect(pedirPermisoMovimiento).toHaveBeenCalledOnce();
-    expect(boton.getAttribute('aria-pressed')).toBe('true');
+    afterEach(() => component.ionViewWillLeave());
 
-    boton.click();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(boton.getAttribute('aria-pressed')).toBe('false');
-    component.ionViewWillLeave();
-    component.ionViewWillEnter();
-    fixture.detectChanges();
-    expect(boton.getAttribute('aria-pressed')).toBe('false');
-    component.ionViewWillLeave();
+    it('el primer toque pide el permiso, activa el sensor y muestra X, Y y Z', async () => {
+      expect(pedirPermisoMovimiento).not.toHaveBeenCalled();
+      expect(buscar('app-ventana-sensor')).toBeNull();
+
+      boton().click();
+      await estabilizar();
+      expect(pedirPermisoMovimiento).toHaveBeenCalledOnce();
+      expect(boton().getAttribute('aria-label')).toBe('Sensor de movimiento, activado');
+
+      TestBed.inject(MovimientoService).lectura.set({ x: -1.24, y: 0.5, z: 9.81 });
+      await estabilizar();
+      const ejes = Array.from(
+        fixture.nativeElement.querySelectorAll('app-ventana-sensor dl div') as Iterable<Element>,
+      ).map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
+      expect(ejes).toEqual(['X-1.2', 'Y0.5', 'Z9.8']);
+    });
+
+    it('otro toque en el botón la cierra sin apagar el sensor', async () => {
+      boton().click();
+      await estabilizar();
+      expect(boton().getAttribute('aria-expanded')).toBe('true');
+
+      boton().click();
+      await estabilizar();
+
+      expect(boton().getAttribute('aria-expanded')).toBe('false');
+      expect(TestBed.inject(MovimientoService).activo()).toBe(true);
+    });
+
+    it('«Ver más» lleva a Tu ubicación', async () => {
+      const ir = vi.spyOn(TestBed.inject(NavController), 'navigateRoot').mockResolvedValue(true);
+      boton().click();
+      await estabilizar();
+
+      accion('Ver más').click();
+
+      expect(ir).toHaveBeenCalledWith('/tu-ubicacion');
+    });
+
+    it('se cierra al tocar fuera, pero no al tocarla', async () => {
+      boton().click();
+      await estabilizar();
+
+      buscar('app-ventana-sensor h3')!.dispatchEvent(
+        new Event('pointerdown', { bubbles: true, composed: true }),
+      );
+      await estabilizar();
+      expect(boton().getAttribute('aria-expanded')).toBe('true');
+
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+      await estabilizar();
+      expect(boton().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('al abrirla se cierra la del punto azul, para que no se encimen', async () => {
+      ubicacion.posicion.set(posicionDePrueba({ lat: 19.45, lng: -70.69 }));
+      ubicacion.estado.set('en-vivo');
+      await estabilizar();
+      buscar('.punto-usuario')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(buscar('.popup-ubicacion')).not.toBeNull();
+
+      boton().click();
+      await estabilizar();
+
+      expect(buscar('app-ventana-sensor')).not.toBeNull();
+      expect(buscar('.popup-ubicacion')).toBeNull();
+    });
+
+    it('si falta el permiso lo dice y ofrece Configuración', async () => {
+      pedirPermisoMovimiento.mockResolvedValue('denied');
+
+      boton().click();
+      await estabilizar();
+
+      expect(buscar('app-ventana-sensor [role="alert"]')?.textContent).toContain(
+        'Falta el permiso',
+      );
+      expect(accion('Configuración').getAttribute('href')).toBe('/configuracion?acceso=movimiento');
+    });
   });
 
   it('cada sacudida vuelve a centrar el mapa y muestra un aviso breve', async () => {
@@ -245,6 +321,7 @@ describe('MapaPage', () => {
     fixture.nativeElement.querySelector('.boton-sensor').click();
     await fixture.whenStable();
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-ventana-sensor')).not.toBeNull();
 
     const movimiento = TestBed.inject(MovimientoService);
     const centrar = vi.spyOn(component, 'recentrarMapa');
@@ -255,6 +332,7 @@ describe('MapaPage', () => {
     expect(fixture.nativeElement.querySelector('.aviso-sacudida').textContent).toContain(
       'Mapa centrado',
     );
+    expect(fixture.nativeElement.querySelector('app-ventana-sensor')).toBeNull();
 
     centrar.mockClear();
     movimiento.sacudidasDetectadas.update((cantidad) => cantidad + 1);

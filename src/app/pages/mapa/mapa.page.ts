@@ -192,7 +192,7 @@ export class MapaPage implements OnInit, OnDestroy {
         autoPanPaddingTopLeft: [12, this.altoControles() + 8],
         autoPanPaddingBottomRight: [12, this.altoPanelVisible() + 20],
       }),
-      () => void this.navCtrl.navigateRoot('/tu-ubicacion'),
+      () => this.irATuUbicacion(),
     );
     this.mapa.set(mapa);
     // Tocar el mapa fuera de un pin suelta el parqueo elegido
@@ -377,6 +377,15 @@ export class MapaPage implements OnInit, OnDestroy {
     } else if (this.encuadre !== 'manual') {
       this.encuadrarResultados();
     }
+  }
+
+  // Las dos ventanitas no caben a la vez
+  protected cerrarPuntoAzul() {
+    this.mapa()?.closePopup();
+  }
+
+  protected irATuUbicacion() {
+    void this.navCtrl.navigateRoot('/tu-ubicacion');
   }
 
   protected centrarSolicitado() {
