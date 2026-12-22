@@ -119,6 +119,20 @@ describe('SiguiendoPage', () => {
     },
   );
 
+  it('la hoja se baja para ver más mapa y deja a la vista cuánto falta', async () => {
+    await estarEn(EN_LAS_CARRERAS);
+    const plegable = () => pagina().querySelector('.hoja .plegable')!;
+    expect(plegable().hasAttribute('inert')).toBe(false);
+
+    pagina().querySelector<HTMLElement>('app-agarradera-hoja button')!.click();
+    fixture.detectChanges();
+
+    expect(plegable().hasAttribute('inert')).toBe(true);
+    expect(plegable().textContent).toContain('Terminar');
+    expect(plegable().querySelector('.titulo')).toBeNull();
+    expect(texto('.hoja .titulo')).not.toBe('');
+  });
+
   it('si se pierde la señal en el camino, avisa en la hoja sin tapar la ruta, y al volver sigue la guía', async () => {
     await estarEn(EN_LAS_CARRERAS);
     const antes = texto('.hoja .titulo');
@@ -278,6 +292,7 @@ describe('SiguiendoPage', () => {
       expect(texto('.indicacion .calle')).toBe('En línea recta');
       expect(texto('.hoja .titulo')).toBe('No se pudo cargar la ruta');
       expect(texto('.hoja .detalle')).toBe('Te guiamos en línea recta mientras tanto.');
+      expect(pagina().querySelector('.en-vivo')).toBeNull();
       expect(pagina().querySelector('path.linea-recta')).not.toBeNull();
     });
 

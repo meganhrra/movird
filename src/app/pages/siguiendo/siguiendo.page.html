@@ -118,6 +118,9 @@
     </section>
   } @else {
     <section class="hoja" [attr.aria-label]="'Camino a ' + p.nombre">
+      @if (sePuedeBajar()) {
+        <app-agarradera-hoja [(bajada)]="hojaBajada"></app-agarradera-hoja>
+      }
       <!-- Sin ubicación no se sabe cuánto falta. Si se perdió en el camino, el aviso va aquí -->
       @if (problemaUbicacion()) {
         @if (tu()) {
@@ -137,17 +140,24 @@
         </div>
       }
 
-      <div class="destino">
-        <span class="cuadro"><ion-icon aria-hidden="true" name="location-sharp"></ion-icon></span>
+      @let plegada = sePuedeBajar() && hojaBajada();
+      <div class="plegable" [class.plegada]="plegada" [attr.inert]="plegada ? '' : null">
         <div>
-          <p class="nombre">{{ p.nombre }}</p>
-          <p class="entrada">{{ entrada() }}</p>
+          <div class="destino">
+            <span class="cuadro"
+              ><ion-icon aria-hidden="true" name="location-sharp"></ion-icon
+            ></span>
+            <div>
+              <p class="nombre">{{ p.nombre }}</p>
+              <p class="entrada">{{ entrada() }}</p>
+            </div>
+          </div>
+
+          <ion-button expand="block" fill="outline" class="boton terminar" (click)="terminar()">
+            Terminar
+          </ion-button>
         </div>
       </div>
-
-      <ion-button expand="block" fill="outline" class="boton terminar" (click)="terminar()">
-        Terminar
-      </ion-button>
     </section>
   }
 </ion-footer>

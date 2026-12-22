@@ -136,6 +136,16 @@ describe('ComoLlegarPage', () => {
     expect(navegar).toHaveBeenCalledWith(['/parqueo', 2, 'siguiendo']);
   });
 
+  it('al bajar la hoja se esconden las otras apps, no «Seguir en MoviRD»', () => {
+    pagina().querySelector<HTMLElement>('app-agarradera-hoja button')!.click();
+    fixture.detectChanges();
+
+    const plegable = pagina().querySelector('.plegable')!;
+    expect(plegable.hasAttribute('inert')).toBe(true);
+    expect(plegable.querySelector('.apps')).not.toBeNull();
+    expect(plegable.querySelector('.seguir')).toBeNull();
+  });
+
   it('sigue tu ubicación solo mientras se ve la pantalla', () => {
     fixture.componentInstance.ionViewWillEnter();
     expect(ubicacion.siguiendo()).toBe(true);

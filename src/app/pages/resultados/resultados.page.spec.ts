@@ -154,24 +154,84 @@ describe('ResultadosPage', () => {
     expect(navegar).toHaveBeenCalledWith(['/resultados'], { replaceUrl: true });
   });
 
-  it('en el mapa muestra la tarjeta del más cercano con «Cómo llegar»', () => {
-    abrir('privados');
+  describe('en el mapa', () => {
+    const pines = () => Array.from(dom().querySelectorAll<HTMLElement>('.marcador-parqueo'));
+    const tarjeta = () => dom().querySelector('.hoja');
+    const sugerencias = () => dom().querySelectorAll<HTMLElement>('.sugerencia-parqueo');
+    const tocar = (elemento: Element | null) => {
+      elemento!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+    };
+    function abrirMapa(filtro?: string) {
+      abrir(filtro);
+      pagina.elegirVista('mapa');
+      fixture.detectChanges();
+    }
 
-    pagina.elegirVista('mapa');
-    fixture.detectChanges();
+    it.each([undefined, 'publicos', 'privados', 'abiertos'])(
+      'con el atajo %s salen todos sus parqueos y ninguno elegido',
+      (filtro) => {
+        abrirMapa(filtro);
 
-    const tarjeta = dom().querySelector('.tarjeta-flotante');
-    expect(tarjeta?.querySelector('ion-card-title')?.textContent?.trim()).toBe(
-      'Parqueo Calle del Sol',
+        expect(pines().map((p) => p.title)).toEqual(pagina.resultados().map((p) => p.nombre));
+        expect(tarjeta()).toBeNull();
+        expect(dom().querySelector('.pista')?.textContent).toBe('Selecciona un parqueo en el mapa');
+        // El encabezado se vuelve transparente y el mapa pasa por detrás
+        expect(dom().querySelector('ion-header')?.classList).toContain('encabezado-flotante');
+        expect(dom().querySelector('ion-content')?.fullscreen).toBe(true);
+      },
     );
-    expect(
-      Array.from(tarjeta!.querySelectorAll('.acciones ion-button')).map((b) =>
-        b.textContent?.trim(),
-      ),
-    ).toEqual(['Ver detalles', 'Cómo llegar']);
-    // El encabezado se vuelve transparente y el mapa pasa por detrás
-    expect(dom().querySelector('ion-header')?.classList).toContain('encabezado-flotante');
-    expect(dom().querySelector('ion-content')?.fullscreen).toBe(true);
+
+    it('al tocar un pin sale su tarjeta con «Cómo llegar», y la ✕ la quita', () => {
+      abrirMapa('publicos');
+      const parqueo = pagina.resultados()[1];
+
+      tocar(pines()[1]);
+      expect(tarjeta()?.querySelector('ion-card-title')?.textContent).toContain(parqueo.nombre);
+      expect(
+        Array.from(tarjeta()!.querySelectorAll('.acciones ion-button')).map((b) =>
+          b.textContent?.trim(),
+        ),
+      ).toEqual(['Ver detalles', 'Cómo llegar']);
+
+      expect(dom().querySelector('.pista')).toBeNull();
+      tocar(dom().querySelector('.hoja .cerrar'));
+      expect(tarjeta()).toBeNull();
+      expect(pines()).toHaveLength(pagina.resultados().length);
+    });
+
+    it('el buscador ofrece sugerencias y se puede elegir una, como en el Mapa', () => {
+      abrirMapa('publicos');
+      tocar(pines()[0]);
+
+      pagina.buscar('monumento');
+      fixture.detectChanges();
+      expect(tarjeta()).toBeNull();
+      expect(sugerencias()).toHaveLength(1);
+
+      tocar(sugerencias()[0]);
+      expect(sugerencias()).toHaveLength(0);
+      expect(tarjeta()?.textContent).toContain('Parqueo Monumento');
+    });
+
+    it('si un filtro esconde el elegido, no reaparece elegido al quitarlo', () => {
+      abrirMapa();
+      tocar(pines().find((p) => p.title === 'Parqueo Centro')!);
+      expect(tarjeta()).not.toBeNull();
+
+      pagina.cambiarFiltros({ tipo: 'Privado' });
+      pagina.limpiarFiltros();
+      fixture.detectChanges();
+      expect(tarjeta()).toBeNull();
+    });
+
+    it('en la lista el buscador solo filtra, sin sugerencias', () => {
+      abrir('publicos');
+      pagina.buscar('monumento');
+      fixture.detectChanges();
+      expect(nombres()).toEqual(['Monumento']);
+      expect(sugerencias()).toHaveLength(0);
+    });
   });
 
   it('el selector y el buscador van en el encabezado, para que no se vayan al bajar', () => {

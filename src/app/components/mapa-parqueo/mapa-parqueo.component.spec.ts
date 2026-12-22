@@ -69,6 +69,41 @@ describe('MapaParqueoComponent', () => {
     expect(host().querySelector('.etiqueta')).toBeNull();
   });
 
+  it('con una lista muestra esos, con nombre solo en el elegido, y se elige tocando un pin', () => {
+    const parqueos = [PARQUEOS[0], PARQUEOS[2], PARQUEOS[4]];
+    const elegir = vi.fn();
+    mostrar({ parqueos, parqueo: parqueos[0], movible: true });
+    fixture.componentInstance.elegir.subscribe(elegir);
+
+    expect(marcadores().map((m) => m.title)).toEqual(parqueos.map((p) => p.nombre));
+    expect(host().querySelectorAll('.etiqueta')).toHaveLength(1);
+    marcadores()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(elegir).toHaveBeenLastCalledWith(parqueos[1]);
+    // Fuera de los pines, ninguno
+    fixture.componentInstance['mapa']()!.fire('click');
+    expect(elegir).toHaveBeenLastCalledWith(null);
+  });
+
+  it('con una lista se ven todos entre lo que tapa la pantalla', () => {
+    const tapado = { arriba: 184, abajo: 212 };
+    mostrar({ parqueos: PARQUEOS, tapado, movible: true }, 390, 844);
+
+    // También después de elegir uno, que acerca el mapa, y quitarlo
+    host().dispatchEvent(new Event('pointerdown'));
+    fixture.componentRef.setInput('parqueo', PARQUEOS[2]);
+    fixture.detectChanges();
+    host().dispatchEvent(new Event('pointerdown'));
+    fixture.componentRef.setInput('parqueo', undefined);
+    fixture.detectChanges();
+
+    for (const { x, y } of marcadores().map(lugar)) {
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(390);
+      expect(y).toBeGreaterThan(tapado.arriba);
+      expect(y).toBeLessThan(844 - tapado.abajo);
+    }
+  });
+
   it('puede ocultar los parqueos de la vista previa y volver a mostrarlos', () => {
     mostrar({ mostrarParqueos: false });
     expect(marcadores()).toHaveLength(0);

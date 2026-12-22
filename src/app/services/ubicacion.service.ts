@@ -101,13 +101,18 @@ export function estadoPorError(error: unknown): EstadoUbicacion {
   return 'error';
 }
 
+// Sin velocidad o rumbo, el iPhone manda −1 y algunos navegadores NaN
+function siSeConoce(valor: number | null | undefined): number | null {
+  return valor !== null && valor !== undefined && valor >= 0 ? valor : null;
+}
+
 function aPosicion({ coords, timestamp }: Position): Posicion {
   return {
     coordenadas: { lat: coords.latitude, lng: coords.longitude },
     precision: coords.accuracy,
     altitud: coords.altitude ?? null,
-    velocidad: coords.speed ?? null,
-    rumbo: coords.heading ?? null,
+    velocidad: siSeConoce(coords.speed),
+    rumbo: siSeConoce(coords.heading),
     hora: timestamp,
   };
 }

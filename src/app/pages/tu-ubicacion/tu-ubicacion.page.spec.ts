@@ -72,10 +72,21 @@ describe('TuUbicacionPage', () => {
     fixture.detectChanges();
   });
 
-  it('mientras no hay posición dice que está buscando', () => {
+  it('mientras no hay posición dice que está buscando, con la ruedita', () => {
     expect(texto('.buscando')).toBe('Buscando tu ubicación…');
+    expect(dom().querySelector('.buscando ion-spinner')).not.toBeNull();
     expect(dom().querySelector('.datos')).toBeNull();
+    expect(dom().querySelector('app-mini-mapa-ubicacion')).toBeNull();
     expect(dom().querySelector('.movimiento-datos .gestionar-movimiento')).not.toBeNull();
+  });
+
+  it('con posición muestra el mini mapa, que lleva al Mapa', () => {
+    conPosicion();
+
+    const enlace = dom().querySelector<HTMLAnchorElement>('a.mini-mapa')!;
+    expect(enlace.getAttribute('href')).toBe('/mapa');
+    expect(enlace.getAttribute('aria-label')).toBe('Ver tu ubicación en el Mapa');
+    expect(enlace.querySelector('app-mini-mapa-ubicacion')).not.toBeNull();
   });
 
   it('muestra latitud, longitud y precisión, con la precisión dicha en palabras', () => {

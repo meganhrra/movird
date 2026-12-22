@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { Gesture, GestureController, MenuController } from '@ionic/angular/lazy';
+import { Gesture, GestureController, MenuController, NavController } from '@ionic/angular/lazy';
 import * as L from 'leaflet';
 import { addIcons } from 'ionicons';
 import { closeOutline, locationSharp, navigateOutline, optionsOutline } from 'ionicons/icons';
@@ -33,7 +33,7 @@ import { UbicacionService, sinAccesoAUbicacion } from '../../services/ubicacion.
 import { MovimientoService } from '../../services/movimiento.service';
 import { TuUbicacionEnMapa, crearMapa, aLatLng, iconoParqueo } from '../../shared/mapa-osm';
 
-// Alto que ocupan el encabezado (64) y el buscador (8 + 52 + 12) encima del mapa
+// Alto que ocupan el encabezado (64) y el buscador (8 + 52 + 12) encima del mapa, sin muesca
 const ALTO_CONTROLES = 136;
 // Parte del panel que se sigue viendo cuando está bajado
 const PANEL_ASOMADO = 92; // igual que en .panel-inferior.bajado
@@ -74,6 +74,7 @@ export class MapaPage implements OnInit, OnDestroy {
   private ubicacion = inject(UbicacionService);
   private gestureCtrl = inject(GestureController);
   private menuCtrl = inject(MenuController);
+  private navCtrl = inject(NavController);
 
   private movimiento = inject(MovimientoService);
   protected visible = signal(false);
@@ -185,10 +186,14 @@ export class MapaPage implements OnInit, OnDestroy {
     const mapa = crearMapa(this.visor.nativeElement);
     // Abajo a la izquierda, porque a la derecha está el botón de centrar
     mapa.attributionControl.setPosition('bottomleft');
-    this.tuUbicacion = new TuUbicacionEnMapa(mapa, () => ({
-      autoPanPaddingTopLeft: [12, ALTO_CONTROLES + 8],
-      autoPanPaddingBottomRight: [12, this.altoPanelVisible() + 20],
-    }));
+    this.tuUbicacion = new TuUbicacionEnMapa(
+      mapa,
+      () => ({
+        autoPanPaddingTopLeft: [12, this.altoControles() + 8],
+        autoPanPaddingBottomRight: [12, this.altoPanelVisible() + 20],
+      }),
+      () => void this.navCtrl.navigateRoot('/tu-ubicacion'),
+    );
     this.mapa.set(mapa);
     // Tocar el mapa fuera de un pin suelta el parqueo elegido
     mapa.on('click', () => this.quitarSeleccion());
@@ -427,10 +432,17 @@ export class MapaPage implements OnInit, OnDestroy {
     this.actualizarEncuadre();
   }
 
+  // Con muesca el buscador queda más abajo
+  private altoControles(): number {
+    const buscador = this.buscador?.nativeElement.getBoundingClientRect().bottom ?? 0;
+    const mapa = this.visor.nativeElement.getBoundingClientRect().top;
+    return Math.max(ALTO_CONTROLES, buscador - mapa + 12);
+  }
+
   // Lo que tapan el buscador y el panel, para que nada quede debajo de ellos
   private espacioLibre(): L.FitBoundsOptions {
     return {
-      paddingTopLeft: [MARGEN_LADO, ALTO_CONTROLES + MARGEN_ARRIBA],
+      paddingTopLeft: [MARGEN_LADO, this.altoControles() + MARGEN_ARRIBA],
       paddingBottomRight: [MARGEN_LADO, this.altoPanelVisible() + MARGEN_ABAJO],
     };
   }

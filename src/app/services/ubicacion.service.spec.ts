@@ -165,6 +165,18 @@ describe('UbicacionService', () => {
       });
     });
 
+    it('una velocidad o un rumbo negativos son «no se sabe», no un dato (iPhone)', async () => {
+      const { coords } = plugin.lectura;
+      plugin.lectura = { ...plugin.lectura, coords: { ...coords, speed: -1, heading: -1 } };
+      await servicio.pedir();
+      expect(servicio.posicion()).toMatchObject({ velocidad: null, rumbo: null });
+
+      const quieto = { ...coords, speed: 0, heading: 0 };
+      plugin.lectura = { ...plugin.lectura, timestamp: Date.now(), coords: quieto };
+      await servicio.pedir();
+      expect(servicio.posicion()).toMatchObject({ velocidad: 0, rumbo: 0 });
+    });
+
     it('pide la ubicación precisa', async () => {
       await servicio.pedir();
 

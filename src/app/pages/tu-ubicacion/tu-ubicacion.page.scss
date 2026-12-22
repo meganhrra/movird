@@ -27,6 +27,20 @@
   }
 }
 
+.mini-mapa {
+  display: block;
+  overflow: hidden;
+  margin-bottom: 12px;
+  border-radius: var(--movird-radius-xl);
+  background: var(--movird-map);
+
+  app-mini-mapa-ubicacion {
+    height: 160px;
+    // El mapa es solo una vista previa: el toque es del enlace que lo rodea
+    pointer-events: none;
+  }
+}
+
 .datos {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -53,7 +67,7 @@
   dd {
     margin: 4px 0 0;
     color: var(--movird-ink);
-    font-size: 22px;
+    font-size: clamp(18px, 5.4vw, 22px);
     font-weight: 700;
   }
 }

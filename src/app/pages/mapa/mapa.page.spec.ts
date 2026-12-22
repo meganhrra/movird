@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import * as L from 'leaflet';
 import { provideRouter, Router, RouterLink } from '@angular/router';
 import { By } from '@angular/platform-browser';
-import { MenuController, ModalController } from '@ionic/angular/lazy';
+import { MenuController, ModalController, NavController } from '@ionic/angular/lazy';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import {
   UbicacionFalsa,
@@ -137,7 +137,7 @@ describe('MapaPage', () => {
       hora: Date.now(),
     });
     fixture.detectChanges();
-    const punto = fixture.nativeElement.querySelector('.punto-usuario') as HTMLElement;
+    const punto = fixture.nativeElement.querySelector('.toque-ubicacion') as HTMLElement;
     expect(punto.getAttribute('aria-label')).toBe('Ver datos de tu ubicación');
     punto.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
@@ -191,6 +191,27 @@ describe('MapaPage', () => {
     fixture.nativeElement.querySelector('.recentrar').click();
     fixture.detectChanges();
     expect(avisoCentro()).not.toBeNull();
+  });
+
+  it('desde la ventanita del punto azul, «Ver más» lleva a Tu ubicación', () => {
+    const nav = TestBed.inject(NavController);
+    const ir = vi.spyOn(nav, 'navigateRoot').mockResolvedValue(true);
+    ubicacion.estado.set('en-vivo');
+    ubicacion.posicion.set({
+      ...posicionDePrueba({ lat: 19.45, lng: -70.69 }, 8),
+      hora: Date.now(),
+    });
+    fixture.detectChanges();
+    const punto = fixture.nativeElement.querySelector('.punto-usuario') as HTMLElement;
+    punto.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+
+    const verMas = fixture.nativeElement.querySelector('.popup-ver-mas') as HTMLButtonElement;
+    expect(verMas.textContent).toBe('Ver más');
+    verMas.click();
+
+    expect(ir).toHaveBeenCalledWith('/tu-ubicacion');
+    expect(fixture.nativeElement.querySelector('.popup-ubicacion')).toBeNull();
   });
 
   it('el sensor empieza apagado, pide permiso al activarlo y permite apagarlo', async () => {

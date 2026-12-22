@@ -15,7 +15,7 @@
   <div class="tarjeta-sensor">
     @if (lecturaMostrada(); as lectura) {
       <div class="sensor-resumen">
-        <span class="sensor-icono activo"
+        <span class="sensor-icono"
           ><ion-icon name="pulse-outline" aria-hidden="true"></ion-icon
         ></span>
         <div class="sensor-medicion">
@@ -47,7 +47,7 @@
       </div>
     } @else {
       <div class="sensor-resumen">
-        <span class="sensor-icono" [class.activo]="movimiento.activo()"
+        <span class="sensor-icono"
           ><ion-icon name="pulse-outline" aria-hidden="true"></ion-icon
         ></span>
         <div class="sensor-medicion">

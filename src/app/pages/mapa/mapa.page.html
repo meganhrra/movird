@@ -44,32 +44,10 @@
     </ion-button>
 
     @if (!ubicacionDesactivada() && sugerenciasAbiertas()) {
-      <ion-list
-        class="sugerencias-busqueda lista-datos"
-        inset="true"
-        lines="full"
-        aria-label="Parqueos encontrados"
-      >
-        @for (parqueo of cercanos(); track parqueo.id) {
-          <ion-item button detail="false" class="sugerencia-parqueo" (click)="elegir(parqueo)">
-            <ion-icon
-              aria-hidden="true"
-              slot="start"
-              name="location-sharp"
-              color="primary"
-            ></ion-icon>
-            <ion-label class="ion-text-wrap">
-              <h3 class="valor">{{ parqueo.nombre }}</h3>
-              <p class="titulo">{{ parqueo.direccion }}</p>
-            </ion-label>
-            @if (parqueo | distancia; as distancia) {
-              <ion-note slot="end">{{ distancia }}</ion-note>
-            }
-          </ion-item>
-        } @empty {
-          <p class="sugerencias-vacias ion-padding">No hay parqueos que coincidan.</p>
-        }
-      </ion-list>
+      <app-sugerencias-parqueos
+        [parqueos]="cercanos()"
+        (elegir)="elegir($event)"
+      ></app-sugerencias-parqueos>
     }
   </div>
 

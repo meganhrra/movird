@@ -404,6 +404,27 @@ ion-searchbar.md .searchbar-clear-button {
   inset-inline-end: 8px;
 }
 
+// Parte de una hoja que se esconde al bajarla. El margen de abajo va dentro para irse con ella
+.plegable {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--movird-motion-panel) var(--movird-motion-ease);
+
+  > div {
+    min-height: 0;
+    padding-bottom: 8px;
+    overflow: hidden;
+  }
+
+  &.plegada {
+    grid-template-rows: 0fr;
+
+    > div {
+      padding-bottom: 0;
+    }
+  }
+}
+
 // ✕ de la hoja del Mapa y de su aviso
 button.cerrar {
   position: absolute;
@@ -582,31 +603,14 @@ ion-refresher-content ion-spinner {
       transform: translateX(-50%);
     }
   }
+}
 
-  &.interactivo {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    cursor: pointer;
+.toque-ubicacion {
+  border-radius: 50%;
 
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 13px;
-      border: 3px solid var(--movird-white);
-      border-radius: 50%;
-      background: var(--movird-ubicacion);
-      box-shadow: 0 1px 3px var(--movird-marker-shadow);
-    }
-
-    .rumbo {
-      inset: -1px;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--movird-ubicacion);
-      outline-offset: 2px;
-    }
+  &:focus-visible {
+    outline: 2px solid var(--movird-ubicacion);
+    outline-offset: 2px;
   }
 }
 
@@ -656,6 +660,23 @@ ion-refresher-content ion-spinner {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--movird-ink);
+  }
+
+  // Enlace de texto, con 44 px de alto para tocarlo con el dedo
+  .popup-ver-mas {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--movird-border);
+    background: none;
+    color: var(--movird-red-dark);
+    font:
+      700 13px 'DM Sans',
+      sans-serif;
+    cursor: pointer;
   }
 
   a.leaflet-popup-close-button {

@@ -89,39 +89,46 @@ export class TuUbicacionEnMapa {
     interactive: false,
   });
   private readonly punto: L.Marker;
+  // Agranda a 44 px el área del punto, pero debajo de los pines: así no le quita el toque a un
+  // parqueo que está al lado
+  private readonly toque = L.marker([0, 0], {
+    icon: L.divIcon({ className: 'toque-ubicacion', iconSize: [44, 44], popupAnchor: [0, -10] }),
+    title: 'Ver datos de tu ubicación',
+    zIndexOffset: -1000,
+  });
   private posicion: Posicion | null = null;
   private enVivo = true;
 
   constructor(
     private readonly mapa: L.Map,
     private readonly opcionesPopup?: () => L.PopupOptions,
+    // Con esto, la ventanita lleva a la pantalla Tu ubicación
+    private readonly alVerMas?: () => void,
   ) {
-    const interactivo = Boolean(opcionesPopup);
     this.punto = L.marker([0, 0], {
       icon: L.divIcon({
-        className: interactivo ? 'punto-usuario interactivo' : 'punto-usuario',
+        className: 'punto-usuario',
         html: '<span class="rumbo" hidden></span>',
-        iconSize: interactivo ? [44, 44] : [18, 18],
-        popupAnchor: [0, -10],
+        iconSize: [18, 18],
       }),
-      interactive: interactivo,
-      keyboard: interactivo,
-      title: interactivo ? 'Ver datos de tu ubicación' : '',
+      interactive: Boolean(opcionesPopup),
+      keyboard: false,
       zIndexOffset: 1000,
     });
     if (opcionesPopup) {
-      this.punto.on('click', () => {
-        const popup = this.punto.getPopup();
+      this.punto.on('click', (e) => this.toque.fire('click', e));
+      this.toque.on('click', () => {
+        const popup = this.toque.getPopup();
         if (popup) Object.assign(popup.options, opcionesPopup());
       });
-      this.punto.bindPopup(() => this.contenidoPopup(), {
+      this.toque.bindPopup(() => this.contenidoPopup(), {
         className: 'popup-ubicacion',
         maxWidth: 256,
         minWidth: 190,
         ...opcionesPopup(),
       });
-      this.punto.on('popupopen', () => {
-        const cerrar = this.punto
+      this.toque.on('popupopen', () => {
+        const cerrar = this.toque
           .getPopup()
           ?.getElement()
           ?.querySelector('.leaflet-popup-close-button');
@@ -135,7 +142,8 @@ export class TuUbicacionEnMapa {
     this.posicion = posicion;
     this.enVivo = enVivo;
     if (!posicion) {
-      this.punto.closePopup();
+      this.toque.closePopup();
+      this.toque.remove();
       this.circulo.remove();
       this.punto.remove();
       return;
@@ -144,8 +152,9 @@ export class TuUbicacionEnMapa {
     this.circulo.setLatLng(centro).setRadius(posicion.precision).addTo(this.mapa);
     this.punto.setLatLng(centro).addTo(this.mapa);
     if (this.opcionesPopup) {
-      this.punto.getElement()?.setAttribute('aria-label', 'Ver datos de tu ubicación');
-      if (this.punto.isPopupOpen()) this.punto.setPopupContent(this.contenidoPopup());
+      this.toque.setLatLng(centro).addTo(this.mapa);
+      this.toque.getElement()?.setAttribute('aria-label', 'Ver datos de tu ubicación');
+      if (this.toque.isPopupOpen()) this.toque.setPopupContent(this.contenidoPopup());
     }
 
     // En el navegador, algunos dan NaN en vez de null cuando no hay rumbo
@@ -204,6 +213,18 @@ export class TuUbicacionEnMapa {
       datos.append(fila);
     }
     contenido.append(datos);
+
+    if (this.alVerMas) {
+      const verMas = document.createElement('button');
+      verMas.type = 'button';
+      verMas.className = 'popup-ver-mas';
+      verMas.textContent = 'Ver más';
+      verMas.addEventListener('click', () => {
+        this.toque.closePopup();
+        this.alVerMas?.();
+      });
+      contenido.append(verMas);
+    }
     return contenido;
   }
 }

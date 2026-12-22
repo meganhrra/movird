@@ -121,17 +121,53 @@ ion-header.encabezado-flotante {
   inset: 0;
 }
 
-.vacio-mapa {
-  background: var(--movird-map);
+.hoja {
+  position: absolute;
+  right: max(0px, calc((100% - 720px) / 2));
+  bottom: 0;
+  left: max(0px, calc((100% - 720px) / 2));
+  z-index: 2;
+  padding: 12px 12px calc(16px + var(--ion-safe-area-bottom, 0px));
+  border-radius: 24px 24px 0 0;
+  background: var(--movird-cream);
+  box-shadow: var(--movird-shadow-sheet);
+
+  h2 {
+    margin: -14px 0 14px;
+    color: var(--movird-ink);
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .cerrar {
+    right: 8px;
+  }
 }
 
-.tarjeta-flotante {
+.pista {
   position: absolute;
-  right: max(16px, calc((100% - 720px) / 2));
-  bottom: calc(24px + var(--ion-safe-area-bottom, 0px));
-  left: max(16px, calc((100% - 720px) / 2));
+  bottom: calc(32px + var(--ion-safe-area-bottom, 0px));
+  left: 50%;
   z-index: 2;
-  width: auto;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: var(--movird-radius-pill);
+  background: var(--movird-surface);
+  box-shadow: var(--movird-shadow-float);
+  color: var(--movird-ink);
+  font-size: 13px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+// El encabezado recorta lo que sale de él, por eso van en el contenido
+.sugerencias {
+  top: calc(var(--offset-top, 204px) + 4px);
+  right: max(16px, calc((100% - 720px) / 2));
+  left: max(16px, calc((100% - 720px) / 2));
 }
 
 .sin-ubicacion {

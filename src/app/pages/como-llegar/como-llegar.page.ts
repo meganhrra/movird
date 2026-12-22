@@ -34,6 +34,7 @@ export class ComoLlegarPage {
   // Aquí Configuración no resuelve nada: solo queda volver a intentar
   readonly sinSenal = computed(() => ['sin-senal', 'error'].includes(this.ubicacion.estado()));
   readonly ruta = signal<Ruta | null>(null);
+  readonly hojaBajada = signal(false);
   readonly camino = computed(() => this.ruta()?.linea ?? null);
   // Lo que mide la línea recta del mapa, desde ti hasta el parqueo
   readonly distancia = computed(() => {

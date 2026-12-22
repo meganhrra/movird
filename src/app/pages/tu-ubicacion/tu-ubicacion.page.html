@@ -16,7 +16,7 @@
 
   @if (hayProblema()) {
     <app-problema-ubicacion [estado]="estado()" (reintentar)="iniciar()"></app-problema-ubicacion>
-  } @else if (posicion()) {
+  } @else if (posicion(); as p) {
     <div class="resumen">
       <h1>Dónde estás</h1>
       @if (estadoTexto()) {
@@ -24,7 +24,10 @@
       }
     </div>
 
-    <!-- Parte 1: aquí va el mini mapa con el punto azul -->
+    <!-- Como en Inicio, el mini mapa es una vista previa: tocarlo abre el Mapa -->
+    <a class="mini-mapa" routerLink="/mapa" aria-label="Ver tu ubicación en el Mapa">
+      <app-mini-mapa-ubicacion [posicion]="p"></app-mini-mapa-ubicacion>
+    </a>
 
     <dl class="datos">
       <div class="dato">
@@ -43,9 +46,7 @@
     <p class="palabras">{{ enPalabras() }}</p>
 
     @if (precisionBaja()) {
-      <p class="consejo" role="status">
-        La señal es débil. Sal a un lugar abierto, con vista al cielo, para mejorarla.
-      </p>
+      <p class="consejo" role="status">La señal es débil. Sal a un lugar abierto para mejorarla.</p>
     }
 
     @if (extras().length > 0) {
@@ -68,7 +69,10 @@
       Configuración
     </ion-button>
   } @else {
-    <p class="buscando" role="status">Buscando tu ubicación…</p>
+    <p class="buscando" role="status">
+      <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+      Buscando tu ubicación…
+    </p>
   }
 
   <app-movimiento-datos

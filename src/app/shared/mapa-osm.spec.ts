@@ -147,6 +147,22 @@ describe('TuUbicacionEnMapa', () => {
     expect(flecha().hidden).toBe(true);
   });
 
+  it('el área para tocarlo va debajo de los pines, y sin ventanita no existe', () => {
+    tu.mostrar(posicionDePrueba(centro, 10));
+    expect(mapa.getContainer().querySelector('.toque-ubicacion')).toBeNull();
+
+    const otro = new TuUbicacionEnMapa(mapa, () => ({}));
+    otro.mostrar(posicionDePrueba(centro, 10));
+    const pin = L.marker([centro.lat, centro.lng], { icon: iconoParqueo('Centro') }).addTo(mapa);
+    const nivel = (e?: HTMLElement | null) => Number(e?.style.zIndex);
+    const toque = mapa.getContainer().querySelector<HTMLElement>('.toque-ubicacion');
+
+    expect(nivel(toque)).toBeLessThan(nivel(pin.getElement()));
+    expect(nivel(flecha().parentElement)).toBeGreaterThan(nivel(pin.getElement()));
+    otro.mostrar(null);
+    expect(mapa.getContainer().querySelector('.toque-ubicacion')).toBeNull();
+  });
+
   it('sin posición no muestra nada', () => {
     tu.mostrar(posicionDePrueba(centro, 25));
     tu.mostrar(null);

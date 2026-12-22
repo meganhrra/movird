@@ -44,6 +44,7 @@ src/
 │   ├── app.component.*      menú lateral y split-pane
 │   ├── app-routing.module.ts
 │   ├── components/
+│   │   ├── agarradera-hoja/    rayita para bajar la hoja de Siguiendo y de Cómo llegar
 │   │   ├── aviso-ubicacion-mapa/ aviso en el centro del Mapa y de Siguiendo cuando falta tu ubicación
 │   │   ├── compartir-cerca/    ventana para enviar un parqueo por Bluetooth
 │   │   ├── controles-mapa/     botón del sensor y velocidad sobre el mapa
@@ -51,10 +52,12 @@ src/
 │   │   ├── estado-vacio/       aviso cuando no hay nada que mostrar
 │   │   ├── hoja-filtros/       filtros del Mapa y de Resultados
 │   │   ├── horario-parqueo/    "Abierto las 24 horas", "Cerrado hasta las 7:00 a. m."...
-│   │   ├── mapa-parqueo/       mapa pequeño de un parqueo y, en Cómo llegar, el camino desde ti
+│   │   ├── mapa-parqueo/       mapa de un parqueo, de los resultados y, en Cómo llegar, del camino desde ti
+│   │   ├── mini-mapa-ubicacion/ mapa pequeño de Tu ubicación con el círculo de precisión
 │   │   ├── movimiento-datos/   lecturas del acelerómetro en Tu ubicación
 │   │   ├── problema-bluetooth/ aviso de Bluetooth apagado, sin permiso o no compatible
 │   │   ├── problema-ubicacion/ aviso de ubicación desactivada, sin permiso, apagada o sin señal
+│   │   ├── sugerencias-parqueos/ parqueos que salen al escribir en el buscador de un mapa
 │   │   ├── tarjeta-parqueo/    tarjeta de cada parqueo
 │   │   └── tarjeta-sin-ubicacion/ aviso de Inicio, las listas y la hoja de Siguiendo sin tu ubicación
 │   ├── data/
@@ -69,7 +72,7 @@ src/
 │   │   ├── acceso/         bienvenida y exploración como invitado
 │   │   ├── inicio/
 │   │   ├── mapa/
-│   │   ├── tu-ubicacion/    latitud, longitud, precisión y sensor
+│   │   ├── tu-ubicacion/    latitud, longitud, precisión, mini mapa y sensor
 │   │   ├── favoritos/
 │   │   ├── compartir/       enviar y recibir parqueos por Bluetooth
 │   │   ├── resultados/      lista o mapa de los parqueos de cada atajo

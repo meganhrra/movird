@@ -66,14 +66,9 @@
   width: 42px;
   height: 42px;
   border-radius: var(--movird-radius-m);
-  background: var(--movird-cream);
-  color: var(--movird-muted);
+  background: var(--movird-coral-soft);
+  color: var(--movird-red-dark);
   font-size: 24px;
-
-  &.activo {
-    color: var(--movird-ok-text);
-    background: var(--movird-ok-bg);
-  }
 }
 
 .sensor-medicion {

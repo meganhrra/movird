@@ -95,6 +95,9 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   // Si la persona movió el mapa con el dedo, ya no la sigue hasta que toque "Volver a centrar"
   readonly movido = signal(false);
   readonly listaAbierta = signal(false);
+  readonly hojaBajada = signal(false);
+  // Si aún no se sabe dónde está la persona, arriba no hay nada que dejar a la vista
+  readonly sePuedeBajar = computed(() => !!this.tu() || !this.problemaUbicacion());
   readonly vozActiva = this.voz.activa;
   // Al llegar, la hoja pregunta si había espacio; si no, muestra otros parqueos cerca
   readonly llegada = signal<'pregunta' | 'otros' | null>(null);
@@ -211,9 +214,10 @@ export class SiguiendoPage implements OnInit, OnDestroy {
     return i ? `${i.accion} ${i.calle}` : '';
   });
 
+  // Solo con ruta: acompaña al tiempo que falta, que se calcula con esa posición
   readonly enVivo = computed(() => {
     const tu = this.tu();
-    return tu && this.ubicacion.estado() === 'en-vivo'
+    return tu && this.avance() && this.ubicacion.estado() === 'en-vivo'
       ? `En vivo · ±${Math.round(tu.precision)} m`
       : null;
   });

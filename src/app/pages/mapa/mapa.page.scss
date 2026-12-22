@@ -22,23 +22,6 @@ ion-content {
   z-index: 4;
 }
 
-.sugerencias-busqueda {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  left: 0;
-  max-height: min(240px, 45dvh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-}
-
-.sugerencias-vacias {
-  margin: 0;
-  color: var(--movird-muted);
-  font-size: 14px;
-}
-
 .panel-inferior {
   position: absolute;
   right: 0;

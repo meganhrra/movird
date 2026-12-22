@@ -11,6 +11,8 @@ import { HojaFiltrosComponent } from '../../components/hoja-filtros/hoja-filtros
 import { MapaParqueoComponent } from '../../components/mapa-parqueo/mapa-parqueo.component';
 import { TarjetaSinUbicacionComponent } from '../../components/tarjeta-sin-ubicacion/tarjeta-sin-ubicacion.component';
 import { TarjetaParqueoComponent } from '../../components/tarjeta-parqueo/tarjeta-parqueo.component';
+import { AgarraderaHojaComponent } from '../../components/agarradera-hoja/agarradera-hoja.component';
+import { SugerenciasParqueosComponent } from '../../components/sugerencias-parqueos/sugerencias-parqueos.component';
 import { SharedModule } from '../../shared/shared-module';
 
 @NgModule({
@@ -24,6 +26,8 @@ import { SharedModule } from '../../shared/shared-module';
     EstadoVacioComponent,
     HojaFiltrosComponent,
     MapaParqueoComponent,
+    AgarraderaHojaComponent,
+    SugerenciasParqueosComponent,
     SharedModule,
   ],
   declarations: [ResultadosPage],
