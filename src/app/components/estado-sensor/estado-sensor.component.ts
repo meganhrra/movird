@@ -6,7 +6,12 @@ import { MovimientoService } from '../../services/movimiento.service';
   selector: 'app-estado-sensor',
   standalone: true,
   template: `
-    <span class="estado-sensor" [class.sensor-activo]="movimiento.activo()" role="status">
+    <span
+      class="estado-sensor"
+      [class.sensor-activo]="movimiento.activo() && conDatos()"
+      [class.esperando]="movimiento.activo() && !conDatos()"
+      role="status"
+    >
       @if (movimiento.solicitando()) {
         Activando…
       } @else if (movimiento.activo()) {

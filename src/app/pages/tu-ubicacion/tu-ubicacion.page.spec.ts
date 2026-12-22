@@ -148,6 +148,8 @@ describe('TuUbicacionPage', () => {
     conPosicion();
     expect(pedirPermisoMovimiento).toHaveBeenCalledOnce();
     expect(texto('.sensor-encabezado')).toContain('Esperando');
+    expect(dom().querySelector('.estado-sensor')!.classList).toContain('esperando');
+    expect(dom().querySelector('.estado-sensor')!.classList).not.toContain('sensor-activo');
     movimiento.sacudidasDetectadas.update((cantidad) => cantidad + 1);
     fixture.detectChanges();
     expect(ubicacion.vecesPedida).toBe(2);
@@ -163,6 +165,7 @@ describe('TuUbicacionPage', () => {
     fixture.detectChanges();
 
     expect(texto('.estado-sensor')).toBe('Activo');
+    expect(dom().querySelector('.estado-sensor')!.classList).toContain('sensor-activo');
     expect(texto('.aceleracion-total')).toBe('13.0 m/s²');
     expect(
       Array.from(dom().querySelectorAll('.sensor-ejes dt')).map((dt) => dt.textContent?.trim()),

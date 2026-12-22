@@ -25,4 +25,9 @@
     background: var(--movird-online-bg);
     color: var(--movird-online-text);
   }
+
+  &.esperando {
+    background: var(--movird-warn-bg);
+    color: var(--movird-warn-text);
+  }
 }
