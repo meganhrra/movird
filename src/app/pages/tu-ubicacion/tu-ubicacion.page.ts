@@ -1,7 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavController, RefresherCustomEvent } from '@ionic/angular/lazy';
-import { addIcons } from 'ionicons';
-import { settingsOutline } from 'ionicons/icons';
 import {
   textoAltitud,
   textoCoordenada,
@@ -15,6 +13,8 @@ import { UbicacionService } from '../../services/ubicacion.service';
 import { esProblemaUbicacion } from '../../components/problema-ubicacion/problema-ubicacion.component';
 import { ahoraCadaSegundo } from '../../shared/ahora-cada-segundo';
 import { MovimientoService } from '../../services/movimiento.service';
+
+const SIN_DATOS = 'Sin datos';
 
 @Component({
   selector: 'app-tu-ubicacion',
@@ -52,21 +52,24 @@ export class TuUbicacionPage {
     ),
   );
 
-  // Altitud, velocidad y rumbo: el teléfono no siempre los da, y si no vienen la fila no sale
+  // El iPhone no da la velocidad ni el rumbo hasta que la persona se mueve. Las filas salen
+  // siempre, igual que en la ventanita del mapa, para que no aparezcan de golpe
   readonly extras = computed(() => {
     const p = this.posicion();
     if (!p) {
       return [];
     }
     return [
-      { titulo: 'Altitud', valor: p.altitud === null ? null : textoAltitud(p.altitud) },
-      { titulo: 'Velocidad', valor: p.velocidad === null ? null : textoVelocidad(p.velocidad) },
-      { titulo: 'Rumbo', valor: p.rumbo === null ? null : textoRumbo(p.rumbo) },
-    ].filter((fila): fila is { titulo: string; valor: string } => fila.valor !== null);
+      { titulo: 'Altitud', valor: p.altitud === null ? SIN_DATOS : textoAltitud(p.altitud) },
+      {
+        titulo: 'Velocidad',
+        valor: p.velocidad === null ? SIN_DATOS : textoVelocidad(p.velocidad),
+      },
+      { titulo: 'Rumbo', valor: p.rumbo === null ? SIN_DATOS : textoRumbo(p.rumbo) },
+    ];
   });
 
   constructor() {
-    addIcons({ settingsOutline });
     let detectadas = this.movimiento.sacudidasDetectadas();
     effect(() => {
       const actuales = this.movimiento.sacudidasDetectadas();
@@ -96,8 +99,8 @@ export class TuUbicacionPage {
     void this.movimiento.detener();
   }
 
-  protected gestionarAcceso(acceso: 'ubicacion' | 'movimiento') {
-    void this.nav.navigateForward('/configuracion', { queryParams: { acceso } });
+  protected gestionarSensor() {
+    void this.nav.navigateForward('/configuracion', { queryParams: { acceso: 'movimiento' } });
   }
   async actualizar(event: RefresherCustomEvent) {
     await this.iniciar();

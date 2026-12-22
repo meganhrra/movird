@@ -49,25 +49,14 @@
       <p class="consejo" role="status">La señal es débil. Sal a un lugar abierto para mejorarla.</p>
     }
 
-    @if (extras().length > 0) {
-      <ion-list lines="none" class="extras" aria-label="Más datos">
-        @for (fila of extras(); track fila.titulo) {
-          <ion-item>
-            <ion-label>{{ fila.titulo }}</ion-label>
-            <ion-note slot="end">{{ fila.valor }}</ion-note>
-          </ion-item>
-        }
-      </ion-list>
-    }
-    <ion-button
-      fill="clear"
-      size="small"
-      class="gestionar-acceso gestionar-ubicacion"
-      (click)="gestionarAcceso('ubicacion')"
-    >
-      <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
-      Configuración
-    </ion-button>
+    <ion-list lines="none" class="extras" aria-label="Más datos">
+      @for (fila of extras(); track fila.titulo) {
+        <ion-item>
+          <ion-label>{{ fila.titulo }}</ion-label>
+          <ion-note slot="end">{{ fila.valor }}</ion-note>
+        </ion-item>
+      }
+    </ion-list>
   } @else {
     <p class="buscando" role="status">
       <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
@@ -77,6 +66,6 @@
 
   <app-movimiento-datos
     [visible]="visible()"
-    (gestionar)="gestionarAcceso('movimiento')"
+    (gestionar)="gestionarSensor()"
   ></app-movimiento-datos>
 </ion-content>

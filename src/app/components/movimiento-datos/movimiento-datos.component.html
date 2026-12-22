@@ -77,16 +77,17 @@
             : 'Sacude dos veces para actualizar tu ubicación.'
         }}</span>
       </div>
+    } @else if (!movimiento.solicitando()) {
+      <ion-button
+        fill="clear"
+        size="small"
+        class="gestionar-acceso"
+        aria-label="Configuración del sensor de movimiento"
+        (click)="gestionar.emit()"
+      >
+        <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+        Configuración
+      </ion-button>
     }
-    <ion-button
-      fill="clear"
-      size="small"
-      class="gestionar-acceso gestionar-movimiento"
-      aria-label="Configuración del sensor de movimiento"
-      (click)="gestionar.emit()"
-    >
-      <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
-      Configuración
-    </ion-button>
   </div>
 </section>

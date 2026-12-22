@@ -77,7 +77,7 @@ describe('TuUbicacionPage', () => {
     expect(dom().querySelector('.buscando ion-spinner')).not.toBeNull();
     expect(dom().querySelector('.datos')).toBeNull();
     expect(dom().querySelector('app-mini-mapa-ubicacion')).toBeNull();
-    expect(dom().querySelector('.movimiento-datos .gestionar-movimiento')).not.toBeNull();
+    expect(dom().querySelector('.movimiento-datos .gestionar-acceso')).not.toBeNull();
   });
 
   it('con posición muestra el mini mapa, que lleva al Mapa', () => {
@@ -108,34 +108,36 @@ describe('TuUbicacionPage', () => {
     expect(texto('.consejo')).toContain('Sal a un lugar abierto');
   });
 
-  it('altitud, velocidad y rumbo salen solo cuando el teléfono los da', () => {
+  it('altitud, velocidad y rumbo salen siempre, aunque el teléfono todavía no los dé', () => {
     conPosicion();
-    expect(dom().querySelector('.extras')).toBeNull();
+    expect(extras()).toEqual(['Altitud Sin datos', 'Velocidad Sin datos', 'Rumbo Sin datos']);
 
     conPosicion({ altitud: 51.6, velocidad: 10, rumbo: 45 });
     expect(extras()).toEqual(['Altitud 52 m', 'Velocidad 36 km/h', 'Rumbo 45° NE']);
 
     conPosicion({ altitud: 51.6, velocidad: null, rumbo: null });
-    expect(extras()).toEqual(['Altitud 52 m']);
+    expect(extras()).toEqual(['Altitud 52 m', 'Velocidad Sin datos', 'Rumbo Sin datos']);
   });
 
-  it('lleva a Configuración para activar o desactivar el sensor y gestionar la ubicación', () => {
+  it('con el sensor apagado ofrece Configuración para activarlo', () => {
     conPosicion();
-    const boton = dom().querySelector<HTMLElement>('.gestionar-movimiento')!;
-    boton.click();
+
+    dom().querySelector<HTMLElement>('.gestionar-acceso')!.click();
+
     expect(navegar).toHaveBeenLastCalledWith('/configuracion', {
       queryParams: { acceso: 'movimiento' },
     });
-    TestBed.inject(MovimientoService).habilitado.set(true);
-    fixture.detectChanges();
-    expect(boton.textContent).toContain('Configuración');
-    boton.click();
-    expect(navegar).toHaveBeenCalledTimes(2);
-    dom().querySelector<HTMLElement>('.gestionar-ubicacion')!.click();
-    expect(navegar).toHaveBeenLastCalledWith('/configuracion', {
-      queryParams: { acceso: 'ubicacion' },
-    });
     expect(pedirPermisoMovimiento).not.toHaveBeenCalled();
+  });
+
+  it('si la ubicación y el sensor funcionan, no manda a Configuración', async () => {
+    await TestBed.inject(MovimientoService).activar(false);
+    pagina.ionViewWillEnter();
+    await fixture.whenStable();
+    conPosicion();
+
+    expect(dom().textContent).not.toContain('Configuración');
+    pagina.ionViewWillLeave();
   });
 
   it('reanuda el sensor habilitado en Configuración y actualiza el GPS con una sacudida', async () => {
