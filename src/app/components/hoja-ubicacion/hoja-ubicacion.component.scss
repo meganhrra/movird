@@ -45,7 +45,7 @@ ion-modal {
 .dato {
   padding: 12px 16px;
   border-radius: var(--movird-radius-l);
-  background: var(--movird-white);
+  background: var(--movird-surface);
 
   // La precisión ocupa todo el ancho: es el dato que más cambia
   &:last-child {

@@ -29,7 +29,10 @@
   </ng-template>
 
   @if (hayProblema()) {
-    <app-problema-bluetooth [estado]="estado()" (reintentar)="buscar()"></app-problema-bluetooth>
+    <app-problema-bluetooth
+      [estado]="estado()"
+      (configurar)="gestionarPermiso($event)"
+    ></app-problema-bluetooth>
   } @else {
     @switch (estado()) {
       @case ('enviado') {

@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { NavController } from '@ionic/angular/lazy';
 
 import { UbicacionService, type Posicion } from '../../services/ubicacion.service';
+import { MovimientoService, PLUGIN_MOVIMIENTO } from '../../services/movimiento.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import { PluginBluetoothFalso, proveerBluetoothFalso } from '../../testing/bluetooth-falso';
@@ -17,6 +19,8 @@ describe('TuUbicacionPage', () => {
   let fixture: ComponentFixture<TuUbicacionPage>;
   let pagina: TuUbicacionPage;
   let ubicacion: UbicacionFalsa;
+  let pedirPermisoMovimiento: ReturnType<typeof vi.fn>;
+  let navegar: ReturnType<typeof vi.fn>;
 
   const dom = () => fixture.nativeElement as HTMLElement;
   const texto = (selector: string) =>
@@ -43,13 +47,23 @@ describe('TuUbicacionPage', () => {
   }
 
   beforeEach(() => {
+    pedirPermisoMovimiento = vi.fn(async () => 'granted' as const);
+    navegar = vi.fn();
     TestBed.configureTestingModule({
       imports: [TuUbicacionPageModule],
       providers: [
         provideRouter([]),
+        { provide: NavController, useValue: { navigateForward: navegar } },
         proveerAlmacenamientoFalso(),
         proveerUbicacionFalsa(),
         proveerBluetoothFalso(new PluginBluetoothFalso()),
+        {
+          provide: PLUGIN_MOVIMIENTO,
+          useValue: {
+            pedirPermiso: pedirPermisoMovimiento,
+            escuchar: async () => ({ remove: async () => undefined }),
+          },
+        },
       ],
     });
     ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
@@ -61,6 +75,7 @@ describe('TuUbicacionPage', () => {
   it('mientras no hay posición dice que está buscando', () => {
     expect(texto('.buscando')).toBe('Buscando tu ubicación…');
     expect(dom().querySelector('.datos')).toBeNull();
+    expect(dom().querySelector('.movimiento-datos .gestionar-movimiento')).not.toBeNull();
   });
 
   it('muestra latitud, longitud y precisión, con la precisión dicha en palabras', () => {
@@ -91,6 +106,85 @@ describe('TuUbicacionPage', () => {
 
     conPosicion({ altitud: 51.6, velocidad: null, rumbo: null });
     expect(extras()).toEqual(['Altitud 52 m']);
+  });
+
+  it('lleva a Configuración para activar o desactivar el sensor y gestionar la ubicación', () => {
+    conPosicion();
+    const boton = dom().querySelector<HTMLElement>('.gestionar-movimiento')!;
+    boton.click();
+    expect(navegar).toHaveBeenLastCalledWith('/configuracion', {
+      queryParams: { acceso: 'movimiento' },
+    });
+    TestBed.inject(MovimientoService).habilitado.set(true);
+    fixture.detectChanges();
+    expect(boton.textContent).toContain('Gestionar acceso');
+    boton.click();
+    expect(navegar).toHaveBeenCalledTimes(2);
+    dom().querySelector<HTMLElement>('.gestionar-ubicacion')!.click();
+    expect(navegar).toHaveBeenLastCalledWith('/configuracion', {
+      queryParams: { acceso: 'ubicacion' },
+    });
+    expect(pedirPermisoMovimiento).not.toHaveBeenCalled();
+  });
+
+  it('reanuda el sensor habilitado en Configuración y actualiza el GPS con una sacudida', async () => {
+    const movimiento = TestBed.inject(MovimientoService);
+    await movimiento.activar(false);
+    pagina.ionViewWillEnter();
+    await fixture.whenStable();
+    conPosicion();
+    expect(pedirPermisoMovimiento).toHaveBeenCalledOnce();
+    expect(texto('.sensor-encabezado')).toContain('Esperando datos');
+    movimiento.sacudidasDetectadas.update((cantidad) => cantidad + 1);
+    fixture.detectChanges();
+    expect(ubicacion.vecesPedida).toBe(2);
+    pagina.ionViewWillLeave();
+  });
+
+  it('muestra la aceleración total, sus unidades y el nombre de cada eje sin depender del GPS', async () => {
+    const movimiento = TestBed.inject(MovimientoService);
+    await movimiento.activar(false);
+    pagina.ionViewWillEnter();
+    await fixture.whenStable();
+    movimiento.lectura.set({ x: 3, y: -4, z: 12 });
+    fixture.detectChanges();
+
+    expect(texto('.estado-sensor')).toBe('Activo');
+    expect(texto('.aceleracion-total')).toBe('13.0 m/s²');
+    expect(
+      Array.from(dom().querySelectorAll('.sensor-ejes dt')).map((dt) => dt.textContent?.trim()),
+    ).toEqual(['X Lateral', 'Y Vertical', 'Z Profundidad']);
+    expect(
+      Array.from(dom().querySelectorAll('.sensor-ejes dd')).map((dd) => dd.textContent?.trim()),
+    ).toEqual(['3.0', '-4.0', '12.0']);
+    expect(texto('.sensor-explicacion')).toContain('gravedad');
+    pagina.ionViewWillLeave();
+  });
+
+  it('mantiene estable la medición de la tarjeta durante tres segundos', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const movimiento = TestBed.inject(MovimientoService);
+      await movimiento.activar(false);
+      pagina.ionViewWillEnter();
+      await fixture.whenStable();
+      movimiento.lectura.set({ x: 0, y: 0, z: 9.8 });
+      fixture.detectChanges();
+      expect(texto('.aceleracion-total')).toBe('9.8 m/s²');
+      movimiento.lectura.set({ x: 0, y: 0, z: 15 });
+      fixture.detectChanges();
+      vi.advanceTimersByTime(2999);
+      fixture.detectChanges();
+      expect(texto('.aceleracion-total')).toBe('9.8 m/s²');
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      expect(texto('.aceleracion-total')).toBe('15.0 m/s²');
+      pagina.ionViewWillLeave();
+      fixture.detectChanges();
+      expect(dom().querySelector('.aceleracion-total')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   describe('rastreo', () => {

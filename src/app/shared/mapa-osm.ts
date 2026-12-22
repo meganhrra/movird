@@ -2,6 +2,13 @@ import * as L from 'leaflet';
 import { environment } from '../../environments/environment';
 import type { Coordenadas } from '../data/parqueos';
 import type { Posicion } from '../services/ubicacion.service';
+import {
+  textoAltitud,
+  textoCoordenada,
+  textoPrecision,
+  textoRumbo,
+  textoVelocidad,
+} from '../data/formato-ubicacion';
 
 // Política de OpenStreetMap: la atribución siempre visible y un enlace para reportar errores
 // del mapa (https://operations.osmfoundation.org/policies/tiles/)
@@ -26,6 +33,7 @@ export function aLatLng({ lat, lng }: Coordenadas): L.LatLngTuple {
 
 // Quieto: no se mueve ni se acerca, para los mini mapas que van dentro de una pantalla con scroll
 export function crearMapa(contenedor: HTMLElement, { quieto = false } = {}): L.Map {
+  const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mapa = L.map(contenedor, {
     // Los botones + y − quedarían debajo del encabezado; se acerca con los dedos o la rueda
     zoomControl: false,
@@ -36,6 +44,8 @@ export function crearMapa(contenedor: HTMLElement, { quieto = false } = {}): L.M
     boxZoom: !quieto,
     keyboard: !quieto,
     maxZoom: ZOOM_MAXIMO,
+    fadeAnimation: !reducirMovimiento,
+    zoomAnimation: !reducirMovimiento,
   });
   L.tileLayer(environment.mosaicosMapa, {
     maxZoom: ZOOM_MAXIMO,
@@ -78,21 +88,54 @@ export class TuUbicacionEnMapa {
     className: 'circulo-precision',
     interactive: false,
   });
-  private readonly punto = L.marker([0, 0], {
-    icon: L.divIcon({
-      className: 'punto-usuario',
-      html: '<span class="rumbo" hidden></span>',
-      iconSize: [18, 18],
-    }),
-    interactive: false,
-    keyboard: false,
-    zIndexOffset: 1000,
-  });
+  private readonly punto: L.Marker;
+  private posicion: Posicion | null = null;
+  private enVivo = true;
 
-  constructor(private readonly mapa: L.Map) {}
+  constructor(
+    private readonly mapa: L.Map,
+    private readonly opcionesPopup?: () => L.PopupOptions,
+  ) {
+    const interactivo = Boolean(opcionesPopup);
+    this.punto = L.marker([0, 0], {
+      icon: L.divIcon({
+        className: interactivo ? 'punto-usuario interactivo' : 'punto-usuario',
+        html: '<span class="rumbo" hidden></span>',
+        iconSize: interactivo ? [44, 44] : [18, 18],
+        popupAnchor: [0, -10],
+      }),
+      interactive: interactivo,
+      keyboard: interactivo,
+      title: interactivo ? 'Ver datos de tu ubicación' : '',
+      zIndexOffset: 1000,
+    });
+    if (opcionesPopup) {
+      this.punto.on('click', () => {
+        const popup = this.punto.getPopup();
+        if (popup) Object.assign(popup.options, opcionesPopup());
+      });
+      this.punto.bindPopup(() => this.contenidoPopup(), {
+        className: 'popup-ubicacion',
+        maxWidth: 256,
+        minWidth: 190,
+        ...opcionesPopup(),
+      });
+      this.punto.on('popupopen', () => {
+        const cerrar = this.punto
+          .getPopup()
+          ?.getElement()
+          ?.querySelector('.leaflet-popup-close-button');
+        cerrar?.setAttribute('aria-label', 'Cerrar datos de ubicación');
+        cerrar?.setAttribute('title', 'Cerrar');
+      });
+    }
+  }
 
-  mostrar(posicion: Posicion | null) {
+  mostrar(posicion: Posicion | null, enVivo = true) {
+    this.posicion = posicion;
+    this.enVivo = enVivo;
     if (!posicion) {
+      this.punto.closePopup();
       this.circulo.remove();
       this.punto.remove();
       return;
@@ -100,6 +143,10 @@ export class TuUbicacionEnMapa {
     const centro = aLatLng(posicion.coordenadas);
     this.circulo.setLatLng(centro).setRadius(posicion.precision).addTo(this.mapa);
     this.punto.setLatLng(centro).addTo(this.mapa);
+    if (this.opcionesPopup) {
+      this.punto.getElement()?.setAttribute('aria-label', 'Ver datos de tu ubicación');
+      if (this.punto.isPopupOpen()) this.punto.setPopupContent(this.contenidoPopup());
+    }
 
     // En el navegador, algunos dan NaN en vez de null cuando no hay rumbo
     const flecha = this.punto.getElement()?.querySelector<HTMLElement>('.rumbo');
@@ -108,6 +155,56 @@ export class TuUbicacionEnMapa {
       flecha.hidden = rumbo === null;
       flecha.style.transform = `rotate(${rumbo ?? 0}deg)`;
     }
+  }
+
+  private contenidoPopup(): HTMLElement {
+    const contenido = document.createElement('section');
+    const posicion = this.posicion;
+    if (!posicion) return contenido;
+    const actual = this.enVivo && Date.now() - posicion.hora <= 10_000;
+    const titulo = document.createElement('h3');
+    titulo.textContent = actual ? 'Tu ubicación' : 'Última ubicación';
+    const precision = document.createElement('p');
+    precision.className = 'popup-precision';
+    precision.textContent = `Precisión ${textoPrecision(posicion.precision)}`;
+    contenido.append(titulo, precision);
+
+    const datos = document.createElement('dl');
+    const filas: [string, string][] = [
+      ['Latitud', textoCoordenada(posicion.coordenadas.lat, 'lat')],
+      ['Longitud', textoCoordenada(posicion.coordenadas.lng, 'lng')],
+      [
+        'Altitud',
+        posicion.altitud !== null && Number.isFinite(posicion.altitud)
+          ? textoAltitud(posicion.altitud)
+          : 'Sin datos',
+      ],
+      [
+        'Velocidad',
+        posicion.velocidad !== null &&
+        Number.isFinite(posicion.velocidad) &&
+        posicion.velocidad >= 0
+          ? textoVelocidad(posicion.velocidad)
+          : 'Sin datos',
+      ],
+      [
+        'Rumbo',
+        posicion.rumbo !== null && Number.isFinite(posicion.rumbo)
+          ? textoRumbo(posicion.rumbo)
+          : 'Sin datos',
+      ],
+    ];
+    for (const [nombre, valor] of filas) {
+      const fila = document.createElement('div');
+      const etiqueta = document.createElement('dt');
+      const dato = document.createElement('dd');
+      etiqueta.textContent = nombre;
+      dato.textContent = valor;
+      fila.append(etiqueta, dato);
+      datos.append(fila);
+    }
+    contenido.append(datos);
+    return contenido;
   }
 }
 

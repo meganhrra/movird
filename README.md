@@ -8,9 +8,10 @@ Proyecto de Programación de Dispositivos Móviles (ISW-307), UAPA.
 ## Tecnologías
 
 - Ionic 9 + Angular 22 (NgModules)
-- Capacitor (Android) con `@capacitor/network` para detectar la conexión
+- Capacitor (Android e iOS) con `@capacitor/network` para detectar la conexión
 - Ionic Storage para guardar datos en el teléfono
 - Firebase Realtime Database para sincronizar los datos guardados sin conexión
+- `@capacitor/motion` para el acelerómetro
 - Bluetooth LE (`@capgo/capacitor-bluetooth-low-energy`) para enviar un parqueo a un teléfono cercano
 - `@capacitor/geolocation` para la ubicación del teléfono
 - Leaflet 1.9 con los mapas de OpenStreetMap
@@ -23,6 +24,7 @@ Proyecto de Programación de Dispositivos Móviles (ISW-307), UAPA.
 npm install
 ionic serve                  # navegador
 ionic capacitor run android  # emulador
+npx cap open ios             # Xcode, en una Mac
 ```
 
 Antes de subir cambios:
@@ -43,13 +45,17 @@ src/
 │   ├── app-routing.module.ts
 │   ├── components/
 │   │   ├── compartir-cerca/    ventana para enviar un parqueo por Bluetooth
+│   │   ├── controles-mapa/     botón del sensor y velocidad sobre el mapa
 │   │   ├── estado-red/         banner de conexión (sin conexión, en línea, sincronizado)
 │   │   ├── estado-vacio/       aviso cuando no hay nada que mostrar
 │   │   ├── hoja-filtros/       filtros del Mapa y de Resultados
 │   │   ├── horario-parqueo/    "Abierto las 24 horas", "Cerrado hasta las 7:00 a. m."...
 │   │   ├── mapa-parqueo/       mapa pequeño de un parqueo y, en Cómo llegar, el camino desde ti
+│   │   ├── movimiento-datos/   lecturas del acelerómetro en Tu ubicación
 │   │   ├── problema-bluetooth/ aviso de Bluetooth apagado, sin permiso o no compatible
-│   │   └── tarjeta-parqueo/    tarjeta de cada parqueo
+│   │   ├── problema-ubicacion/ aviso de ubicación desactivada, sin permiso, apagada o sin señal
+│   │   ├── tarjeta-parqueo/    tarjeta de cada parqueo
+│   │   └── tarjeta-sin-ubicacion/ aviso de Inicio, las listas y el Mapa sin tu ubicación
 │   ├── data/
 │   │   ├── parqueos.ts          datos de demostración y filtros
 │   │   ├── formato-parqueo.ts   precio, distancia y horario en texto
@@ -59,14 +65,17 @@ src/
 │   │   ├── navegacion.ts        avance en la ruta, llegada y parqueos cerca
 │   │   └── avisos-de-voz.ts     qué se lee en voz alta y cuándo
 │   ├── pages/
+│   │   ├── acceso/         bienvenida y exploración como invitado
 │   │   ├── inicio/
 │   │   ├── mapa/
+│   │   ├── tu-ubicacion/    latitud, longitud, precisión y sensor
 │   │   ├── favoritos/
 │   │   ├── compartir/       enviar y recibir parqueos por Bluetooth
 │   │   ├── resultados/      lista o mapa de los parqueos de cada atajo
 │   │   ├── detalles/        /parqueo/:id
 │   │   ├── como-llegar/     /parqueo/:id/como-llegar
-│   │   └── siguiendo/       /parqueo/:id/siguiendo, con la hoja de Llegaste
+│   │   ├── siguiendo/       /parqueo/:id/siguiendo, con la hoja de Llegaste
+│   │   └── configuracion/   permisos, apariencia y salir
 │   ├── services/
 │   │   ├── bluetooth.service.ts       enviar y recibir parqueos por Bluetooth LE
 │   │   ├── network.service.ts         estado de la red
@@ -79,20 +88,32 @@ src/
 │   │   ├── voz.service.ts             leer las indicaciones en voz alta
 │   │   ├── pantalla.service.ts        mantener la pantalla encendida
 │   │   ├── vibracion.service.ts       vibrar al llegar
+│   │   ├── movimiento.service.ts      acelerómetro y sacudida
+│   │   ├── permisos-iniciales.service.ts  ubicación y sensor la primera vez que se entra
+│   │   ├── preferencias-permisos.service.ts  qué funciones permitió la persona en MoviRD
+│   │   ├── apariencia.service.ts      Claro (al empezar), Oscuro o Sistema
+│   │   ├── sesion.service.ts          elección local del invitado
 │   │   └── sincronizacion.service.ts  cola de pendientes y envío a Firebase
 │   ├── shared/              pipes, guard de /parqueo/:id, aviso de favoritos y capas del mapa (mapa-osm.ts)
 │   └── testing/             servicios falsos para las pruebas
 ├── assets/img/              foto de Detalles
-├── environments/            URL de Firebase y de los mosaicos del mapa
+├── environments/            URL de Firebase, de las rutas y de los mosaicos del mapa
 ├── theme/variables.scss     colores, esquinas y sombras
 └── global.scss              fuentes y estilos generales
 ```
+
+## Bienvenida y permisos
+
+- La bienvenida permite explorar sin cuenta. "Crear cuenta" e "Iniciar sesión" están, pero todavía no funcionan. Salir, en Configuración, borra los datos de este teléfono (favoritos, historial, ajustes) y deja la app como la primera vez.
+- La primera vez que se entra a Inicio, la app pide la ubicación y el sensor de movimiento. El Bluetooth se pide al compartir un parqueo, que es cuando hace falta.
+- Configuración guarda qué funciones permitió la persona en MoviRD, aparte del permiso del sistema, y deja volver a pedirlos.
 
 ## Modo sin conexión
 
 - Cada cambio se guarda primero en el teléfono (Ionic Storage) y se anota en una cola de pendientes.
 - Con internet, la cola se envía a Firebase enseguida; sin internet, se envía sola al volver la conexión o al abrir la app.
 - Si el envío falla, se reintenta a los 5 s, 10 s, 20 s... hasta cada 5 minutos.
+- Las reglas de Firebase Realtime Database están en `database.rules.json`.
 - Para sincronizar otro tipo de dato: agregarlo a `COLECCIONES` en `sincronizacion.service.ts`, anotar sus cambios con `agregar()` desde su servicio (como `favoritos.service.ts`) y permitir su ruta en las reglas de Firebase Realtime Database.
 
 ## Compartir por Bluetooth
@@ -100,14 +121,14 @@ src/
 - La sección **Compartir** del menú tiene tres pestañas: **Recibir**, **Enviar** e **Historial** (los parqueos compartidos contigo, guardados en el teléfono). También se puede enviar con la pulsación larga de una tarjeta.
 - Quien recibe se anuncia y monta un servidor GATT; quien envía lo busca, se conecta y le escribe el id del parqueo. No hace falta internet ni vincular los teléfonos.
 - Se usa `@capgo/capacitor-bluetooth-low-energy` porque `@capacitor-community/bluetooth-le` no puede anunciarse. `@capacitor/device` da la versión de Android (hasta Android 11, buscar necesita la ubicación encendida).
-- Android: los permisos están en `AndroidManifest.xml`. iOS: hay que agregar la plataforma (`npx cap add ios`, necesita una Mac) y la clave `NSBluetoothAlwaysUsageDescription` en `Info.plist`.
+- Android: los permisos están en `AndroidManifest.xml`. iOS: la clave `NSBluetoothAlwaysUsageDescription` está en `ios/App/App/Info.plist`.
 - En el navegador no está disponible: la Web Bluetooth API no puede anunciarse.
 
 ## Ubicación
 
-- `UbicacionService` guarda la última posición del teléfono y avisa si falta el permiso, la ubicación está apagada o no hay señal. El permiso se pide al usar la ubicación, no al abrir la app.
+- `UbicacionService` guarda la última posición del teléfono y avisa si la ubicación está desactivada en MoviRD, falta el permiso, está apagada o no hay señal.
 - `seguir()` devuelve la función que detiene el rastreo. Una página la llama en `ionViewWillLeave`, porque Ionic no la destruye al navegar hacia adelante; una hoja o un componente, en `ngOnDestroy`.
-- Android: los permisos están en `AndroidManifest.xml`. iOS: hacen falta `NSLocationWhenInUseUsageDescription` y `NSLocationAlwaysAndWhenInUseUsageDescription` en `Info.plist`.
+- Android: los permisos están en `AndroidManifest.xml`. iOS: `NSLocationWhenInUseUsageDescription` y `NSLocationAlwaysAndWhenInUseUsageDescription` están en `ios/App/App/Info.plist`.
 - En el navegador, el permiso lo pide el propio navegador y solo funciona con HTTPS o en `localhost`.
 
 ## Mapa

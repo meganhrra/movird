@@ -80,7 +80,7 @@
           <div class="panel">
             <app-problema-bluetooth
               [estado]="estado()"
-              (reintentar)="recibir()"
+              (configurar)="gestionarPermiso($event)"
             ></app-problema-bluetooth>
           </div>
         } @else {

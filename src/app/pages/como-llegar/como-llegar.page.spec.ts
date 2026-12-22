@@ -91,7 +91,7 @@ describe('ComoLlegarPage', () => {
     ubicacion.estado.set('sin-permiso');
     fixture.detectChanges();
 
-    expect(distancia()).toBe('Activa tu ubicación para ver la distancia.');
+    expect(distancia()).toBe('Configurar ubicación');
   });
 
   it('abre la ruta en Google Maps y en Waze hacia las coordenadas del parqueo', () => {

@@ -1,0 +1,30 @@
+<div class="medidores">
+  <app-boton-sensor
+    [activo]="movimiento.activo()"
+    [solicitando]="movimiento.solicitando()"
+    etiqueta="Sensor de movimiento para centrar el mapa"
+    (pulsar)="alternarSensor()"
+  ></app-boton-sensor>
+  @if (mostrarVelocidad()) {
+    <div class="medidor-velocidad" [attr.aria-label]="'Velocidad actual: ' + velocidadTexto()">
+      <ion-icon name="speedometer-outline" aria-hidden="true"></ion-icon>
+      <strong>{{ velocidadTexto() }}</strong>
+    </div>
+  }
+</div>
+
+<div class="aviso-movimiento" role="status">
+  @if (visible() && movimiento.sacudida()) {
+    <span class="aviso-sacudida" animate.enter="movird-entrada" animate.leave="movird-salida">
+      <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+      Sacudida · Mapa centrado
+    </span>
+  } @else if (visible() && aviso(); as mensaje) {
+    <span animate.enter="movird-entrada" animate.leave="movird-salida">
+      {{ mensaje }}
+      @if (movimiento.permisoDenegado()) {
+        <a routerLink="/configuracion" [queryParams]="{ acceso: 'movimiento' }">Revisar acceso</a>
+      }
+    </span>
+  }
+</div>

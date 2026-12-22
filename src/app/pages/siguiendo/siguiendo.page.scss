@@ -11,6 +11,14 @@
   height: 100%;
 }
 
+.controles-movimiento {
+  position: absolute;
+  // El cartel ya deja 12 px debajo; sin cartel, se separan del borde
+  top: max(calc(var(--offset-top, 0px) + 2px), calc(var(--ion-safe-area-top, 0px) + 12px));
+  right: max(16px, calc((100% - 720px) / 2));
+  z-index: 2;
+}
+
 // Cartel de la próxima indicación
 .indicacion {
   display: flex;
@@ -22,7 +30,7 @@
   padding: 12px 8px 12px 12px;
   border: 0;
   border-radius: var(--movird-radius-l);
-  background: var(--movird-white);
+  background: var(--movird-surface);
   box-shadow: var(--movird-shadow-soft);
   color: inherit;
   font: inherit;
@@ -88,12 +96,12 @@
   font-size: 15px;
 }
 
-// Debajo del cartel, a la derecha; no cuenta en su alto para centrar el mapa
+// Debajo del cartel, frente al sensor; no cuenta en su alto para centrar el mapa
 .sonido {
   position: absolute;
   top: 100%;
   // En pantallas anchas queda alineado con el borde del cartel, que no pasa de 720 px
-  right: max(16px, calc(50% - 360px));
+  left: max(16px, calc(50% - 360px));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -102,7 +110,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--movird-white);
+  background: var(--movird-surface);
   box-shadow: var(--movird-shadow-float);
   color: var(--movird-ink);
   font-size: 24px;
@@ -118,7 +126,7 @@
   position: absolute;
   bottom: calc(100% + 32px);
   left: 16px;
-  --background: var(--movird-white);
+  --background: var(--movird-surface);
   --color: var(--movird-red-dark);
   --box-shadow: var(--movird-shadow-float);
 }
@@ -129,7 +137,7 @@
   margin: 0 auto;
   padding: 20px 16px calc(24px + var(--ion-safe-area-bottom, 0px));
   border-radius: var(--movird-radius-xl) var(--movird-radius-xl) 0 0;
-  background: var(--movird-white);
+  background: var(--movird-surface);
   box-shadow: var(--movird-shadow-sheet);
 
   p {
@@ -253,7 +261,7 @@
   overflow: hidden;
   border: 1px solid var(--movird-card-border);
   border-radius: var(--movird-radius-l);
-  background: var(--movird-white);
+  background: var(--movird-surface);
   list-style: none;
 
   li {

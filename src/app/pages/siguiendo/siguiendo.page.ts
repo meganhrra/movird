@@ -35,6 +35,7 @@ import {
 } from '../../data/navegacion';
 import { Coordenadas, PARQUEOS, Parqueo, buscarParqueo } from '../../data/parqueos';
 import { PantallaService } from '../../services/pantalla.service';
+import { MovimientoService } from '../../services/movimiento.service';
 import { RelojService } from '../../services/reloj.service';
 import { Ruta, RutaService } from '../../services/ruta.service';
 import { UbicacionService } from '../../services/ubicacion.service';
@@ -83,8 +84,13 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   private voz = inject(VozService);
   private pantalla = inject(PantallaService);
   private vibracion = inject(VibracionService);
+  private movimiento = inject(MovimientoService);
+  protected visible = signal(false);
 
   readonly tu = this.ubicacion.posicion;
+  readonly faltaPermisoUbicacion = computed(() =>
+    ['desactivada', 'sin-permiso', 'apagada'].includes(this.ubicacion.estado()),
+  );
   readonly ruta = signal<Ruta | null>(null);
   readonly buscandoRuta = signal(false);
   // Si la persona movió el mapa con el dedo, ya no la sigue hasta que toque "Volver a centrar"
@@ -141,6 +147,12 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   });
 
   readonly resumen = computed(() => {
+    if (this.faltaPermisoUbicacion()) {
+      return {
+        titulo: 'Ubicación no disponible',
+        detalle: 'Gestiona el acceso para seguir la ruta.',
+      };
+    }
     const avance = this.avance();
     if (avance) {
       const hora = new Date(this.reloj.ahora().getTime() + avance.duracionRestante * 1000);
@@ -351,6 +363,8 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   }
 
   ionViewWillEnter() {
+    this.visible.set(true);
+    this.movimiento.reanudar();
     this.detenerRastreo = this.ubicacion.seguir(CADA_MS);
     void this.pantalla.mantenerEncendida();
   }
@@ -362,6 +376,8 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   }
 
   ionViewWillLeave() {
+    this.visible.set(false);
+    void this.movimiento.detener();
     this.cancelarEsperaLlegada();
     this.detenerRastreo?.();
     this.voz.callar();
@@ -369,6 +385,9 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    if (this.visible()) {
+      void this.movimiento.detener();
+    }
     this.cancelarEsperaLlegada();
     this.observador?.disconnect();
     this.mapa()?.remove();
@@ -472,7 +491,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
     const corrimiento = alto / 2 - (libreArriba + libreAbajo) / 2;
     const punto = mapa.project(aLatLng(tu.coordenadas), ZOOM_SIGUIENDO).add([0, corrimiento]);
     mapa.setView(mapa.unproject(punto, ZOOM_SIGUIENDO), ZOOM_SIGUIENDO, {
-      animate: this.yaCentrado,
+      animate: this.yaCentrado && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     });
     this.yaCentrado = true;
   }

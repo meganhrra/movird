@@ -43,6 +43,7 @@ const MARGEN_ABAJO = 24;
 })
 export class MapaParqueoComponent {
   readonly parqueo = input<Parqueo>();
+  readonly mostrarParqueos = input(true);
   readonly tu = input<Posicion | null>(null);
   readonly camino = input<Coordenadas[] | null>(null);
   // Altura, como fracción del alto del cuadro, donde se quiere el centro de lo que se muestra
@@ -92,7 +93,8 @@ export class MapaParqueoComponent {
     }
 
     this.marcadores.clearLayers();
-    for (const p of parqueo ? [parqueo] : PARQUEOS) {
+    const parqueos = this.mostrarParqueos() ? (parqueo ? [parqueo] : PARQUEOS) : [];
+    for (const p of parqueos) {
       L.marker(aLatLng(p.coordenadas), {
         icon: iconoParqueo(p.nombre, { etiqueta: !!parqueo, elegido: !!parqueo }),
         interactive: false,

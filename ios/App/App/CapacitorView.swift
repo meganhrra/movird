@@ -23,7 +23,7 @@ private final class MoviRDBridgeViewController: CAPBridgeViewController {
     }
 }
 
-// Mantiene los diálogos nativos de MoviRD en la apariencia elegida para la aplicación.
+// Lleva la apariencia elegida en MoviRD a lo que dibuja iOS dentro de la app.
 @objc(AparienciaMoviRDPlugin)
 final class AparienciaMoviRDPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "AparienciaMoviRDPlugin"

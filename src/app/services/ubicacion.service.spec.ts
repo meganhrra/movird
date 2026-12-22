@@ -46,15 +46,77 @@ describe('UbicacionService', () => {
   let servicio: UbicacionService;
 
   beforeEach(() => {
+    localStorage.removeItem('movird.permisos');
     plugin = new PluginUbicacionFalso();
     TestBed.configureTestingModule({ providers: [proveerPluginUbicacionFalso(plugin)] });
     servicio = TestBed.inject(UbicacionService);
+  });
+
+  afterEach(() => localStorage.removeItem('movird.permisos'));
+
+  it('deshabilita las lecturas y el rastreo al apagar el acceso desde Configuración', async () => {
+    const dejarDeSeguir = servicio.seguir();
+    await terminar();
+    await servicio.pedir();
+    expect(servicio.posicion()).not.toBeNull();
+    await servicio.cambiarPermiso(false);
+    expect(servicio.posicion()).toBeNull();
+    expect(servicio.estado()).toBe('desactivada');
+    expect(plugin.cantidadDeRastreos()).toBe(0);
+    const lecturas = plugin.lecturasPedidas.length;
+    await servicio.pedir();
+    await servicio.revisar();
+    expect(plugin.lecturasPedidas).toHaveLength(lecturas);
+    await servicio.cambiarPermiso(true);
+    await terminar();
+    expect(plugin.cantidadDeRastreos()).toBe(1);
+    dejarDeSeguir();
+  });
+
+  it('no cancela una autorización nativa mientras Inicio comprueba la ubicación', async () => {
+    plugin.permiso = 'prompt';
+    let resolver!: (value: { location: 'granted'; coarseLocation: 'granted' }) => void;
+    Object.assign(plugin, {
+      requestPermissions: () =>
+        new Promise((resolve) => {
+          resolver = resolve;
+        }),
+    });
+    const solicitud = servicio.cambiarPermiso(true);
+    await servicio.revisar();
+    await servicio.pedir();
+    const dejarDeSeguir = servicio.seguir();
+    await terminar();
+    expect(servicio.permitida()).toBe(true);
+    expect(plugin.lecturasPedidas).toHaveLength(0);
+    expect(plugin.rastreosAbiertos).toHaveLength(0);
+    plugin.permiso = 'granted';
+    resolver({ location: 'granted', coarseLocation: 'granted' });
+    await solicitud;
+    await terminar();
+    expect(servicio.permitida()).toBe(true);
+    expect(plugin.cantidadDeRastreos()).toBe(1);
+    await servicio.revisar();
+    expect(servicio.posicion()).not.toBeNull();
+    dejarDeSeguir();
   });
 
   it('empieza sin posición y sin haberla pedido', () => {
     expect(servicio.posicion()).toBeNull();
     expect(servicio.estado()).toBe('inactivo');
     expect(plugin.lecturasPedidas).toHaveLength(0);
+  });
+
+  it('fuera de Configuración no solicita una autorización pendiente', async () => {
+    plugin.permiso = 'prompt';
+    await servicio.pedir();
+    const dejarDeSeguir = servicio.seguir();
+    await terminar();
+    expect(plugin.lecturasPedidas).toHaveLength(0);
+    expect(plugin.rastreosAbiertos).toHaveLength(0);
+    expect(servicio.permitida()).toBe(false);
+    expect(servicio.estado()).toBe('sin-permiso');
+    dejarDeSeguir();
   });
 
   describe('pedir', () => {
@@ -108,7 +170,7 @@ describe('UbicacionService', () => {
       await servicio.revisar();
 
       expect(plugin.lecturasPedidas).toHaveLength(0);
-      expect(servicio.estado()).toBe('inactivo');
+      expect(servicio.estado()).toBe('sin-permiso');
     });
 
     it('lee la posición si ya hay permiso', async () => {

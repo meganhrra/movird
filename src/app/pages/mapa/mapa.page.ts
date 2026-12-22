@@ -15,7 +15,13 @@ import { ActivatedRoute } from '@angular/router';
 import { Gesture, GestureController, MenuController } from '@ionic/angular/lazy';
 import * as L from 'leaflet';
 import { addIcons } from 'ionicons';
-import { locationSharp, navigateOutline, optionsOutline } from 'ionicons/icons';
+import {
+  closeOutline,
+  locationSharp,
+  navigateOutline,
+  optionsOutline,
+  locateOutline,
+} from 'ionicons/icons';
 import {
   Filtros,
   Parqueo,
@@ -27,7 +33,7 @@ import {
   ordenarPorDistancia,
 } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
-import { UbicacionService } from '../../services/ubicacion.service';
+import { UbicacionService, sinAccesoAUbicacion } from '../../services/ubicacion.service';
 
 import { MovimientoService } from '../../services/movimiento.service';
 import { TuUbicacionEnMapa, crearMapa, aLatLng, iconoParqueo } from '../../shared/mapa-osm';
@@ -45,6 +51,8 @@ const MARGEN_ABAJO = 36;
 const ZOOM_ENCUADRE = 17;
 // Al centrar en ti se ven al menos 300 m alrededor, aunque la precisión sea mejor
 const ALREDEDOR_M = 300;
+// La velocidad se actualiza mientras se ve el mapa, al ritmo de la navegación.
+const CADA_VELOCIDAD_MS = 2_000;
 
 @Component({
   selector: 'app-mapa',
@@ -55,14 +63,16 @@ const ALREDEDOR_M = 300;
 export class MapaPage implements OnInit, OnDestroy {
   @ViewChild('visor', { static: true }) visor!: ElementRef<HTMLElement>;
   @ViewChild('panel', { static: true }) panel!: ElementRef<HTMLElement>;
+  @ViewChild('buscador', { read: ElementRef }) private buscador?: ElementRef<HTMLElement>;
 
   busqueda = signal('');
+  protected sugerenciasAbiertas = signal(false);
   filtros = signal<Filtros>(SIN_FILTROS);
   filtrosAbiertos = signal(false);
-  seleccionado = signal<Parqueo>(PARQUEOS[0]);
+  seleccionado = signal<Parqueo | null>(null);
 
   // Panel de abajo: se baja y se sube
-  panelBajado = signal(false);
+  panelBajado = signal(true);
   arrastrePanel = signal<string | null>(null);
 
   private reloj = inject(RelojService);
@@ -71,6 +81,10 @@ export class MapaPage implements OnInit, OnDestroy {
   private menuCtrl = inject(MenuController);
 
   private movimiento = inject(MovimientoService);
+  protected visible = signal(false);
+  protected avisoResaltado = signal(false);
+  private temporizadorAviso?: ReturnType<typeof setTimeout>;
+  protected ubicacionDesactivada = computed(() => sinAccesoAUbicacion(this.ubicacion.estado()));
 
   private detenerRastreo?: () => void;
   private tuUbicacion?: TuUbicacionEnMapa;
@@ -78,69 +92,89 @@ export class MapaPage implements OnInit, OnDestroy {
   private observador?: ResizeObserver;
   private mapa = signal<L.Map | null>(null);
   private marcadores = new Map<number, L.Marker>();
-  private elegidoEnMapa?: number;
-  // Si la persona tocó el mapa, ya no se vuelve a encuadrar solo
-  private movido = false;
+  private elegidoEnMapa: number | undefined;
+  private parqueoSolicitado: Parqueo | undefined;
+  // Al buscar o elegir un resultado, conserva ese encuadre aunque el teclado cambie de tamaño.
+  private encuadre: 'ubicacion' | 'resultados' | 'parqueo' | 'manual' = 'ubicacion';
 
   // Alto del panel cuando está arriba; el mapa deja ese espacio libre abajo
   private altoPanel = signal(0);
   protected altoPanelVisible = computed(() =>
-    this.panelBajado() ? PANEL_ASOMADO : this.altoPanel(),
+    this.ubicacionDesactivada()
+      ? Math.max(PANEL_ASOMADO, this.altoPanel())
+      : this.panelBajado()
+        ? PANEL_ASOMADO
+        : this.altoPanel(),
   );
 
   hayFiltros = computed(() => hayFiltros(this.filtros()));
 
   // En el mapa van todos los que coinciden con la búsqueda y los filtros
   visibles = computed(() =>
-    PARQUEOS.filter(
-      (p) =>
-        coincideBusqueda(p, this.busqueda()) &&
-        cumpleFiltros(p, this.filtros(), this.reloj.ahora()),
-    ),
+    this.ubicacionDesactivada()
+      ? []
+      : PARQUEOS.filter(
+          (p) =>
+            coincideBusqueda(p, this.busqueda()) &&
+            cumpleFiltros(p, this.filtros(), this.reloj.ahora()),
+        ),
   );
 
   // Sin búsqueda ni filtros, los 3 más cercanos; con alguno, todos los que coincidan
   cercanos = computed(() => {
     const texto = this.busqueda();
-    const lista = ordenarPorDistancia(
-      this.visibles(),
-      this.ubicacion.posicion()?.coordenadas,
-    ).filter(
-      (p) => coincideBusqueda(p, texto) && cumpleFiltros(p, this.filtros(), this.reloj.ahora()),
-    );
+    const lista = ordenarPorDistancia(this.visibles(), this.ubicacion.posicion()?.coordenadas);
     return texto.trim() || this.hayFiltros() ? lista : lista.slice(0, 3);
   });
 
   constructor() {
-    addIcons({ locationSharp, navigateOutline, optionsOutline });
+    addIcons({
+      closeOutline,
+      locationSharp,
+      navigateOutline,
+      optionsOutline,
+      locateOutline,
+    });
 
     // "Ver en el mapa" desde la pulsación larga llega con ?id=
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
       .subscribe((params) => {
-        const parqueo = PARQUEOS.find((p) => p.id === Number(params.get('id')));
-        if (parqueo) {
-          this.seleccionado.set(parqueo);
-        }
+        this.parqueoSolicitado = PARQUEOS.find((p) => p.id === Number(params.get('id')));
+        if (this.parqueoSolicitado) this.elegir(this.parqueoSolicitado);
       });
 
     effect(() => this.dibujarMarcadores());
 
-    // Al detectar una sacudida, se vuelve a centrar el mapa.
     effect(() => {
-      if (this.movimiento.sacudida()) {
-        this.recentrarMapa({ animar: true });
+      const bloqueada = this.ubicacionDesactivada();
+      if (bloqueada) {
+        untracked(() => {
+          this.mapa()?.stop();
+          this.cerrarSugerencias();
+          this.filtrosAbiertos.set(false);
+          this.seleccionado.set(null);
+          this.panelBajado.set(true);
+          this.arrastrePanel.set(null);
+          this.encuadre = 'ubicacion';
+        });
       }
+    });
+
+    effect(() => {
+      if (!this.visible()) return;
+      if (this.ubicacionDesactivada()) untracked(() => void this.movimiento.detener());
+      else untracked(() => this.movimiento.reanudar());
     });
 
     // Mientras no se toque el mapa, sigue a la persona
     effect(() => {
-      const posicion = this.ubicacion.posicion();
+      const posicion = this.ubicacionDesactivada() ? null : this.ubicacion.posicion();
       if (!this.mapa()) {
         return;
       }
-      this.tuUbicacion?.mostrar(posicion);
-      if (posicion && !this.movido) {
+      this.tuUbicacion?.mostrar(posicion, this.ubicacion.estado() === 'en-vivo');
+      if (posicion && this.encuadre === 'ubicacion') {
         untracked(() => this.recentrarMapa());
       }
     });
@@ -150,13 +184,19 @@ export class MapaPage implements OnInit, OnDestroy {
     const mapa = crearMapa(this.visor.nativeElement);
     // Abajo a la izquierda, porque a la derecha está el botón de centrar
     mapa.attributionControl.setPosition('bottomleft');
-    this.tuUbicacion = new TuUbicacionEnMapa(mapa);
+    this.tuUbicacion = new TuUbicacionEnMapa(mapa, () => ({
+      autoPanPaddingTopLeft: [12, ALTO_CONTROLES + 8],
+      autoPanPaddingBottomRight: [12, this.altoPanelVisible() + 20],
+    }));
     this.mapa.set(mapa);
+    // Tocar el mapa fuera de un pin suelta el parqueo elegido
+    mapa.on('click', () => this.quitarSeleccion());
     // Con los eventos del mapa no se distingue un acercamiento de la persona de uno del código
     L.DomEvent.on(mapa.getContainer(), 'pointerdown wheel keydown', () => {
-      this.movido = true;
+      this.encuadre = 'manual';
+      this.cerrarSugerencias();
     });
-    this.recentrarMapa();
+    this.actualizarEncuadre();
 
     // Si cambia el tamaño de la pantalla o del panel, Leaflet tiene que volver a medir el mapa
     this.observador = new ResizeObserver(() => this.medirMapa());
@@ -187,9 +227,19 @@ export class MapaPage implements OnInit, OnDestroy {
   // Deslizar desde el borde abre el menú; aquí ese gesto es para mover el mapa. El permiso de
   // ubicación se pide aquí, al abrir el Mapa, y no al abrir la app
   ionViewWillEnter() {
+    this.visible.set(true);
+    // Al volver de Detalles o Cómo llegar sigue elegido el mismo parqueo
+    if (!this.seleccionado()) {
+      if (this.parqueoSolicitado) {
+        this.elegir(this.parqueoSolicitado);
+      } else {
+        this.panelBajado.set(true);
+        this.encuadre = this.busqueda().trim() ? 'resultados' : 'ubicacion';
+        this.actualizarEncuadre();
+      }
+    }
     this.menuCtrl.swipeGesture(false);
-    this.detenerRastreo = this.ubicacion.seguir();
-    void this.movimiento.iniciar();
+    this.detenerRastreo = this.ubicacion.seguir(CADA_VELOCIDAD_MS);
   }
 
   // Leaflet mide el mapa al crearlo, pero la animación de Ionic al entrar cambia el tamaño
@@ -198,12 +248,19 @@ export class MapaPage implements OnInit, OnDestroy {
   }
 
   ionViewWillLeave() {
+    this.visible.set(false);
+    this.cerrarSugerencias();
     this.menuCtrl.swipeGesture(true);
     this.detenerRastreo?.();
     void this.movimiento.detener();
   }
 
   ngOnDestroy() {
+    clearTimeout(this.temporizadorAviso);
+    if (this.visible()) {
+      this.detenerRastreo?.();
+      void this.movimiento.detener();
+    }
     this.gestoPanel?.destroy();
     this.observador?.disconnect();
     this.mapa()?.remove();
@@ -211,61 +268,147 @@ export class MapaPage implements OnInit, OnDestroy {
 
   // Al tocar un marcador o una fila de la lista
   elegir(parqueo: Parqueo) {
+    if (this.ubicacionDesactivada()) return;
+    this.cerrarSugerencias();
     this.seleccionado.set(parqueo);
+    this.encuadre = 'parqueo';
     this.cambiarPanel(false);
-    this.movido = true;
-    this.mapa()?.panInside(aLatLng(parqueo.coordenadas), this.espacioLibre());
+  }
+
+  // El mapa se queda donde está, para seguir mirando la zona
+  protected quitarSeleccion() {
+    if (!this.seleccionado()) return;
+    this.parqueoSolicitado = undefined;
+    this.seleccionado.set(null);
+    this.encuadre = 'manual';
+    this.panelBajado.set(true);
   }
 
   buscar(texto: string) {
+    if (this.ubicacionDesactivada()) return;
     this.busqueda.set(texto);
-    this.ajustarSeleccion();
+    this.seleccionado.set(null);
+    const buscando = Boolean(texto.trim());
+    this.sugerenciasAbiertas.set(buscando);
+    // Deja espacio para el teclado y evita que una lectura GPS aparte los resultados del mapa.
+    this.encuadre = buscando ? 'resultados' : 'ubicacion';
+    this.panelBajado.set(true);
+    this.actualizarEncuadre();
+  }
+
+  protected enfocarBuscador() {
+    if (!this.ubicacionDesactivada() && this.busqueda().trim()) {
+      this.sugerenciasAbiertas.set(true);
+      this.panelBajado.set(true);
+    }
+  }
+
+  protected confirmarBusqueda(evento: Event) {
+    evento.preventDefault();
+    if (this.ubicacionDesactivada()) return;
+    const resultados = this.cercanos();
+    if (resultados.length === 1) {
+      this.elegir(resultados[0]);
+      return;
+    }
+    this.cerrarSugerencias();
+    this.encuadre = this.busqueda().trim() ? 'resultados' : 'ubicacion';
+    this.cambiarPanel(false);
+  }
+
+  private cerrarSugerencias() {
+    if (!this.sugerenciasAbiertas()) return;
+    this.sugerenciasAbiertas.set(false);
+    this.buscador?.nativeElement.querySelector('input')?.blur();
+  }
+
+  private encuadrarResultados() {
+    const resultados =
+      this.encuadre === 'parqueo'
+        ? this.visibles().filter((parqueo) => parqueo.id === this.seleccionado()?.id)
+        : this.visibles();
+    if (resultados.length === 0) return;
+    this.mapa()?.fitBounds(L.latLngBounds(resultados.map((p) => aLatLng(p.coordenadas))), {
+      ...this.espacioLibre(),
+      maxZoom: ZOOM_ENCUADRE,
+      animate: false,
+    });
   }
 
   abrirFiltros() {
+    if (this.ubicacionDesactivada()) return;
+    this.cerrarSugerencias();
     this.filtrosAbiertos.set(true);
   }
 
   cambiarFiltros(cambio: Partial<Filtros>) {
     this.filtros.update((f) => ({ ...f, ...cambio }));
     this.ajustarSeleccion();
+    if (this.busqueda().trim()) {
+      this.encuadre = 'resultados';
+      this.encuadrarResultados();
+    }
   }
 
   limpiarFiltros() {
     this.filtros.set(SIN_FILTROS);
+    this.ajustarSeleccion();
+    if (this.busqueda().trim()) {
+      this.encuadre = 'resultados';
+      this.encuadrarResultados();
+    }
   }
 
   cambiarPanel(bajado: boolean) {
+    if (this.ubicacionDesactivada()) return;
     this.panelBajado.set(bajado);
-    if (!this.movido) {
+    this.actualizarEncuadre();
+  }
+
+  private actualizarEncuadre() {
+    if (this.encuadre === 'ubicacion') {
       this.recentrarMapa();
+    } else if (this.encuadre !== 'manual') {
+      this.encuadrarResultados();
     }
+  }
+
+  protected centrarSolicitado() {
+    if (this.ubicacionDesactivada()) {
+      clearTimeout(this.temporizadorAviso);
+      this.avisoResaltado.set(true);
+      this.temporizadorAviso = setTimeout(() => this.avisoResaltado.set(false), 650);
+      return;
+    }
+    this.recentrarMapa({ animar: true });
   }
 
   // Centra en tu ubicación si ya se conoce; si no, encuadra los parqueos que se ven. Siempre
   // entre el buscador y el panel de abajo. Solo se anima con el botón: si Leaflet está animando
   // un acercamiento, ignora el encuadre siguiente, y al abrir el Mapa llegan varios seguidos
   recentrarMapa({ animar = false } = {}) {
-    const posicion = this.ubicacion.posicion();
+    const posicion = this.ubicacionDesactivada() ? null : this.ubicacion.posicion();
     const lista = this.visibles().length ? this.visibles() : PARQUEOS;
     const zona = posicion
       ? L.latLng(aLatLng(posicion.coordenadas)).toBounds(
           Math.max(ALREDEDOR_M, posicion.precision * 2),
         )
       : L.latLngBounds(lista.map((p) => aLatLng(p.coordenadas)));
-    this.movido = false;
+    this.encuadre = 'ubicacion';
     this.mapa()?.fitBounds(zona, {
       ...this.espacioLibre(),
       maxZoom: ZOOM_ENCUADRE,
-      animate: animar,
+      animate: animar && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     });
   }
 
-  // Si el parqueo de la tarjeta queda fuera de la lista, se muestra el primero que sí aparece
+  // Si el parqueo elegido queda fuera de los resultados, vuelve a recoger el panel.
   private ajustarSeleccion() {
-    const lista = this.cercanos();
-    if (lista.length > 0 && !lista.some((p) => p.id === this.seleccionado().id)) {
-      this.seleccionado.set(lista[0]);
+    const elegido = this.seleccionado();
+    if (elegido && !this.visibles().some((p) => p.id === elegido.id)) {
+      this.seleccionado.set(null);
+      this.panelBajado.set(true);
+      if (this.encuadre === 'parqueo') this.encuadre = 'resultados';
     }
   }
 
@@ -277,9 +420,7 @@ export class MapaPage implements OnInit, OnDestroy {
     }
     mapa.invalidateSize();
     // Al crearlo todavía no tenía tamaño, y el panel cambia de alto al cargar
-    if (!this.movido) {
-      this.recentrarMapa();
-    }
+    this.actualizarEncuadre();
   }
 
   // Lo que tapan el buscador y el panel, para que nada quede debajo de ellos
@@ -297,7 +438,7 @@ export class MapaPage implements OnInit, OnDestroy {
       return;
     }
     const visibles = new Set(this.visibles().map((p) => p.id));
-    const elegido = this.seleccionado().id;
+    const elegido = this.seleccionado()?.id;
     for (const parqueo of PARQUEOS) {
       const marcador = this.marcadorDe(parqueo);
       if (visibles.has(parqueo.id)) {
@@ -328,6 +469,7 @@ export class MapaPage implements OnInit, OnDestroy {
   }
 
   private puedeArrastrarPanel(destino: EventTarget | null): boolean {
+    if (this.ubicacionDesactivada()) return false;
     // Si la lista tiene scroll propio, arrastrar sobre ella la desplaza a ella
     const lista = (destino as HTMLElement | null)?.closest('.cercanos');
     return !lista || lista.scrollHeight <= lista.clientHeight;

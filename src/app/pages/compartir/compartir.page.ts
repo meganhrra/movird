@@ -56,6 +56,10 @@ function esPestana(valor: unknown): valor is Pestana {
 })
 export class CompartirPage {
   private router = inject(Router);
+
+  gestionarPermiso(acceso: 'ubicacion' | 'bluetooth') {
+    void this.router.navigate(['/configuracion'], { queryParams: { acceso } });
+  }
   private modalCtrl = inject(ModalController);
   private toastCtrl = inject(ToastController);
   private alertCtrl = inject(AlertController);
@@ -242,7 +246,7 @@ export class CompartirPage {
   async borrarHistorial() {
     const alerta = await this.alertCtrl.create({
       header: '¿Borrar el historial?',
-      message: 'Se quitarán los parqueos de esta lista. Tus favoritos no cambian.',
+      message: 'Se quitarán los parqueos de esta lista. Tus favoritos no cambiarán.',
       buttons: [
         { text: 'Cancelar', role: 'cancel' },
         {

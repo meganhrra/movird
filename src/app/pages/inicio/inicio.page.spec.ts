@@ -1,6 +1,8 @@
+import { signal } from '@angular/core';
+import { SesionService } from '../../services/sesion.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { ModalController } from '@ionic/angular/lazy';
+import { ModalController, NavController } from '@ionic/angular/lazy';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import {
@@ -17,7 +19,15 @@ describe('InicioPage', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), proveerAlmacenamientoFalso(), proveerUbicacionFalsa()],
+      providers: [
+        provideRouter([]),
+        proveerAlmacenamientoFalso(),
+        proveerUbicacionFalsa(),
+        {
+          provide: SesionService,
+          useValue: { invitado: signal(false) },
+        },
+      ],
     });
     // La tarjeta puede abrir la ventana de Bluetooth; en estas pruebas no se abre ninguna
     TestBed.overrideProvider(ModalController, { useValue: { create: vi.fn() } });
@@ -50,6 +60,57 @@ describe('InicioPage', () => {
       expect(fixture.nativeElement.querySelector('ion-card-subtitle')?.textContent?.trim()).toBe(
         'Público',
       );
+    });
+
+    it.each(['desactivada', 'sin-permiso', 'apagada'] as const)(
+      'con ubicación %s muestra una sola tarjeta para permitir el acceso',
+      (estado) => {
+        ubicacion.posicion.set(posicionDePrueba({ lat: 19.4592, lng: -70.6944 }));
+        ubicacion.estado.set(estado);
+        component.busqueda.set('Jardines');
+        fixture.detectChanges();
+        const tarjetas = fixture.nativeElement.querySelectorAll('app-tarjeta-sin-ubicacion');
+        expect(tarjetas).toHaveLength(1);
+        expect(tarjetas[0].textContent).toContain('Servicios de ubicación desactivados');
+        expect(fixture.nativeElement.querySelectorAll('app-tarjeta-parqueo')).toHaveLength(0);
+        expect(fixture.nativeElement.querySelectorAll('.marcador-parqueo')).toHaveLength(0);
+        expect(
+          fixture.nativeElement.querySelector('.seccion-header a[routerLink="/resultados"]'),
+        ).toBeNull();
+        expect(fixture.nativeElement.querySelector('ion-searchbar').disabled).toBe(true);
+        expect(fixture.nativeElement.querySelector('.vacio')).toBeNull();
+        const navegar = vi
+          .spyOn(TestBed.inject(NavController), 'navigateForward')
+          .mockResolvedValue(true);
+        tarjetas[0].querySelector('ion-button').click();
+        expect(navegar).toHaveBeenCalledWith('/configuracion', {
+          queryParams: { acceso: 'ubicacion' },
+        });
+        ubicacion.estado.set('en-vivo');
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('app-tarjeta-sin-ubicacion')).toBeNull();
+        expect(nombres()).toEqual(['Parqueo Los Jardines']);
+        expect(fixture.nativeElement.querySelector('ion-searchbar').disabled).toBe(false);
+      },
+    );
+
+    it('muestra solo la búsqueda mientras no hay posición y luego reemplaza el aviso por las tarjetas', () => {
+      ubicacion.posicion.set(null);
+      ubicacion.estado.set('buscando');
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('app-tarjeta-sin-ubicacion').textContent,
+      ).toContain('Buscando tu ubicación');
+      expect(fixture.nativeElement.querySelectorAll('app-tarjeta-parqueo')).toHaveLength(0);
+      expect(fixture.nativeElement.querySelector('.vacio')).toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('.seccion-header a[routerLink="/resultados"]'),
+      ).toBeNull();
+      ubicacion.posicion.set(posicionDePrueba({ lat: 19.4592, lng: -70.6944 }));
+      ubicacion.estado.set('en-vivo');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-tarjeta-sin-ubicacion')).toBeNull();
+      expect(fixture.nativeElement.querySelectorAll('app-tarjeta-parqueo')).toHaveLength(3);
     });
 
     it('con ubicación quita la tarjeta y muestra los 3 parqueos más cercanos', () => {

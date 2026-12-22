@@ -36,7 +36,15 @@
       } @else if (buscando()) {
         Buscando dónde estás…
       } @else {
-        Activa tu ubicación para ver la distancia.
+        <ion-button
+          fill="clear"
+          size="small"
+          class="boton compacto"
+          routerLink="/configuracion"
+          [queryParams]="{ acceso: 'ubicacion' }"
+        >
+          Configurar ubicación
+        </ion-button>
       }
     </p>
     <ion-button expand="block" class="boton seguir" [routerLink]="['/parqueo', p.id, 'siguiendo']">

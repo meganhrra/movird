@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NavController } from '@ionic/angular/lazy';
 
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
@@ -10,28 +11,35 @@ describe('TarjetaSinUbicacionComponent', () => {
   let fixture: ComponentFixture<TarjetaSinUbicacionComponent>;
   let ubicacion: UbicacionFalsa;
   let plugin: PluginBluetoothFalso;
+  let navegar: ReturnType<typeof vi.fn>;
 
   const boton = () => fixture.nativeElement.querySelector('ion-button') as HTMLElement | null;
   const texto = () => (fixture.nativeElement as HTMLElement).textContent?.replace(/\s+/g, ' ');
 
   beforeEach(() => {
     plugin = new PluginBluetoothFalso();
+    navegar = vi.fn();
     TestBed.configureTestingModule({
       imports: [TarjetaSinUbicacionComponent],
-      providers: [proveerUbicacionFalsa(), proveerBluetoothFalso(plugin)],
+      providers: [
+        proveerUbicacionFalsa(),
+        proveerBluetoothFalso(plugin),
+        { provide: NavController, useValue: { navigateForward: navegar } },
+      ],
     });
     ubicacion = TestBed.inject(UbicacionService) as unknown as UbicacionFalsa;
     fixture = TestBed.createComponent(TarjetaSinUbicacionComponent);
     fixture.detectChanges();
   });
 
-  it('antes de pedir la ubicación invita a activarla, y «Activar» la pide', () => {
+  it('antes de pedir la ubicación lleva a Configuración', () => {
     expect(texto()).toContain('Activa tu ubicación');
-    expect(boton()?.textContent?.trim()).toBe('Activar');
-
+    expect(boton()?.textContent?.trim()).toBe('Configuración');
     boton()!.click();
-
-    expect(ubicacion.vecesPedida).toBe(1);
+    expect(navegar).toHaveBeenCalledWith('/configuracion', {
+      queryParams: { acceso: 'ubicacion' },
+    });
+    expect(ubicacion.vecesPedida).toBe(0);
   });
 
   it('mientras busca no ofrece ningún botón', () => {
@@ -43,28 +51,19 @@ describe('TarjetaSinUbicacionComponent', () => {
     expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
   });
 
-  it('sin permiso lleva a los ajustes de la app', () => {
-    ubicacion.estado.set('sin-permiso');
-    fixture.detectChanges();
-
-    expect(boton()?.textContent?.trim()).toBe('Abrir ajustes');
-
-    boton()!.click();
-
-    expect(plugin.llamo('openAppSettings')).toBe(true);
-    expect(ubicacion.vecesPedida).toBe(0);
-  });
-
-  it('con la ubicación apagada, «Activar» vuelve a pedirla', () => {
-    ubicacion.estado.set('apagada');
-    fixture.detectChanges();
-
-    expect(texto()).toContain('La ubicación está apagada');
-
-    boton()!.click();
-
-    expect(ubicacion.vecesPedida).toBe(1);
-  });
+  it.each(['sin-permiso', 'apagada', 'desactivada'] as const)(
+    'con %s dirige a Configuración',
+    (estado) => {
+      ubicacion.estado.set(estado);
+      fixture.detectChanges();
+      expect(boton()?.textContent?.trim()).toBe('Configuración');
+      boton()!.click();
+      expect(navegar).toHaveBeenCalledWith('/configuracion', {
+        queryParams: { acceso: 'ubicacion' },
+      });
+      expect(ubicacion.vecesPedida).toBe(0);
+    },
+  );
 
   it('sin señal o con otro error ofrece intentar de nuevo', () => {
     for (const estado of ['sin-senal', 'error'] as const) {

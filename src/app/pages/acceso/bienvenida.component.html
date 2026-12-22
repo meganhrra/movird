@@ -1,0 +1,33 @@
+<ion-content [fullscreen]="true" class="acceso-contenido">
+  <main class="bienvenida">
+    <section class="bienvenida-mapa" aria-label="MoviRD">
+      @if (visible()) {
+        <app-escena-bienvenida></app-escena-bienvenida>
+      }
+      <div class="bienvenida-marca">
+        <img src="assets/bienvenida/marca.svg" alt="" />
+        <span>MoviRD</span>
+      </div>
+    </section>
+    <section class="bienvenida-panel" aria-labelledby="titulo-bienvenida">
+      <p class="bienvenida-ciudad">Santiago de los Caballeros</p>
+      <h1 id="titulo-bienvenida">
+        Encuentra dónde estacionar,<br /><span>con mayor facilidad.</span>
+      </h1>
+      <p class="bienvenida-descripcion">
+        Consulta opciones de estacionamiento y elige la que mejor se adapte a tu destino.
+      </p>
+      <div class="bienvenida-acciones">
+        <ion-button class="boton accion-inactiva" expand="block" [disabled]="true">
+          Crear cuenta
+        </ion-button>
+        <ion-button class="boton accion-inactiva" fill="outline" expand="block" [disabled]="true">
+          Iniciar sesión
+        </ion-button>
+        <ion-button class="boton enlace-acceso" fill="clear" expand="block" (click)="explorar()">
+          Explorar sin cuenta
+        </ion-button>
+      </div>
+    </section>
+  </main>
+</ion-content>

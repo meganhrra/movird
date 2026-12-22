@@ -4,7 +4,7 @@
       <ion-menu-button></ion-menu-button>
     </ion-buttons>
     <ion-title>Inicio</ion-title>
-    <div class="avatar" slot="end">AM</div>
+    <div class="header-spacer" slot="end"></div>
   </ion-toolbar>
   <app-estado-red></app-estado-red>
 </ion-header>
@@ -26,6 +26,7 @@
     placeholder="Buscar parqueo o zona"
     class="buscador"
     [value]="busqueda()"
+    [disabled]="ubicacionDesactivada()"
     (ionInput)="busqueda.set($event.detail.value ?? '')"
   ></ion-searchbar>
 
@@ -50,29 +51,37 @@
   </div>
 
   <a class="mini-mapa" routerLink="/mapa" aria-label="Abrir el mapa">
-    <app-mapa-parqueo></app-mapa-parqueo>
+    <app-mapa-parqueo [mostrarParqueos]="!ubicacionDesactivada()"></app-mapa-parqueo>
   </a>
 
   <div class="seccion-header">
     <h2>Opciones para ti</h2>
-    <a routerLink="/resultados">Ver todas</a>
+    @if (mostrarOpciones()) {
+      <a routerLink="/resultados">Ver todas</a>
+    }
   </div>
 
-  @if (!ubicacion.posicion()) {
-    <app-tarjeta-sin-ubicacion class="sin-ubicacion"></app-tarjeta-sin-ubicacion>
+  @if (ubicacionDesactivada() || !ubicacion.posicion()) {
+    <app-tarjeta-sin-ubicacion
+      class="sin-ubicacion"
+      [class.opciones-bloqueadas]="ubicacionDesactivada()"
+      [paraOpciones]="true"
+    ></app-tarjeta-sin-ubicacion>
   }
 
   <!-- El aviso va fuera de la lista: una lista solo debe tener elementos de lista -->
-  @if (opciones().length > 0) {
-    <ion-list lines="none" class="lista">
-      @for (p of opciones(); track p.id) {
-        <ion-item class="item-tarjeta">
-          <app-tarjeta-parqueo [parqueo]="p" anclaAviso="fab-cerca-de-mi"></app-tarjeta-parqueo>
-        </ion-item>
-      }
-    </ion-list>
-  } @else {
-    <p class="vacio">No hay parqueos que coincidan.</p>
+  @if (mostrarOpciones()) {
+    @if (opciones().length > 0) {
+      <ion-list lines="none" class="lista">
+        @for (p of opciones(); track p.id) {
+          <ion-item class="item-tarjeta">
+            <app-tarjeta-parqueo [parqueo]="p" anclaAviso="fab-cerca-de-mi"></app-tarjeta-parqueo>
+          </ion-item>
+        }
+      </ion-list>
+    } @else {
+      <p class="vacio">No hay parqueos que coincidan.</p>
+    }
   }
 
   <ion-fab id="fab-cerca-de-mi" slot="fixed" vertical="bottom" horizontal="end">

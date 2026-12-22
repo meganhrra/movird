@@ -1,4 +1,4 @@
-<ion-card class="tarjeta">
+<ion-card class="tarjeta" [class.opciones-bloqueadas]="opcionesBloqueadas()">
   <div class="fila">
     <span class="caja-icono"><ion-icon aria-hidden="true" name="locate-outline"></ion-icon></span>
 
@@ -16,7 +16,11 @@
   </div>
 
   @if (!buscando() && boton(); as etiqueta) {
-    <ion-button fill="outline" class="boton compacto" (click)="accion()">
+    <ion-button
+      [fill]="opcionesBloqueadas() ? 'solid' : 'outline'"
+      class="boton compacto"
+      (click)="accion()"
+    >
       {{ etiqueta }}
     </ion-button>
   }

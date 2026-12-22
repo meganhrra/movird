@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RefresherCustomEvent } from '@ionic/angular/lazy';
+import { NavController, RefresherCustomEvent } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
-import { locateOutline } from 'ionicons/icons';
+import { locateOutline, chevronForwardOutline } from 'ionicons/icons';
 import {
   textoAltitud,
   textoCoordenada,
@@ -24,7 +24,8 @@ import { MovimientoService } from '../../services/movimiento.service';
 })
 export class TuUbicacionPage {
   protected ubicacion = inject(UbicacionService);
-  protected movimiento = inject(MovimientoService);
+  private movimiento = inject(MovimientoService);
+  private nav = inject(NavController);
 
   readonly posicion = this.ubicacion.posicion;
   readonly estado = this.ubicacion.estado;
@@ -32,7 +33,7 @@ export class TuUbicacionPage {
   readonly hayProblema = computed(() => esProblemaUbicacion(this.estado()));
 
   // Solo mientras la pantalla se ve: el reloj de "hace 3 s" y el rastreo
-  private visible = signal(false);
+  protected visible = signal(false);
   private ahora = ahoraCadaSegundo(() => this.visible());
   private detener?: () => void;
   // Si la persona sale antes de que se resuelva el permiso, no se debe empezar a seguir
@@ -65,11 +66,12 @@ export class TuUbicacionPage {
   });
 
   constructor() {
-    addIcons({ locateOutline });
+    addIcons({ locateOutline, chevronForwardOutline });
+    let detectadas = this.movimiento.sacudidasDetectadas();
     effect(() => {
-      const sacudida = this.movimiento.sacudida();
-
-      if (sacudida) {
+      const actuales = this.movimiento.sacudidasDetectadas();
+      if (actuales !== detectadas) {
+        detectadas = actuales;
         untracked(() => {
           if (this.visible()) {
             void this.ubicacion.pedir();
@@ -84,7 +86,7 @@ export class TuUbicacionPage {
   ionViewWillEnter() {
     this.visible.set(true);
     void this.iniciar();
-    void this.movimiento.iniciar();
+    this.movimiento.reanudar();
   }
 
   ionViewWillLeave() {
@@ -92,6 +94,10 @@ export class TuUbicacionPage {
     this.visible.set(false);
     this.detenerRastreo();
     void this.movimiento.detener();
+  }
+
+  protected gestionarAcceso(acceso: 'ubicacion' | 'movimiento') {
+    void this.nav.navigateForward('/configuracion', { queryParams: { acceso } });
   }
   async actualizar(event: RefresherCustomEvent) {
     await this.iniciar();

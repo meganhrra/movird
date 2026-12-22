@@ -19,4 +19,9 @@ export class AlmacenamientoService {
     const storage = await this.listo;
     await storage.set(clave, valor);
   }
+
+  async borrarTodo(): Promise<void> {
+    const storage = await this.listo;
+    await storage.clear();
+  }
 }

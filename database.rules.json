@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "favoritos": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "newData.isBoolean()"
+      }
+    }
+  }
+}

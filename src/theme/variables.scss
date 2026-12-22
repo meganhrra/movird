@@ -2,19 +2,24 @@
 // https://ionicframework.com/docs/theming/
 
 :root {
+  color-scheme: light;
   // Paleta MoviRD
   --movird-red: #d53535;
+  --movird-red-fill: #d53535;
   --movird-red-dark: #b9363b;
   --movird-coral: #f28b82;
   --movird-coral-soft: #ffe3df;
   --movird-cream: #fff8f7;
   --movird-white: #ffffff;
+  --movird-surface: #ffffff;
+  --movird-surface-rgb: 255, 255, 255;
   --movird-ink: #292929;
   --movird-muted: #707070;
   --movird-border: #dcd1cf;
   --movird-card-border: #dccbc7;
   --movird-field-border: #9a8f8d;
   --movird-map: #f1f1ef;
+  --movird-route-border: #ffffff;
 
   // Estados: disponibilidad, horario y conexión
   --movird-ok-bg: #d9f2de;
@@ -40,6 +45,10 @@
   --movird-radius-xl: 20px;
   --movird-radius-pill: 999px;
 
+  --movird-motion-rapido: 180ms;
+  --movird-motion-panel: 260ms;
+  --movird-motion-ease: cubic-bezier(0.22, 0.75, 0.25, 1);
+
   // Sombras: suave para tarjetas y buscador; flotante para botones redondos; hacia arriba
   // para las hojas de abajo
   --movird-shadow-soft: 0 1px 2px rgba(74, 45, 42, 0.07), 0 6px 16px -2px rgba(74, 45, 42, 0.08);
@@ -64,4 +73,67 @@
   --ion-toolbar-background: #fff8f7;
   --ion-item-background: #ffffff;
   --ion-font-family: 'DM Sans', sans-serif;
+}
+
+:root.ion-palette-dark {
+  color-scheme: dark;
+  --movird-red: #ff777a;
+  --movird-red-fill: #c9343b;
+  --movird-red-dark: #ff9295;
+  --movird-coral: #753d42;
+  --movird-coral-soft: #4d353a;
+  --movird-cream: #25262a;
+  --movird-surface: #303136;
+  --movird-surface-rgb: 48, 49, 54;
+  --movird-ink: #f5f2f2;
+  --movird-muted: #c4c0c5;
+  --movird-border: #49494f;
+  --movird-card-border: #55555c;
+  --movird-field-border: #a39da5;
+  --movird-map: #30343b;
+  --movird-route-border: #292b31;
+
+  --movird-ok-bg: #294438;
+  --movird-ok-text: #95e1ad;
+  --movird-warn-bg: #4a3826;
+  --movird-warn-text: #ffd28c;
+  --movird-online-bg: #294638;
+  --movird-online-text: #94e1ad;
+  --movird-offline-bg: #52343a;
+  --movird-offline-text: #ffadaf;
+
+  --movird-degradado-encabezado: linear-gradient(rgba(37, 38, 42, 0.94), rgba(37, 38, 42, 0));
+  --movird-ubicacion: #73aaff;
+  --movird-ubicacion-halo: rgba(115, 170, 255, 0.22);
+  --movird-marker-shadow: rgba(0, 0, 0, 0.4);
+  --movird-shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.22);
+  --movird-shadow-float: 0 4px 14px rgba(0, 0, 0, 0.32);
+  --movird-shadow-sheet: 0 -4px 16px rgba(0, 0, 0, 0.3);
+
+  --ion-color-primary: #ff777a;
+  --ion-color-primary-rgb: 255, 119, 122;
+  --ion-color-primary-contrast: #201517;
+  --ion-color-primary-contrast-rgb: 32, 21, 23;
+  --ion-color-primary-shade: #e0696b;
+  --ion-color-primary-tint: #ff8587;
+  --ion-background-color: #25262a;
+  --ion-background-color-rgb: 37, 38, 42;
+
+  --ion-background-color-step-50: #2b2c30;
+  --ion-background-color-step-100: #333439;
+  --ion-background-color-step-150: #3c3d42;
+  --ion-background-color-step-200: #45464b;
+  --ion-background-color-step-250: #4e4f54;
+  --ion-text-color: #f5f2f2;
+  --ion-text-color-rgb: 245, 242, 242;
+  --ion-toolbar-background: var(--movird-cream);
+  --ion-item-background: var(--movird-surface);
+  --ion-card-background: var(--movird-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --movird-motion-rapido: 0ms;
+    --movird-motion-panel: 0ms;
+  }
 }

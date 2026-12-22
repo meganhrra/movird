@@ -69,6 +69,14 @@ describe('MapaParqueoComponent', () => {
     expect(host().querySelector('.etiqueta')).toBeNull();
   });
 
+  it('puede ocultar los parqueos de la vista previa y volver a mostrarlos', () => {
+    mostrar({ mostrarParqueos: false });
+    expect(marcadores()).toHaveLength(0);
+    fixture.componentRef.setInput('mostrarParqueos', true);
+    fixture.detectChanges();
+    expect(marcadores()).toHaveLength(PARQUEOS.length);
+  });
+
   it('con tu posición dibuja tu punto y la línea recta hasta el parqueo, los dos a la vista', () => {
     mostrar({ parqueo: PARQUEOS[2], tu: posicionDePrueba(PARQUEOS[0].coordenadas, 15) }, 412, 600);
 

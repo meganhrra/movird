@@ -1,6 +1,8 @@
+import { DialogoPermisosService } from '../../services/dialogo-permisos.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import * as L from 'leaflet';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router, RouterLink } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import { MenuController, ModalController } from '@ionic/angular/lazy';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import {
@@ -10,6 +12,7 @@ import {
 } from '../../testing/ubicacion-falsa';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { PARQUEOS } from '../../data/parqueos';
+import { MovimientoService, PLUGIN_MOVIMIENTO } from '../../services/movimiento.service';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { MapaPage } from './mapa.page';
 
@@ -18,14 +21,28 @@ describe('MapaPage', () => {
   let fixture: ComponentFixture<MapaPage>;
   let menu: { swipeGesture: ReturnType<typeof vi.fn> };
   let ubicacion: UbicacionFalsa;
+  let pedirPermisoMovimiento: ReturnType<typeof vi.fn>;
 
   const marcadores = (): HTMLElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll('.leaflet-marker-icon.marcador-parqueo'));
 
   beforeEach(() => {
     menu = { swipeGesture: vi.fn() };
+    pedirPermisoMovimiento = vi.fn(async () => 'granted' as const);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), proveerAlmacenamientoFalso(), proveerUbicacionFalsa()],
+      providers: [
+        { provide: DialogoPermisosService, useValue: { confirmar: async () => true } },
+        provideRouter([]),
+        proveerAlmacenamientoFalso(),
+        proveerUbicacionFalsa(),
+        {
+          provide: PLUGIN_MOVIMIENTO,
+          useValue: {
+            pedirPermiso: pedirPermisoMovimiento,
+            escuchar: async () => ({ remove: async () => undefined }),
+          },
+        },
+      ],
     });
     // La tarjeta puede abrir la ventana de Bluetooth; en estas pruebas no se abre ninguna
     TestBed.overrideProvider(ModalController, { useValue: { create: vi.fn() } });
@@ -38,6 +55,155 @@ describe('MapaPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it.each(['desactivada', 'sin-permiso', 'apagada'] as const)(
+    'muestra una tarjeta con acceso a Configuración si la ubicación está %s',
+    async (estado) => {
+      ubicacion.estado.set(estado);
+      fixture.detectChanges();
+      const aviso = fixture.nativeElement.querySelector('.aviso-ubicacion-mapa') as HTMLElement;
+      expect(aviso.textContent).toContain('Ubicación desactivada');
+      const enlace = fixture.debugElement
+        .queryAll(By.directive(RouterLink))
+        .find((el) => el.nativeElement === aviso.querySelector('ion-button'))!;
+      expect(TestBed.inject(Router).serializeUrl(enlace.injector.get(RouterLink).urlTree!)).toBe(
+        '/configuracion?acceso=ubicacion',
+      );
+      ubicacion.estado.set('en-vivo');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('.aviso-ubicacion-mapa')).toBeNull();
+    },
+  );
+
+  it('permite explorar el mapa sin ubicación y deshabilita búsqueda, filtros y panel de parqueos', () => {
+    component.elegir(PARQUEOS[0]);
+    fixture.detectChanges();
+    expect(component.seleccionado()).not.toBeNull();
+    ubicacion.estado.set('sin-permiso');
+    fixture.detectChanges();
+    expect(marcadores()).toHaveLength(0);
+    expect(component.seleccionado()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.buscador').disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('.boton-filtro').disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('.agarradera').disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('.panel-cuerpo')).toBeNull();
+    component.elegir(PARQUEOS[0]);
+    expect(component.seleccionado()).toBeNull();
+    const visor = fixture.nativeElement.querySelector('.visor-mapa') as HTMLElement;
+    expect(visor.hasAttribute('inert')).toBe(false);
+    expect(fixture.nativeElement.querySelector('.recentrar')).not.toBeNull();
+    fixture.nativeElement.querySelector('.recentrar').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.mensaje-ubicacion.resaltado')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.boton-sensor')).toBeNull();
+    const mapa = component['mapa']()!;
+    expect(mapa.dragging.enabled()).toBe(true);
+    expect(mapa.touchZoom.enabled()).toBe(true);
+    expect(mapa.keyboard.enabled()).toBe(true);
+    ubicacion.estado.set('en-vivo');
+    fixture.detectChanges();
+    expect(marcadores()).toHaveLength(PARQUEOS.length);
+    expect(fixture.nativeElement.querySelector('.buscador').disabled).toBe(false);
+    expect(fixture.nativeElement.querySelector('.boton-filtro').disabled).toBe(false);
+    expect(fixture.nativeElement.querySelector('.agarradera').disabled).toBe(false);
+    expect(component.seleccionado()).toBeNull();
+    expect(visor.hasAttribute('inert')).toBe(false);
+    expect(mapa.dragging.enabled()).toBe(true);
+    expect(mapa.touchZoom.enabled()).toBe(true);
+    expect(mapa.keyboard.enabled()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.recentrar')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.boton-sensor')).not.toBeNull();
+  });
+
+  it('al tocar el punto azul muestra los datos de ubicación y deja de mostrarlos si desaparece la posición', () => {
+    ubicacion.estado.set('en-vivo');
+    ubicacion.posicion.set({
+      ...posicionDePrueba({ lat: 19.45, lng: -70.69 }, 8),
+      altitud: 160,
+      velocidad: 10,
+      rumbo: 90,
+      hora: Date.now(),
+    });
+    fixture.detectChanges();
+    const punto = fixture.nativeElement.querySelector('.punto-usuario') as HTMLElement;
+    expect(punto.getAttribute('aria-label')).toBe('Ver datos de tu ubicación');
+    punto.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    const popup = fixture.nativeElement.querySelector('.popup-ubicacion') as HTMLElement;
+    expect(popup.textContent).toContain('Tu ubicación');
+    expect(popup.textContent).toContain('160 m');
+    expect(popup.textContent).toContain('36 km/h');
+    expect(popup.textContent).toContain('90° E');
+    expect(popup.textContent).toContain('70.69000° O');
+    ubicacion.posicion.set(null);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.punto-usuario')).toBeNull();
+  });
+
+  it('el sensor empieza apagado, pide permiso al activarlo y permite apagarlo', async () => {
+    component.ionViewWillEnter();
+    fixture.detectChanges();
+    expect(pedirPermisoMovimiento).not.toHaveBeenCalled();
+
+    const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.boton-sensor');
+    expect(boton.getAttribute('aria-pressed')).toBe('false');
+    boton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(pedirPermisoMovimiento).toHaveBeenCalledOnce();
+    expect(boton.getAttribute('aria-pressed')).toBe('true');
+
+    boton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(boton.getAttribute('aria-pressed')).toBe('false');
+    component.ionViewWillLeave();
+    component.ionViewWillEnter();
+    fixture.detectChanges();
+    expect(boton.getAttribute('aria-pressed')).toBe('false');
+    component.ionViewWillLeave();
+  });
+
+  it('cada sacudida vuelve a centrar el mapa y muestra un aviso breve', async () => {
+    component.ionViewWillEnter();
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('.boton-sensor').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const movimiento = TestBed.inject(MovimientoService);
+    const centrar = vi.spyOn(component, 'recentrarMapa');
+    movimiento.sacudida.set(true);
+    movimiento.sacudidasDetectadas.update((cantidad) => cantidad + 1);
+    fixture.detectChanges();
+    expect(centrar).toHaveBeenCalledWith({ animar: true });
+    expect(fixture.nativeElement.querySelector('.aviso-sacudida').textContent).toContain(
+      'Mapa centrado',
+    );
+
+    centrar.mockClear();
+    movimiento.sacudidasDetectadas.update((cantidad) => cantidad + 1);
+    fixture.detectChanges();
+    expect(centrar).toHaveBeenCalledOnce();
+
+    movimiento.sacudida.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.aviso-sacudida')).toBeNull();
+    component.ionViewWillLeave();
+  });
+
+  it('abre el mapa recogido, sin selección ni velocímetro', () => {
+    component.ionViewWillEnter();
+    fixture.detectChanges();
+    expect(component.panelBajado()).toBe(true);
+    expect(component.seleccionado()).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-tarjeta-parqueo')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.medidor-velocidad')).toBeNull();
+    expect(marcadores().some((m) => m.classList.contains('elegido'))).toBe(false);
+    component.ionViewWillLeave();
   });
 
   it('los íconos no se anuncian como imágenes sin nombre', () => {
@@ -73,6 +239,8 @@ describe('MapaPage', () => {
 
     expect(fixture.nativeElement.querySelector('.sin-resultados')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('ion-list.cercanos')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.panel-inferior app-tarjeta-parqueo')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.sugerencias-vacias')).not.toBeNull();
   });
 
   it('la ventana de filtros tiene nombre para el lector de pantalla', () => {
@@ -84,8 +252,45 @@ describe('MapaPage', () => {
     expect(nombre).toBe('Filtros');
   });
 
+  it('al volver de Detalles sigue elegido el mismo parqueo', () => {
+    component.ionViewWillEnter();
+    component.elegir(PARQUEOS[1]);
+    component.ionViewWillLeave();
+    component.ionViewWillEnter();
+
+    expect(component.seleccionado()?.id).toBe(PARQUEOS[1].id);
+    expect(component.panelBajado()).toBe(false);
+    component.ionViewWillLeave();
+  });
+
+  it.each(['la ✕', 'un toque en el mapa'])('%s suelta el parqueo elegido', (como) => {
+    component.elegir(PARQUEOS[1]);
+    fixture.detectChanges();
+    const cerrar = fixture.nativeElement.querySelector('.panel-inferior .cerrar');
+    expect(cerrar.getAttribute('aria-label')).toBe('Cerrar ' + PARQUEOS[1].nombre);
+
+    // Con el panel bajado se sigue viendo cuál es
+    component.cambiarPanel(true);
+    fixture.detectChanges();
+    const agarradera = fixture.nativeElement.querySelector('.agarradera');
+    expect(agarradera.textContent).toContain(PARQUEOS[1].nombre);
+
+    if (como === 'la ✕') cerrar.click();
+    else component['mapa']()!.fire('click');
+    fixture.detectChanges();
+
+    expect(component.seleccionado()).toBeNull();
+    expect(component.panelBajado()).toBe(true);
+    expect(fixture.nativeElement.querySelector('.panel-inferior .cerrar')).toBeNull();
+  });
+
+  it('tocar un pin lo elige y no lo suelta enseguida', () => {
+    marcadores()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(component.seleccionado()).not.toBeNull();
+  });
+
   it('la tarjeta del parqueo elegido ofrece «Cómo llegar»', () => {
-    component.seleccionado.set(PARQUEOS[2]);
+    component.elegir(PARQUEOS[2]);
     fixture.detectChanges();
 
     const botones = fixture.nativeElement.querySelectorAll(
@@ -108,6 +313,51 @@ describe('MapaPage', () => {
     expect(marcadores().map((m) => m.title)).toEqual(['Parqueo Monumento']);
   });
 
+  it('la entrada del buscador muestra coincidencias de dirección y permite seleccionarlas', () => {
+    const buscador: HTMLElement = fixture.nativeElement.querySelector('ion-searchbar');
+    buscador.dispatchEvent(
+      new CustomEvent('ionInput', {
+        detail: { value: '27 de febrero' },
+        bubbles: true,
+      }),
+    );
+    fixture.detectChanges();
+
+    const sugerencias: NodeListOf<HTMLElement> =
+      fixture.nativeElement.querySelectorAll('.sugerencia-parqueo');
+    expect(sugerencias).toHaveLength(1);
+    expect(sugerencias[0].textContent).toContain('Parqueo Los Jardines');
+    expect(component.panelBajado()).toBe(true);
+
+    sugerencias[0].click();
+    fixture.detectChanges();
+    expect(component.seleccionado()?.id).toBe(PARQUEOS[4].id);
+    expect(component.panelBajado()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.sugerencias-busqueda')).toBeNull();
+
+    buscador.dispatchEvent(new CustomEvent('ionInput', { detail: { value: '' }, bubbles: true }));
+    fixture.detectChanges();
+    expect(marcadores()).toHaveLength(PARQUEOS.length);
+  });
+
+  it('encuadra el resultado lejano y conserva el mapa al actualizarse el GPS', () => {
+    ubicacion.posicion.set(posicionDePrueba(PARQUEOS[0].coordenadas));
+    fixture.detectChanges();
+    const encuadrar = vi.spyOn(L.Map.prototype, 'fitBounds');
+
+    component.buscar('Los Jardines');
+    fixture.detectChanges();
+    const bounds = encuadrar.mock.lastCall?.[0] as L.LatLngBounds;
+    expect(bounds.contains([PARQUEOS[4].coordenadas.lat, PARQUEOS[4].coordenadas.lng])).toBe(true);
+    expect(bounds.contains([PARQUEOS[0].coordenadas.lat, PARQUEOS[0].coordenadas.lng])).toBe(false);
+
+    const llamadas = encuadrar.mock.calls.length;
+    ubicacion.posicion.set(posicionDePrueba({ lat: 19.44, lng: -70.7 }));
+    fixture.detectChanges();
+    expect(encuadrar.mock.calls).toHaveLength(llamadas);
+    encuadrar.mockRestore();
+  });
+
   it('al tocar un marcador se elige ese parqueo y se marca en el mapa', () => {
     component.cambiarPanel(true);
     const monumento = marcadores().find((m) => m.title === 'Parqueo Monumento')!;
@@ -115,7 +365,7 @@ describe('MapaPage', () => {
     monumento.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
 
-    expect(component.seleccionado().nombre).toBe('Parqueo Monumento');
+    expect(component.seleccionado()?.nombre).toBe('Parqueo Monumento');
     expect(component.panelBajado()).toBe(false);
     const elegido = marcadores().find((m) => m.classList.contains('elegido'));
     expect(elegido?.querySelector('.etiqueta')?.textContent).toBe('Parqueo Monumento');
@@ -190,10 +440,10 @@ describe('MapaPage', () => {
       ubicacion.posicion.set(posicionDePrueba({ lat: 19.46, lng: -70.7 }, 20));
       fixture.detectChanges();
 
-      // A la mitad de lo libre: debajo del buscador (136 + 72) y encima del panel (0 + 36)
+      // A la mitad de lo libre: debajo del buscador (136 + 72) y encima del panel recogido (92 + 36)
       const { x, y } = lugarDelPunto();
       expect(Math.abs(x - 200)).toBeLessThanOrEqual(1);
-      expect(Math.abs(y - (208 + 764) / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(y - (208 + 672) / 2)).toBeLessThanOrEqual(1);
     });
 
     it('si moviste el mapa, no te vuelve a centrar solo', () => {

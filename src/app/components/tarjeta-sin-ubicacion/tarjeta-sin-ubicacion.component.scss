@@ -11,7 +11,7 @@
   padding: 16px;
   border: 1px solid var(--movird-card-border);
   border-radius: var(--movird-radius-l);
-  background: var(--movird-white);
+  background: var(--movird-surface);
   box-shadow: var(--movird-shadow-soft);
 }
 
@@ -56,4 +56,15 @@ ion-spinner {
 
 ion-button {
   align-self: flex-start;
+}
+
+.opciones-bloqueadas {
+  .caja-icono {
+    background: var(--movird-coral-soft);
+    color: var(--movird-red-dark);
+  }
+
+  ion-button {
+    align-self: stretch;
+  }
 }

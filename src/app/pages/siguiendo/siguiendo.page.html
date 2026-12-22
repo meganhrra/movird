@@ -42,6 +42,12 @@
   <div class="visor-mapa" role="region" aria-label="Mapa del camino">
     <div #visor class="mapa"></div>
   </div>
+  <app-controles-mapa
+    class="controles-movimiento"
+    [visible]="visible()"
+    [mostrarVelocidad]="true"
+    (centrar)="volverACentrar()"
+  ></app-controles-mapa>
 </ion-content>
 
 <ion-modal
@@ -121,6 +127,18 @@
           <span class="en-vivo"><span class="punto" aria-hidden="true"></span>{{ texto }}</span>
         }
       </div>
+
+      @if (faltaPermisoUbicacion()) {
+        <ion-button
+          fill="clear"
+          size="small"
+          class="boton compacto"
+          routerLink="/configuracion"
+          [queryParams]="{ acceso: 'ubicacion' }"
+        >
+          Configurar ubicación
+        </ion-button>
+      }
 
       <div class="destino">
         <span class="cuadro"><ion-icon aria-hidden="true" name="location-sharp"></ion-icon></span>

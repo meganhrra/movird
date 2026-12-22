@@ -1,3 +1,4 @@
+import { DialogoPermisosService } from '../../services/dialogo-permisos.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NavController } from '@ionic/angular/lazy';
@@ -5,6 +6,7 @@ import * as L from 'leaflet';
 import { distanciaMetros } from '../../data/geo';
 import { Coordenadas } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
+import { MovimientoService, PLUGIN_MOVIMIENTO } from '../../services/movimiento.service';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
@@ -54,6 +56,7 @@ describe('SiguiendoPage', () => {
     TestBed.configureTestingModule({
       imports: [SiguiendoPageModule],
       providers: [
+        { provide: DialogoPermisosService, useValue: { confirmar: async () => true } },
         provideRouter([]),
         proveerUbicacionFalsa(),
         proveerRutaFalsa(rutas),
@@ -61,6 +64,13 @@ describe('SiguiendoPage', () => {
         proveerPantallaFalsa(pantalla),
         proveerVibracionFalsa(vibracion),
         proveerAlmacenamientoFalso(),
+        {
+          provide: PLUGIN_MOVIMIENTO,
+          useValue: {
+            pedirPermiso: async () => 'granted',
+            escuchar: async () => ({ remove: async () => undefined }),
+          },
+        },
         {
           provide: NavController,
           useValue: { navigateBack: volver, navigateForward: avanzar, navigateRoot: aLaRaiz },
@@ -106,6 +116,36 @@ describe('SiguiendoPage', () => {
     expect(texto('.indicacion .distancia')).toBe('200 m');
     expect(texto('.indicacion .accion')).toBe('Gira a la izquierda');
     expect(texto('.indicacion .calle')).toBe('Av. Juan Pablo Duarte');
+  });
+
+  it('muestra la velocidad y permite volver a seguir la ruta con una sacudida', async () => {
+    const paginaSiguiendo = fixture.componentInstance;
+    paginaSiguiendo.ionViewWillEnter();
+    await estarEn(EN_LAS_CARRERAS);
+    ubicacion.posicion.set({
+      ...posicionDePrueba(EN_LAS_CARRERAS),
+      velocidad: 12.5,
+      hora: Date.now(),
+    });
+    fixture.detectChanges();
+    expect(texto('.medidor-velocidad')).toBe('45 km/h');
+
+    const boton = pagina().querySelector<HTMLButtonElement>('.boton-sensor')!;
+    expect(boton.getAttribute('aria-pressed')).toBe('false');
+    boton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(boton.getAttribute('aria-pressed')).toBe('true');
+
+    paginaSiguiendo.movido.set(true);
+    const movimiento = TestBed.inject(MovimientoService);
+    movimiento.sacudida.set(true);
+    movimiento.sacudidasDetectadas.update((cantidad) => cantidad + 1);
+    fixture.detectChanges();
+    expect(paginaSiguiendo.movido()).toBe(false);
+    expect(texto('.aviso-sacudida')).toBe('Sacudida · Mapa centrado');
+    paginaSiguiendo.ionViewWillLeave();
+    expect(movimiento.activo()).toBe(false);
   });
 
   it('abajo, cuánto falta, a qué hora llegas y la precisión del GPS', async () => {

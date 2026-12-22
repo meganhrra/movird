@@ -55,6 +55,10 @@ export class PluginBluetoothFalso implements PluginBluetooth {
     bluetooth: this.permiso,
     location: 'prompt',
   });
+  checkPermissions: PluginBluetooth['checkPermissions'] = async () => ({
+    bluetooth: this.permiso,
+    location: 'prompt',
+  });
   startScan: PluginBluetooth['startScan'] = async (opciones) => this.anotar('startScan', opciones);
   stopScan: PluginBluetooth['stopScan'] = async () => this.anotar('stopScan');
   connect: PluginBluetooth['connect'] = async (opciones) => this.anotar('connect', opciones);

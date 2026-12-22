@@ -21,14 +21,57 @@ describe('BluetoothService', () => {
   let servicio: BluetoothService;
 
   beforeEach(() => {
+    localStorage.removeItem('movird.permisos');
     plugin = new PluginBluetoothFalso();
     TestBed.configureTestingModule({ providers: [proveerBluetoothFalso(plugin)] });
     servicio = TestBed.inject(BluetoothService);
   });
 
   afterEach(() => {
+    localStorage.removeItem('movird.permisos');
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('deja de buscar y no inicia nuevas operaciones con Bluetooth desactivado en la app', async () => {
+    await servicio.buscarCercanos();
+    await servicio.cambiarPermiso(false);
+    expect(servicio.estado()).toBe('desactivado');
+    const llamadas = plugin.llamadas.length;
+    await servicio.buscarCercanos();
+    await servicio.recibir();
+    expect(plugin.llamadas).toHaveLength(llamadas);
+    expect(servicio.cercanos()).toEqual([]);
+    await servicio.cambiarPermiso(true);
+    expect(servicio.permitido()).toBe(true);
+  });
+
+  it('el aviso de Bluetooth apagado desaparece al encender el adaptador en el sistema', async () => {
+    plugin.encendido = false;
+    const solicitar = vi.spyOn(plugin, 'requestPermissions');
+    await servicio.cambiarPermiso(true);
+    expect(servicio.estado()).toBe('apagado');
+    expect(servicio.permitido()).toBe(true);
+    plugin.encendido = true;
+    await servicio.revisarPermiso();
+    expect(servicio.estado()).toBe('inactivo');
+    expect(servicio.permitido()).toBe(true);
+    expect(solicitar).toHaveBeenCalledOnce();
+    plugin.encendido = false;
+    await servicio.revisarPermiso();
+    expect(servicio.estado()).toBe('apagado');
+  });
+
+  it('diferencia el permiso de la app del interruptor general de Bluetooth', async () => {
+    plugin.encendido = true;
+    plugin.permiso = 'denied';
+    await servicio.cambiarPermiso(true);
+    expect(servicio.estado()).toBe('sin-permiso');
+    expect(servicio.permitido()).toBe(false);
+    plugin.permiso = 'granted';
+    await servicio.revisarPermiso();
+    expect(servicio.estado()).toBe('desactivado');
+    expect(servicio.permitido()).toBe(false);
   });
 
   it('en el navegador no está disponible, porque no puede anunciarse', () => {
@@ -64,7 +107,7 @@ describe('BluetoothService', () => {
 
       expect(plugin.llamadas).toContainEqual({
         metodo: 'initialize',
-        opciones: { mode: 'central' },
+        opciones: { mode: 'central', showPowerAlert: false },
       });
       expect(plugin.llamo('startScan')).toBe(true);
       expect(servicio.estado()).toBe('buscando');
@@ -221,7 +264,7 @@ describe('BluetoothService', () => {
 
       expect(plugin.llamadas).toContainEqual({
         metodo: 'initialize',
-        opciones: { mode: 'peripheral' },
+        opciones: { mode: 'peripheral', showPowerAlert: false },
       });
       expect(plugin.llamadas).toContainEqual({
         metodo: 'startAdvertising',
@@ -320,14 +363,43 @@ describe('BluetoothService', () => {
       expect(servicio.estado()).toBe('apagado');
     });
 
-    it('pide el permiso antes de revisar si el Bluetooth está encendido', async () => {
+    it('comprueba el permiso antes de preparar el Bluetooth', async () => {
       // En iOS, sin permiso el Bluetooth se ve como apagado
       plugin.permiso = 'denied';
       plugin.encendido = false;
+      const pedir = vi.spyOn(plugin, 'requestPermissions');
 
       await servicio.recibir();
 
       expect(servicio.estado()).toBe('sin-permiso');
+      expect(pedir).not.toHaveBeenCalled();
+      expect(plugin.llamo('initialize')).toBe(false);
+    });
+
+    it('pide el permiso al empezar a compartir, si nunca se pidió', async () => {
+      plugin.permiso = 'prompt';
+      const pedir = vi.spyOn(plugin, 'requestPermissions').mockImplementation(async () => {
+        plugin.permiso = 'granted';
+        return { bluetooth: 'granted', location: 'prompt' };
+      });
+
+      await servicio.buscarCercanos();
+
+      expect(pedir).toHaveBeenCalledOnce();
+      expect(plugin.llamo('startScan')).toBe(true);
+    });
+
+    it('si al pedirlo lo niegan, avisa y no busca', async () => {
+      plugin.permiso = 'prompt';
+      vi.spyOn(plugin, 'requestPermissions').mockImplementation(async () => {
+        plugin.permiso = 'denied';
+        return { bluetooth: 'denied', location: 'prompt' };
+      });
+
+      await servicio.buscarCercanos();
+
+      expect(servicio.estado()).toBe('sin-permiso');
+      expect(plugin.llamo('startScan')).toBe(false);
     });
 
     it('avisa si no dieron el permiso', async () => {

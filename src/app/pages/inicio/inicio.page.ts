@@ -9,7 +9,8 @@ import {
   timeOutline,
 } from 'ionicons/icons';
 import { PARQUEOS, coincideBusqueda, ordenarPorDistancia } from '../../data/parqueos';
-import { UbicacionService } from '../../services/ubicacion.service';
+import { PermisosInicialesService } from '../../services/permisos-iniciales.service';
+import { UbicacionService, sinAccesoAUbicacion } from '../../services/ubicacion.service';
 
 @Component({
   selector: 'app-inicio',
@@ -27,10 +28,19 @@ export class InicioPage {
 
   busqueda = signal('');
 
+  private permisos = inject(PermisosInicialesService);
   protected ubicacion = inject(UbicacionService);
+  protected ubicacionDesactivada = computed(() => sinAccesoAUbicacion(this.ubicacion.estado()));
+  protected buscandoOpciones = computed(
+    () => this.ubicacion.estado() === 'buscando' && !this.ubicacion.posicion(),
+  );
+  protected mostrarOpciones = computed(
+    () => !this.ubicacionDesactivada() && !this.buscandoOpciones(),
+  );
 
   // Sin búsqueda se muestran los 3 más cercanos; con búsqueda, todos los que coincidan
   opciones = computed(() => {
+    if (this.ubicacionDesactivada()) return [];
     const texto = this.busqueda();
     const ordenados = ordenarPorDistancia(PARQUEOS, this.ubicacion.posicion()?.coordenadas);
     return texto.trim()
@@ -50,7 +60,13 @@ export class InicioPage {
 
   // Lee la ubicación solo si ya hay permiso: aquí no sale la ventana de Android
   ionViewWillEnter() {
-    void this.ubicacion.revisar();
+    if (!this.permisos.pendiente() && !this.permisos.solicitando()) {
+      void this.ubicacion.revisar();
+    }
+  }
+
+  ionViewDidEnter() {
+    void this.permisos.solicitar();
   }
 
   async actualizarOpciones(event: RefresherCustomEvent) {

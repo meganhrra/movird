@@ -7,6 +7,7 @@ import {
   type BluetoothLowEnergyPlugin,
 } from '@capgo/capacitor-bluetooth-low-energy';
 import { PARQUEOS, type Parqueo } from '../data/parqueos';
+import { PreferenciasPermisosService } from './preferencias-permisos.service';
 
 // Se usa este plugin y no @capacitor-community/bluetooth-le (el de la guía) porque ese no
 // puede anunciarse, y para recibir el teléfono tiene que anunciarse como periférico.
@@ -33,6 +34,7 @@ export type EstadoBluetooth =
   | 'tiempo-agotado'
   | 'apagado'
   | 'sin-permiso'
+  | 'desactivado'
   | 'ubicacion-apagada'
   | 'no-compatible'
   | 'error';
@@ -54,6 +56,7 @@ export interface TelefonoCercano {
 type MetodosUsados =
   | 'initialize'
   | 'isEnabled'
+  | 'checkPermissions'
   | 'requestPermissions'
   | 'startScan'
   | 'stopScan'
@@ -71,6 +74,8 @@ type MetodosUsados =
   | 'openLocationSettings'
   | 'addListener';
 
+type PermisoBluetooth = Awaited<ReturnType<PluginBluetooth['requestPermissions']>>['bluetooth'];
+
 export type PluginBluetooth = Pick<BluetoothLowEnergyPlugin, MetodosUsados> & {
   esNativo: boolean;
   versionAndroid(): Promise<number | null>; // null fuera de Android
@@ -86,6 +91,7 @@ export const PLUGIN_BLUETOOTH = new InjectionToken<PluginBluetooth>('PLUGIN_BLUE
       esNativo: Capacitor.isNativePlatform(),
       initialize: (opciones) => ble.initialize(opciones),
       isEnabled: () => ble.isEnabled(),
+      checkPermissions: () => ble.checkPermissions(),
       requestPermissions: () => ble.requestPermissions(),
       startScan: (opciones) => ble.startScan(opciones),
       stopScan: () => ble.stopScan(),
@@ -144,10 +150,12 @@ const ignorar = () => undefined;
 })
 export class BluetoothService {
   private plugin = inject(PLUGIN_BLUETOOTH);
+  private preferencias = inject(PreferenciasPermisosService);
 
   readonly disponible = this.plugin.esNativo;
+  readonly permitido = this.preferencias.bluetooth.asReadonly();
 
-  private _estado = signal<EstadoBluetooth>('inactivo');
+  private _estado = signal<EstadoBluetooth>(this.permitido() ? 'inactivo' : 'desactivado');
   private _cercanos = signal<readonly TelefonoCercano[]>([]);
   private _recibido = signal<Parqueo | null>(null);
 
@@ -163,8 +171,76 @@ export class BluetoothService {
   private temporizador?: ReturnType<typeof setTimeout>;
   private conectadoA: string | null = null;
   private servidorMontado = false;
+  private adaptadorInicializado = false;
+
+  async cambiarPermiso(permitido: boolean): Promise<void> {
+    this.preferencias.cambiar('bluetooth', permitido);
+    if (!permitido) {
+      const necesitaLimpiar = this._estado() !== 'inactivo' && this._estado() !== 'desactivado';
+      this.operacion++;
+      this._estado.set('desactivado');
+      this._cercanos.set([]);
+      this._recibido.set(null);
+      if (necesitaLimpiar) await this.liberar();
+      return;
+    }
+    if (!this.disponible) return;
+    const op = this.nuevaOperacion();
+    await this.enCola(op, async () => {
+      await this.plugin.initialize({ mode: 'central', showPowerAlert: false });
+      this.adaptadorInicializado = true;
+      if (!this.vigente(op)) return;
+      const permiso = await this.autorizar(op);
+      if (!this.vigente(op)) return;
+      if (permiso === 'granted') {
+        const { enabled } = await this.plugin.isEnabled();
+        if (this.vigente(op)) this._estado.set(enabled ? 'inactivo' : 'apagado');
+      } else {
+        this.preferencias.cambiar('bluetooth', false);
+        this._estado.set(permiso === 'denied' ? 'sin-permiso' : 'desactivado');
+      }
+    });
+  }
+
+  async revisarPermiso(): Promise<void> {
+    if (!this.disponible || (!this.permitido() && this.estado() !== 'sin-permiso')) return;
+    const op = this.operacion;
+    try {
+      const permiso = await this.plugin.checkPermissions();
+      if (op !== this.operacion) return;
+      if (permiso.bluetooth === 'denied') {
+        if (this.permitido()) {
+          const limpieza = this.cambiarPermiso(false);
+          this._estado.set('sin-permiso');
+          await limpieza;
+        }
+        return;
+      }
+      if (permiso.bluetooth !== 'granted') return;
+      if (!this.permitido()) {
+        this._estado.set('desactivado');
+        return;
+      }
+      // Solo se actualiza el adaptador cuando está libre. No se interrumpe una
+      // transferencia ni se inicializa CoreBluetooth sin autorización previa.
+      if (this.estado() !== 'inactivo' && this.estado() !== 'apagado') return;
+      if (!this.adaptadorInicializado) {
+        await this.plugin.initialize({ mode: 'central', showPowerAlert: false });
+        this.adaptadorInicializado = true;
+        if (!this.vigente(op)) return;
+      }
+      const { enabled } = await this.plugin.isEnabled();
+      if (this.vigente(op)) this._estado.set(enabled ? 'inactivo' : 'apagado');
+    } catch (error) {
+      console.warn('Bluetooth: no se pudo revisar la autorización', error);
+    }
+  }
 
   buscarCercanos(): Promise<void> {
+    if (!this.permitido()) {
+      this._estado.set('desactivado');
+      return Promise.resolve();
+    }
     const op = this.nuevaOperacion();
     return this.enCola(op, async () => {
       if (!(await this.preparar(op, 'central'))) {
@@ -189,6 +265,7 @@ export class BluetoothService {
 
   // Solo se envía a un teléfono de la búsqueda en curso: así un doble toque no repite el envío
   async enviarParqueo(telefono: TelefonoCercano, parqueo: Parqueo): Promise<void> {
+    if (!this.permitido()) return;
     const estado = this._estado();
     if (estado !== 'buscando' && estado !== 'busqueda-terminada') {
       return;
@@ -202,8 +279,10 @@ export class BluetoothService {
     try {
       this.conectadoA = deviceId;
       await conLimite(this.plugin.connect({ deviceId }), TIEMPO_PASO_MS);
+      if (!this.vigente(op)) return;
       // Este plugin no descubre los servicios al conectar
       await conLimite(this.plugin.discoverServices({ deviceId }), TIEMPO_PASO_MS);
+      if (!this.vigente(op)) return;
       await conLimite(
         this.plugin.writeCharacteristic({
           deviceId,
@@ -225,6 +304,10 @@ export class BluetoothService {
   }
 
   recibir(): Promise<void> {
+    if (!this.permitido()) {
+      this._estado.set('desactivado');
+      return Promise.resolve();
+    }
     const op = this.nuevaOperacion();
     return this.enCola(op, async () => {
       if (!(await this.preparar(op, 'peripheral'))) {
@@ -269,6 +352,7 @@ export class BluetoothService {
   }
 
   detener(): Promise<void> {
+    if (!this.permitido()) return Promise.resolve();
     this.operacion++;
     this._estado.set('inactivo');
     this._cercanos.set([]);
@@ -317,14 +401,23 @@ export class BluetoothService {
   // Un teléfono es central (busca y envía) o periférico (se anuncia y recibe), no las dos cosas
   private async preparar(op: number, modo: 'central' | 'peripheral'): Promise<boolean> {
     await this.soltarTodo();
-    await this.plugin.initialize({ mode: modo });
-
-    // Primero los permisos: en iOS, sin permiso el Bluetooth se ve como apagado
-    const permisos = await this.plugin.requestPermissions();
-    if (permisos.bluetooth !== 'granted') {
-      this.cambiarSiVigente(op, 'sin-permiso');
+    if (!this.vigente(op)) return false;
+    // El permiso se pide aquí, cuando la persona va a compartir, y no al abrir la app
+    let permiso = (await this.plugin.checkPermissions()).bluetooth;
+    if (!this.vigente(op)) return false;
+    if (permiso === 'prompt') {
+      permiso = await this.autorizar(op);
+      if (!this.vigente(op)) return false;
+    }
+    if (permiso !== 'granted') {
+      this._estado.set('sin-permiso');
+      this.preferencias.cambiar('bluetooth', false);
       return false;
     }
+
+    await this.plugin.initialize({ mode: modo, showPowerAlert: false });
+    this.adaptadorInicializado = true;
+    if (!this.vigente(op)) return false;
 
     const { enabled } = await this.plugin.isEnabled();
     if (!enabled) {
@@ -347,6 +440,17 @@ export class BluetoothService {
       }),
     );
     return this.vigente(op);
+  }
+
+  private async autorizar(op: number): Promise<PermisoBluetooth> {
+    let permisos = await this.plugin.requestPermissions();
+    // En iOS el plugin puede responder mientras el diálogo de autorización sigue abierto
+    const hasta = Date.now() + TIEMPO_PASO_MS * 3;
+    while (permisos.bluetooth === 'prompt' && this.vigente(op) && Date.now() < hasta) {
+      await new Promise<void>((resolver) => setTimeout(resolver, 300));
+      permisos = await this.plugin.checkPermissions();
+    }
+    return permisos.bluetooth;
   }
 
   // Hasta Android 11, buscar con la ubicación apagada no encuentra nada y Android no avisa
@@ -410,6 +514,7 @@ export class BluetoothService {
     const mensaje = error instanceof Error ? error.message : String(error);
     if (/permission/i.test(mensaje)) {
       this._estado.set('sin-permiso');
+      this.preferencias.cambiar('bluetooth', false);
     } else if (/bluetooth is off|not powered on/i.test(mensaje)) {
       this._estado.set('apagado');
     } else if (/not available/i.test(mensaje)) {
@@ -422,7 +527,7 @@ export class BluetoothService {
   }
 
   private vigente(op: number): boolean {
-    return op === this.operacion;
+    return op === this.operacion && this.permitido();
   }
 
   private cambiarSiVigente(op: number, estado: EstadoBluetooth) {

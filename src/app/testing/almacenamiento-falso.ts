@@ -12,6 +12,10 @@ export class AlmacenamientoFalso {
   async guardar<T>(clave: string, valor: T): Promise<void> {
     this.datos.set(clave, valor);
   }
+
+  async borrarTodo(): Promise<void> {
+    this.datos.clear();
+  }
 }
 
 export function proveerAlmacenamientoFalso(): Provider {
