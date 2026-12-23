@@ -14,6 +14,7 @@ import {
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { PARQUEOS } from '../../data/parqueos';
 import { MovimientoService, PLUGIN_MOVIMIENTO } from '../../services/movimiento.service';
+import { PreferenciasPermisosService } from '../../services/preferencias-permisos.service';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { MapaPage } from './mapa.page';
 
@@ -23,6 +24,7 @@ describe('MapaPage', () => {
   let menu: { swipeGesture: ReturnType<typeof vi.fn> };
   let ubicacion: UbicacionFalsa;
   let pedirPermisoMovimiento: ReturnType<typeof vi.fn>;
+  let confirmar: ReturnType<typeof vi.fn>;
 
   const marcadores = (): HTMLElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll('.leaflet-marker-icon.marcador-parqueo'));
@@ -30,9 +32,10 @@ describe('MapaPage', () => {
   beforeEach(() => {
     menu = { swipeGesture: vi.fn() };
     pedirPermisoMovimiento = vi.fn(async () => 'granted' as const);
+    confirmar = vi.fn(async () => true);
     TestBed.configureTestingModule({
       providers: [
-        { provide: DialogoPermisosService, useValue: { confirmar: async () => true } },
+        { provide: DialogoPermisosService, useValue: { confirmar } },
         provideRouter([]),
         proveerAlmacenamientoFalso(),
         proveerUbicacionFalsa(),
@@ -249,6 +252,16 @@ describe('MapaPage', () => {
         fixture.nativeElement.querySelectorAll('app-ventana-sensor dl div') as Iterable<Element>,
       ).map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
       expect(ejes).toEqual(['X-1.2', 'Y0.5', 'Z9.8']);
+    });
+
+    it('si ya lo había permitido, un toque lo enciende sin volver a preguntar', async () => {
+      TestBed.inject(PreferenciasPermisosService).cambiar('movimiento', true);
+
+      boton().click();
+      await estabilizar();
+
+      expect(confirmar).not.toHaveBeenCalled();
+      expect(boton().getAttribute('aria-label')).toBe('Sensor de movimiento, activado');
     });
 
     it('otro toque en el botón la cierra sin apagar el sensor', async () => {

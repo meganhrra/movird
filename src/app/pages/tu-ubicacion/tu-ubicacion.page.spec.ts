@@ -4,6 +4,7 @@ import { NavController } from '@ionic/angular/lazy';
 
 import { UbicacionService, type Posicion } from '../../services/ubicacion.service';
 import { MovimientoService, PLUGIN_MOVIMIENTO } from '../../services/movimiento.service';
+import { PreferenciasPermisosService } from '../../services/preferencias-permisos.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
 import { PluginBluetoothFalso, proveerBluetoothFalso } from '../../testing/bluetooth-falso';
@@ -128,6 +129,17 @@ describe('TuUbicacionPage', () => {
       queryParams: { acceso: 'movimiento' },
     });
     expect(pedirPermisoMovimiento).not.toHaveBeenCalled();
+  });
+
+  it('si el iPhone olvidó el permiso del sensor, se activa aquí con un toque', async () => {
+    TestBed.inject(PreferenciasPermisosService).cambiar('movimiento', true);
+    fixture.detectChanges();
+    expect(texto('.gestionar-acceso')).toBe('Activar');
+
+    dom().querySelector<HTMLElement>('.gestionar-acceso')!.click();
+
+    await vi.waitFor(() => expect(TestBed.inject(MovimientoService).activo()).toBe(true));
+    expect(navegar).not.toHaveBeenCalled();
   });
 
   it('si la ubicación y el sensor funcionan, no manda a Configuración', async () => {

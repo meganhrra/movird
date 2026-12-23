@@ -51,7 +51,7 @@ src/
 │   │   ├── compartir-cerca/    ventana para enviar un parqueo por Bluetooth
 │   │   ├── controles-mapa/     botón del sensor y velocidad sobre el mapa
 │   │   ├── estado-red/         banner de conexión (sin conexión, en línea, sincronizado)
-│   │   ├── estado-sensor/      etiqueta «Activo» o «Inactivo» del sensor
+│   │   ├── estado-sensor/      etiqueta «Activo», «Esperando» o «Inactivo» del sensor
 │   │   ├── estado-vacio/       aviso cuando no hay nada que mostrar
 │   │   ├── hoja-filtros/       filtros del Mapa y de Resultados
 │   │   ├── horario-parqueo/    "Abierto las 24 horas", "Cerrado hasta las 7:00 a. m."...
@@ -115,6 +115,7 @@ src/
 - La bienvenida permite explorar sin cuenta. "Crear cuenta" e "Iniciar sesión" están, pero todavía no funcionan. Salir, en Configuración, borra los datos de este teléfono (favoritos, historial, ajustes) y deja la app como la primera vez.
 - La primera vez que se entra a Inicio, la app pide la ubicación y el sensor de movimiento. El Bluetooth se pide al compartir un parqueo, que es cuando hace falta.
 - Configuración guarda qué funciones permitió la persona en MoviRD, aparte del permiso del sistema, y deja volver a pedirlos.
+- El iPhone olvida el permiso del sensor al cerrar la app. Si la persona ya lo había permitido, se vuelve a activar con un toque en el botón del sensor.
 
 ## Modo sin conexión
 

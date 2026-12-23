@@ -127,7 +127,7 @@ export class PermisosInicialesService {
     this.solicitando.set(true);
     try {
       if (!(await this.solicitudMovimiento.activar(false))) {
-        this.movimiento.habilitado.set(false);
+        this.preferencias.cambiar('movimiento', false);
       }
       await this.ubicacion.cambiarPermiso(await this.dialogo.confirmar('ubicacion'));
       await this.bluetooth.cambiarPermiso(await this.dialogo.confirmar('bluetooth'));

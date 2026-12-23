@@ -62,7 +62,6 @@ export class ComoLlegarPage {
     });
   }
 
-  // Para llegar hace falta saber dónde estás: el permiso se pide aquí, al abrir Cómo llegar
   ionViewWillEnter() {
     this.rutaPedida = false;
     this.detenerRastreo = this.ubicacion.seguir();

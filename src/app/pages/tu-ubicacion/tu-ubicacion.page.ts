@@ -110,7 +110,7 @@ export class TuUbicacionPage {
   async iniciar() {
     const vuelta = ++this.vuelta;
     this.detenerRastreo();
-    // Primero una lectura: ahí se pide el permiso (la ventana de Android) si hace falta
+    // Primero una lectura: si falta el permiso o la señal, no se empieza a seguir
     await this.ubicacion.pedir();
     if (vuelta === this.vuelta && !this.hayProblema()) {
       this.detener = this.ubicacion.seguir();

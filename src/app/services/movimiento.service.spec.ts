@@ -122,6 +122,73 @@ describe('MovimientoService', () => {
     expect(pluginFalso.pedirPermiso).toHaveBeenCalledTimes(2);
   });
 
+  describe('al volver a abrir la app', () => {
+    const permitidoAntes = () =>
+      localStorage.setItem('movird.permisos', JSON.stringify({ movimiento: true }));
+    const guardado = () => JSON.parse(localStorage.getItem('movird.permisos')!).movimiento;
+
+    it('guarda si la persona lo encendió o lo apagó', async () => {
+      const servicio = TestBed.inject(MovimientoService);
+      await servicio.activar();
+      expect(guardado()).toBe(true);
+      await servicio.desactivar();
+      expect(guardado()).toBe(false);
+    });
+
+    it('en Android el sensor se enciende solo', async () => {
+      permitidoAntes();
+      const servicio = TestBed.inject(MovimientoService);
+      servicio.reanudar();
+      await vi.waitFor(() => expect(servicio.activo()).toBe(true));
+    });
+
+    it('en el iPhone se enciende solo si todavía recuerda el permiso', async () => {
+      permitidoAntes();
+      pluginFalso.pedirPermiso = vi.fn(async () => 'granted' as const);
+      const servicio = TestBed.inject(MovimientoService);
+      servicio.reanudar();
+      await vi.waitFor(() => expect(servicio.activo()).toBe(true));
+    });
+
+    it('si el iPhone lo olvidó, espera un toque sin mostrar un error', async () => {
+      permitidoAntes();
+      pluginFalso.pedirPermiso = vi
+        .fn<NonNullable<PluginMovimiento['pedirPermiso']>>()
+        .mockRejectedValueOnce(new DOMException('Hace falta un toque', 'NotAllowedError'))
+        .mockResolvedValueOnce('granted');
+      const servicio = TestBed.inject(MovimientoService);
+
+      servicio.reanudar();
+      await vi.waitFor(() => expect(servicio.solicitando()).toBe(false));
+      expect(servicio.activo()).toBe(false);
+      expect(servicio.error()).toBeNull();
+      expect(servicio.habilitado()).toBe(true);
+
+      await servicio.activar();
+      expect(servicio.activo()).toBe(true);
+    });
+
+    it('si el teléfono dice que no, queda apagado', async () => {
+      permitidoAntes();
+      pluginFalso.pedirPermiso = async () => 'denied';
+      const servicio = TestBed.inject(MovimientoService);
+      await servicio.activar();
+      expect(servicio.habilitado()).toBe(false);
+      expect(guardado()).toBe(false);
+      expect(servicio.permisoDenegado()).toBe(true);
+    });
+
+    it('si dicen que no al entrar al Mapa, también queda apagado', async () => {
+      permitidoAntes();
+      pluginFalso.pedirPermiso = async () => 'denied';
+      const servicio = TestBed.inject(MovimientoService);
+      servicio.reanudar();
+      await vi.waitFor(() => expect(servicio.habilitado()).toBe(false));
+      expect(servicio.activo()).toBe(false);
+      expect(guardado()).toBe(false);
+    });
+  });
+
   it('vuelve a solicitar el permiso y el consentimiento antes de cada activación', async () => {
     pluginFalso.pedirPermiso = vi.fn(async () => 'granted' as const);
     const escuchar = vi.spyOn(pluginFalso, 'escuchar');

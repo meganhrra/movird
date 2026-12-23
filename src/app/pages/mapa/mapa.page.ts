@@ -230,8 +230,7 @@ export class MapaPage implements OnInit, OnDestroy {
     this.gestoPanel.enable();
   }
 
-  // Deslizar desde el borde abre el menú; aquí ese gesto es para mover el mapa. El permiso de
-  // ubicación se pide aquí, al abrir el Mapa, y no al abrir la app
+  // Deslizar desde el borde abre el menú; aquí ese gesto es para mover el mapa
   ionViewWillEnter() {
     this.visible.set(true);
     // Al volver de Detalles o Cómo llegar sigue elegido el mismo parqueo

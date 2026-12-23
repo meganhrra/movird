@@ -1,6 +1,7 @@
 import { Injectable, InjectionToken, OnDestroy, computed, inject, signal } from '@angular/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import { Motion, type AccelListenerEvent } from '@capacitor/motion';
+import { PreferenciasPermisosService } from './preferencias-permisos.service';
 
 // Define las operaciones del acelerómetro que necesita nuestro servicio.
 export interface PluginMovimiento {
@@ -36,6 +37,7 @@ export interface LecturaMovimiento {
 })
 export class MovimientoService implements OnDestroy {
   private plugin = inject(PLUGIN_MOVIMIENTO);
+  private preferencias = inject(PreferenciasPermisosService);
 
   // Guarda la última lectura recibida del acelerómetro.
   readonly lectura = signal<LecturaMovimiento | null>(null);
@@ -58,8 +60,8 @@ export class MovimientoService implements OnDestroy {
 
   private escucha?: PluginListenerHandle;
   private vuelta = 0;
-  // Mapa, navegación y Tu ubicación comparten la elección durante la sesión de la app.
-  readonly habilitado = signal(false);
+  // Lo que eligió la persona. Se recuerda al cerrar la app y vale para todas las pantallas
+  readonly habilitado = this.preferencias.movimiento.asReadonly();
 
   // Cuenta los movimientos bruscos detectados.
   private contadorSacudidas = 0;
@@ -85,7 +87,11 @@ export class MovimientoService implements OnDestroy {
     confirmar?: () => Promise<boolean>,
   ): Promise<boolean> {
     if (this.activo()) return true;
-    if (this.solicitando() || (this.permisoPendiente() && !desdeUnaPulsacion)) return false;
+    if (this.solicitando()) return false;
+    // El iPhone olvida el permiso al cerrar la app. Sin un toque no puede preguntar, pero si
+    // todavía lo recuerda responde que sí
+    const enSilencio = this.permisoPendiente() && !desdeUnaPulsacion;
+    if (enSilencio && !this.habilitado()) return false;
 
     const vuelta = ++this.vuelta;
     this.solicitando.set(true);
@@ -94,9 +100,15 @@ export class MovimientoService implements OnDestroy {
 
     try {
       // WebKit exige que el permiso se pida desde una acción directa del usuario.
-      if (desdeUnaPulsacion && this.plugin.pedirPermiso) {
-        const permiso = await this.plugin.pedirPermiso();
+      if ((desdeUnaPulsacion || enSilencio) && this.plugin.pedirPermiso) {
+        const permiso = enSilencio
+          ? await this.plugin.pedirPermiso().catch(() => null)
+          : await this.plugin.pedirPermiso();
         if (vuelta !== this.vuelta) return false;
+        if (enSilencio && permiso !== 'granted') {
+          if (permiso === 'denied') this.preferencias.cambiar('movimiento', false);
+          return false;
+        }
         if (permiso !== 'granted') {
           this.permisoPendiente.set(true);
           this.permisoDenegado.set(true);
@@ -140,13 +152,16 @@ export class MovimientoService implements OnDestroy {
   }
 
   async activar(escuchar = true, confirmar?: () => Promise<boolean>): Promise<boolean> {
-    if (!(await this.iniciar(true, escuchar, confirmar))) return false;
-    this.habilitado.set(true);
+    if (!(await this.iniciar(true, escuchar, confirmar))) {
+      if (this.permisoDenegado()) this.preferencias.cambiar('movimiento', false);
+      return false;
+    }
+    this.preferencias.cambiar('movimiento', true);
     return true;
   }
 
   async desactivar(): Promise<void> {
-    this.habilitado.set(false);
+    this.preferencias.cambiar('movimiento', false);
     await this.detener();
   }
 

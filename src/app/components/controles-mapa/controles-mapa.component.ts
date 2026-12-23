@@ -84,7 +84,11 @@ export class ControlesMapaComponent {
       this.abierta.set(false);
       return;
     }
-    if (!this.movimiento.activo()) await this.solicitud.activar();
+    if (!this.movimiento.activo()) {
+      // Si ya lo había permitido en MoviRD, solo falta que responda el teléfono
+      if (this.movimiento.habilitado()) await this.movimiento.activar();
+      else await this.solicitud.activar();
+    }
     // Sin error y sin activar, la persona dijo que no: no hay nada que mostrar
     if (!this.visible() || !(this.movimiento.activo() || this.movimiento.error())) return;
     this.abierta.set(true);

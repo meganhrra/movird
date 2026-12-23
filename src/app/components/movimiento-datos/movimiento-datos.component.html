@@ -69,6 +69,17 @@
             : 'Sacude dos veces para actualizar tu ubicación.'
         }}</span>
       </div>
+    } @else if (movimiento.habilitado() && !movimiento.solicitando()) {
+      <ion-button
+        fill="clear"
+        size="small"
+        class="gestionar-acceso"
+        aria-label="Activar el sensor de movimiento"
+        (click)="movimiento.activar()"
+      >
+        <ion-icon aria-hidden="true" slot="start" name="pulse-outline"></ion-icon>
+        Activar
+      </ion-button>
     } @else if (!movimiento.solicitando()) {
       <ion-button
         fill="clear"
