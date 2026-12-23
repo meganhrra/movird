@@ -153,12 +153,12 @@ function normalizar(texto: string): string {
 }
 
 export function coincideBusqueda(parqueo: Parqueo, texto: string): boolean {
-  const buscado = normalizar(texto);
-  return (
-    !buscado ||
-    normalizar(parqueo.nombre).includes(buscado) ||
-    normalizar(parqueo.tipo).includes(buscado)
-  );
+  const palabras =
+    normalizar(texto)
+      .replace(/\b(parqueo|publico|privado)s\b/g, '$1')
+      .match(/[\p{L}\p{N}]+/gu) ?? [];
+  const datos = normalizar(`${parqueo.nombre} ${parqueo.tipo} ${parqueo.direccion}`);
+  return palabras.every((palabra) => datos.includes(palabra));
 }
 
 // Acepta el id como texto porque así llega desde la ruta (/parqueo/:id)

@@ -24,6 +24,13 @@ describe('coincideBusqueda', () => {
     expect(coincideBusqueda(centro, '   ')).toBe(true);
   });
 
+  it('busca por calle, sector y combinaciones de nombre y dirección', () => {
+    expect(coincideBusqueda(centro, 'parqueo   los pepines')).toBe(true);
+    expect(coincideBusqueda(PARQUEOS[4], 'avenida 27 de febrero')).toBe(true);
+    expect(coincideBusqueda(centro, 'PARQUEOS PUBLICOS')).toBe(true);
+    expect(coincideBusqueda(centro, 'privado los pepines')).toBe(false);
+  });
+
   it('rechaza lo que no coincide', () => {
     expect(coincideBusqueda(centro, 'jardines')).toBe(false);
   });

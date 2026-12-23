@@ -1,12 +1,12 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { IonicModule } from '@ionic/angular/lazy';
+import { RouterLink } from '@angular/router';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, refreshOutline, settingsOutline } from 'ionicons/icons';
-import { BluetoothService } from '../../services/bluetooth.service';
 import type { EstadoUbicacion } from '../../services/ubicacion.service';
 
 // Qué hace el botón principal de cada problema
-export type AccionProblema = 'abrir-ajustes' | 'activar' | 'reintentar';
+export type AccionProblema = 'reintentar' | 'configuracion';
 
 export interface TextoProblema {
   titulo: string;
@@ -14,26 +14,31 @@ export interface TextoProblema {
   accion: AccionProblema;
 }
 
-// Estados que la persona puede resolver; Tu ubicación, el Mapa y la tarjeta los muestran igual
+// Estados que la persona puede resolver. Todas las pantallas toman de aquí el texto
 export const PROBLEMAS_UBICACION: Partial<Record<EstadoUbicacion, TextoProblema>> = {
+  desactivada: {
+    titulo: 'Ubicación desactivada',
+    ayuda: 'Actívala para ver parqueos cercanos.',
+    accion: 'configuracion',
+  },
   'sin-permiso': {
-    titulo: 'MoviRD necesita permiso para ver tu ubicación',
-    ayuda: 'Solo se usa para mostrarte qué tan lejos queda cada parqueo. MoviRD no la guarda.',
-    accion: 'abrir-ajustes',
+    titulo: 'Falta el permiso de ubicación',
+    ayuda: 'Solo se usa para mostrarte parqueos y guiarte. MoviRD no la guarda.',
+    accion: 'configuracion',
   },
   apagada: {
-    titulo: 'La ubicación está apagada',
-    ayuda: 'Actívala para ver los parqueos cerca de ti.',
-    accion: 'activar',
+    titulo: 'Ubicación apagada',
+    ayuda: 'Enciéndela en los ajustes del teléfono.',
+    accion: 'configuracion',
   },
   'sin-senal': {
     titulo: 'No pudimos encontrar tu ubicación',
-    ayuda: 'Sal a un lugar abierto, con vista al cielo, e inténtalo otra vez.',
+    ayuda: 'Sal a un lugar abierto e inténtalo de nuevo.',
     accion: 'reintentar',
   },
   error: {
-    titulo: 'No pudimos obtener tu ubicación',
-    ayuda: 'Algo salió mal. Inténtalo otra vez.',
+    titulo: 'Algo falló al buscar tu ubicación',
+    ayuda: 'Espera un momento e inténtalo de nuevo.',
     accion: 'reintentar',
   },
 };
@@ -45,24 +50,17 @@ export function esProblemaUbicacion(estado: EstadoUbicacion): boolean {
 @Component({
   selector: 'app-problema-ubicacion',
   standalone: true,
-  imports: [IonicModule],
+  imports: [IonicModule, RouterLink],
   templateUrl: './problema-ubicacion.component.html',
   styleUrls: ['./problema-ubicacion.component.scss'],
 })
 export class ProblemaUbicacionComponent {
   readonly estado = input.required<EstadoUbicacion>();
-  // "Activar" e "Intentar de nuevo" hacen lo mismo: volver a pedir la ubicación
+  // Reintenta una lectura cuando el acceso ya está permitido.
   readonly reintentar = output<void>();
   readonly problema = computed(() => PROBLEMAS_UBICACION[this.estado()]);
 
-  protected bluetooth = inject(BluetoothService);
-
   constructor() {
     addIcons({ alertCircleOutline, refreshOutline, settingsOutline });
-  }
-
-  // El plugin de Bluetooth ya sabe abrir los ajustes de la app; en el navegador no existen
-  protected abrirAjustes() {
-    void this.bluetooth.abrirPermisos();
   }
 }

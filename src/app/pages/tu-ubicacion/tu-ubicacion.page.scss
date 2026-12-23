@@ -27,6 +27,20 @@
   }
 }
 
+.mini-mapa {
+  display: block;
+  overflow: hidden;
+  margin-bottom: 16px;
+  border-radius: var(--movird-radius-xl);
+  background: var(--movird-map);
+
+  app-mini-mapa-ubicacion {
+    height: 160px;
+    // El mapa es solo una vista previa: el toque es del enlace que lo rodea
+    pointer-events: none;
+  }
+}
+
 .datos {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -38,7 +52,7 @@
   padding: 16px;
   border: 1px solid var(--movird-card-border);
   border-radius: var(--movird-radius-l);
-  background: var(--movird-white);
+  background: var(--movird-surface);
   box-shadow: var(--movird-shadow-soft);
 
   &.ancho {
@@ -53,19 +67,19 @@
   dd {
     margin: 4px 0 0;
     color: var(--movird-ink);
-    font-size: 22px;
+    font-size: clamp(18px, 5.4vw, 22px);
     font-weight: 700;
   }
 }
 
 .palabras {
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   color: var(--movird-ink);
   font-size: 15px;
 }
 
 .consejo {
-  margin: 8px 0 0;
+  margin: 12px 0 0;
   padding: 12px 16px;
   border-radius: var(--movird-radius-l);
   background: var(--movird-warn-bg);
@@ -74,10 +88,10 @@
 }
 
 .extras {
-  margin: 16px 0 0;
+  margin: 20px 0 0;
   padding: 0;
   border-radius: var(--movird-radius-l);
-  background: var(--movird-white);
+  background: var(--movird-surface);
 
   ion-item {
     --background: transparent;
@@ -86,6 +100,10 @@
 
   ion-note {
     color: var(--movird-ink);
+    align-self: center;
+    margin-block: 0;
+    padding-block: 0;
+    font-size: 15px;
     font-weight: 700;
   }
 }
@@ -102,42 +120,4 @@
 
 ion-spinner {
   color: var(--movird-red);
-}
-// Tarjeta informativa del acelerómetro.
-.tarjeta-sensor {
-  margin-top: 20px;
-  padding: 12px;
-  border: 1px solid var(--movird-card-border);
-  border-radius: var(--movird-radius-m);
-  background: var(--movird-cream);
-  box-shadow: var(--movird-shadow-sheet);
-  color: var(--movird-ink);
-  font-size: 12px;
-
-  .sensor-encabezado {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-
-  .sensor-activo {
-    color: var(--movird-red);
-    font-weight: 700;
-  }
-
-  .sensor-ejes {
-    display: flex;
-    justify-content: space-between;
-    gap: 6px;
-    color: var(--movird-muted);
-  }
-
-  small {
-    display: block;
-    margin-top: 8px;
-    color: var(--movird-red);
-    font-weight: 700;
-  }
 }

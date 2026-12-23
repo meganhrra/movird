@@ -8,6 +8,7 @@ import { IonicStorageModule } from '@ionic/storage-angular';
 
 import { AppComponent } from './app.component';
 import { AppRoutingModule } from './app-routing.module';
+import { AparienciaService } from './services/apariencia.service';
 import { SincronizacionService } from './services/sincronizacion.service';
 
 @NgModule({
@@ -15,15 +16,19 @@ import { SincronizacionService } from './services/sincronizacion.service';
   imports: [
     BrowserModule,
     // Las ventanas de ModalController reciben componentProps en sus input()
-    IonicModule.forRoot({ useSetInputAPI: true }),
+    IonicModule.forRoot({
+      useSetInputAPI: true,
+      animated: !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    }),
     IonicStorageModule.forRoot({ name: 'movird' }),
     AppRoutingModule,
   ],
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideHttpClient(),
-    // La sincronización arranca con la app, no cuando se abre la primera pantalla que la usa
+    // La apariencia y la sincronización arrancan con la app, no con la primera pantalla que las usa
     provideAppInitializer(() => {
+      inject(AparienciaService);
       inject(SincronizacionService);
     }),
   ],

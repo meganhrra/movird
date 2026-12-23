@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router, RouterLink } from '@angular/router';
+import { By } from '@angular/platform-browser';
 
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { PluginBluetoothFalso, proveerBluetoothFalso } from '../../testing/bluetooth-falso';
@@ -24,7 +26,7 @@ describe('ProblemaUbicacionComponent', () => {
     plugin = new PluginBluetoothFalso();
     TestBed.configureTestingModule({
       imports: [ProblemaUbicacionComponent],
-      providers: [proveerBluetoothFalso(plugin)],
+      providers: [provideRouter([]), proveerBluetoothFalso(plugin)],
     });
   });
 
@@ -38,36 +40,29 @@ describe('ProblemaUbicacionComponent', () => {
     expect(esProblemaUbicacion('en-vivo')).toBe(false);
   });
 
-  it('sin permiso explica para qué se usa y lleva a los ajustes de la app', () => {
-    abrir('sin-permiso');
+  it.each<EstadoUbicacion>(['desactivada', 'sin-permiso', 'apagada', 'sin-senal', 'error'])(
+    'el lector de pantalla anuncia el aviso «%s» sin leer el botón',
+    (estado) => {
+      abrir(estado);
 
-    expect(fixture.nativeElement.querySelector('h2').textContent).toContain('necesita permiso');
-    expect(fixture.nativeElement.textContent).toContain('MoviRD no la guarda');
-    expect(nombres()).toEqual(['Abrir ajustes', 'Intentar de nuevo']);
+      const aviso: HTMLElement = fixture.nativeElement.querySelector('[role="alert"]');
+      expect(aviso.querySelector('h2')).not.toBeNull();
+      expect(aviso.querySelector('ion-button')).toBeNull();
+    },
+  );
 
-    botones()[0].click();
-
-    expect(plugin.llamo('openAppSettings')).toBe(true);
-  });
-
-  it('en el navegador no ofrece abrir ajustes, que no existen', () => {
-    abrir('sin-permiso', false);
-
-    expect(nombres()).toEqual(['Intentar de nuevo']);
-  });
-
-  it('con la ubicación apagada ofrece «Activar», que vuelve a pedirla', () => {
-    const reintentar = vi.fn();
-    abrir('apagada');
-    fixture.componentInstance.reintentar.subscribe(reintentar);
-
-    expect(fixture.nativeElement.querySelector('h2').textContent).toContain('apagada');
-    expect(nombres()).toEqual(['Activar']);
-
-    botones()[0].click();
-
-    expect(reintentar).toHaveBeenCalled();
-  });
+  it.each(['sin-permiso', 'apagada', 'desactivada'] as const)(
+    'con %s lleva a la sección de ubicación de Configuración',
+    (estado) => {
+      abrir(estado);
+      expect(nombres()).toEqual(['Configuración']);
+      const enlace = fixture.debugElement.query(By.directive(RouterLink)).injector.get(RouterLink);
+      expect(TestBed.inject(Router).serializeUrl(enlace.urlTree!)).toBe(
+        '/configuracion?acceso=ubicacion',
+      );
+      expect(plugin.llamo('openAppSettings')).toBe(false);
+    },
+  );
 
   it('sin señal sugiere salir a un lugar abierto y ofrece intentar de nuevo', () => {
     const reintentar = vi.fn();

@@ -1,14 +1,15 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { IonicModule } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, refreshOutline, settingsOutline } from 'ionicons/icons';
-import { BluetoothService, type EstadoBluetooth } from '../../services/bluetooth.service';
+import { alertCircleOutline, settingsOutline } from 'ionicons/icons';
+import { type EstadoBluetooth } from '../../services/bluetooth.service';
 
 // Estados que el usuario puede resolver; Enviar y Recibir los muestran igual
 export const TITULOS_PROBLEMA: Partial<Record<EstadoBluetooth, string>> = {
-  apagado: 'El Bluetooth está apagado',
-  'sin-permiso': 'MoviRD necesita permiso para usar el Bluetooth',
-  'ubicacion-apagada': 'Activa la ubicación',
+  apagado: 'Bluetooth apagado',
+  'sin-permiso': 'Falta el permiso de Bluetooth',
+  desactivado: 'Bluetooth desactivado',
+  'ubicacion-apagada': 'Ubicación apagada',
   'no-compatible': 'Este teléfono no puede compartir parqueos',
 };
 
@@ -25,12 +26,10 @@ export function esProblemaBluetooth(estado: EstadoBluetooth): boolean {
 })
 export class ProblemaBluetoothComponent {
   readonly estado = input.required<EstadoBluetooth>();
-  readonly reintentar = output<void>();
+  readonly configurar = output<'ubicacion' | 'bluetooth'>();
   readonly titulo = computed(() => TITULOS_PROBLEMA[this.estado()]);
 
-  protected bluetooth = inject(BluetoothService);
-
   constructor() {
-    addIcons({ alertCircleOutline, refreshOutline, settingsOutline });
+    addIcons({ alertCircleOutline, settingsOutline });
   }
 }

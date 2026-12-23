@@ -2,6 +2,7 @@
 
 <!-- Un solo encabezado: en la vista de mapa se vuelve transparente y el mapa pasa por detrás -->
 <ion-header
+  #encabezado
   class="movird-header ion-no-border"
   [class.encabezado-flotante]="vista() === 'mapa'"
   [class.con-difuminado]="vista() === 'lista' && bajado()"
@@ -40,7 +41,10 @@
           placeholder="Buscar parqueo o zona"
           class="buscador"
           [value]="busqueda()"
-          (ionInput)="busqueda.set($event.detail.value ?? '')"
+          enterkeyhint="search"
+          (ionFocus)="abrirSugerencias()"
+          (ionInput)="buscar($event.detail.value ?? '')"
+          (keydown.enter)="confirmarBusqueda()"
         ></ion-searchbar>
         <ion-button
           class="boton-filtro"
@@ -63,20 +67,28 @@
   [scrollEvents]="true"
   (ionScroll)="alDeslizar($event)"
 >
+  @let elegido = enTarjeta();
   @if (vista() === 'mapa') {
-    @if (lista.length > 0) {
-      <app-mapa-parqueo
-        class="mapa"
-        [parqueo]="lista[0]"
-        [ancla]="0.45"
-        [movible]="true"
-      ></app-mapa-parqueo>
-    } @else {
-      <div class="mapa vacio-mapa"></div>
+    <app-mapa-parqueo
+      class="mapa"
+      [style.--mapa-abajo]="elegido ? tapaAbajo() + 'px' : null"
+      [parqueos]="lista"
+      [parqueo]="elegido"
+      [tu]="ubicacion.posicion()"
+      [tapado]="tapadoEnMapa()"
+      [movible]="true"
+      (elegir)="elegirEnMapa($event)"
+    ></app-mapa-parqueo>
+    @if (sugerenciasAbiertas()) {
+      <app-sugerencias-parqueos
+        class="sugerencias"
+        [parqueos]="lista"
+        (elegir)="elegirEnMapa($event)"
+      ></app-sugerencias-parqueos>
     }
   }
 
-  @if (lista.length === 0) {
+  @if (lista.length === 0 && !sugerenciasAbiertas()) {
     <app-estado-vacio
       class="vacio"
       [class.flotante]="vista() === 'mapa'"
@@ -103,17 +115,32 @@
         </ion-item>
       }
     </ion-list>
-  } @else {
-    <app-tarjeta-parqueo class="tarjeta-flotante" [parqueo]="lista[0]">
-      <ion-button
-        class="boton compacto"
-        [routerLink]="['/parqueo', lista[0].id, 'como-llegar']"
-        (pointerdown)="$event.stopPropagation()"
+  } @else if (elegido) {
+    <!-- Como la del Mapa. Bajarla también lo quita, porque no hay nada más que mostrar -->
+    <section #abajo class="hoja" aria-labelledby="titulo-hoja">
+      <app-agarradera-hoja (bajadaChange)="elegirEnMapa(null)"></app-agarradera-hoja>
+      <h2 id="titulo-hoja">Seleccionado</h2>
+      <button
+        type="button"
+        class="cerrar"
+        [attr.aria-label]="'Cerrar ' + elegido.nombre"
+        (click)="elegirEnMapa(null)"
       >
-        <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
-        Cómo llegar
-      </ion-button>
-    </app-tarjeta-parqueo>
+        <ion-icon aria-hidden="true" name="close-outline"></ion-icon>
+      </button>
+      <app-tarjeta-parqueo [parqueo]="elegido">
+        <ion-button
+          class="boton compacto"
+          [appConUbicacion]="['/parqueo', elegido.id, 'como-llegar']"
+          (pointerdown)="$event.stopPropagation()"
+        >
+          <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
+          Cómo llegar
+        </ion-button>
+      </app-tarjeta-parqueo>
+    </section>
+  } @else if (lista.length > 0 && !sugerenciasAbiertas()) {
+    <p #abajo class="pista">Selecciona un parqueo en el mapa</p>
   }
 </ion-content>
 

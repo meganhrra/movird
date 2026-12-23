@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, input } from '@angular/core';
-import { IonicModule, ModalController } from '@ionic/angular/lazy';
+import { IonicModule, ModalController, NavController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
@@ -8,6 +8,7 @@ import {
   carSportOutline,
   checkmarkCircle,
   closeOutline,
+  paperPlaneOutline,
   phonePortraitOutline,
   refreshOutline,
 } from 'ionicons/icons';
@@ -50,6 +51,7 @@ export class CompartirCercaComponent implements OnInit, OnDestroy {
   readonly parqueo = input.required<Parqueo>();
 
   private modalCtrl = inject(ModalController);
+  private nav = inject(NavController);
   private bluetooth = inject(BluetoothService);
 
   readonly estado = this.bluetooth.estado;
@@ -86,6 +88,7 @@ export class CompartirCercaComponent implements OnInit, OnDestroy {
       carSportOutline,
       checkmarkCircle,
       closeOutline,
+      paperPlaneOutline,
       phonePortraitOutline,
       refreshOutline,
     });
@@ -110,6 +113,11 @@ export class CompartirCercaComponent implements OnInit, OnDestroy {
 
   cerrar() {
     void this.modalCtrl.dismiss();
+  }
+
+  async gestionarPermiso(acceso: 'ubicacion' | 'bluetooth') {
+    await this.modalCtrl.dismiss();
+    await this.nav.navigateForward('/configuracion', { queryParams: { acceso } });
   }
 
   cercania(telefono: TelefonoCercano): string {

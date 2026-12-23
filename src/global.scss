@@ -33,7 +33,7 @@
  */
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
+@import '@ionic/angular/css/palettes/dark.class.css';
 /* @import "@ionic/angular/css/palettes/dark.system.css"; */
 
 @import 'leaflet/dist/leaflet.css';
@@ -58,6 +58,64 @@ ion-button {
   font-weight: 700;
 }
 
+// Las vistas y hojas conservan las transiciones nativas de Ionic; estos tiempos se reservan
+// para los cambios visuales de los controles propios de MoviRD.
+ion-content::part(background),
+ion-toolbar::part(background),
+ion-button::part(native),
+ion-card,
+.menu-icon,
+.tarjeta-sensor,
+.estado-sensor,
+.apariencia-card,
+.accesos,
+.ajustes,
+.dato,
+.extras,
+.hoja {
+  transition:
+    background-color var(--movird-motion-rapido) var(--movird-motion-ease),
+    color var(--movird-motion-rapido) ease,
+    border-color var(--movird-motion-rapido) ease,
+    box-shadow var(--movird-motion-rapido) ease;
+}
+
+.movird-fundido-entrada {
+  animation: movird-fundido var(--movird-motion-panel) ease both;
+}
+.movird-fundido-salida {
+  animation: movird-fundido var(--movird-motion-panel) ease reverse both;
+  pointer-events: none;
+}
+@keyframes movird-fundido {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.movird-entrada {
+  animation: movird-aparecer var(--movird-motion-rapido) var(--movird-motion-ease) both;
+}
+
+.movird-salida {
+  animation: movird-aparecer var(--movird-motion-rapido) ease reverse both;
+  pointer-events: none;
+}
+
+@keyframes movird-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 // Botones de MoviRD. Primario: fill="solid" · Contorno: fill="outline" ·
 // Tonal: clase .tonal. Normal mide 48 de alto y .compacto 44
 ion-button.boton {
@@ -73,13 +131,25 @@ ion-button.boton {
   letter-spacing: 0;
   text-transform: none;
 
+  &:not([fill]),
+  &[fill='solid'] {
+    --background: var(--movird-red-fill);
+    --color: var(--movird-white);
+  }
+
   &.compacto {
     height: 44px;
     min-height: 44px;
+
+    // Para que «Cómo llegar» quepa en una línea junto a «Ver detalles»
+    @media (max-width: 374px) {
+      --padding-start: 12px;
+      --padding-end: 12px;
+    }
   }
 
   &[fill='outline'] {
-    --background: var(--movird-white);
+    --background: var(--movird-surface);
     --border-width: 1px;
     --border-color: var(--movird-red);
     --color: var(--movird-red);
@@ -113,7 +183,7 @@ ion-button.boton {
 .movird-header ion-menu-button,
 .movird-header ion-back-button,
 .boton-redondo {
-  --background: var(--movird-white);
+  --background: var(--movird-surface);
   --border-radius: 50%;
   --color: var(--movird-red);
   width: 40px;
@@ -140,7 +210,7 @@ ion-header.encabezado-flotante {
     display: inline-block;
     padding: 8px 18px;
     border-radius: var(--movird-radius-pill);
-    background: var(--movird-white);
+    background: var(--movird-surface);
     box-shadow: var(--movird-shadow-float);
   }
 }
@@ -192,11 +262,11 @@ ion-list.lista-datos.list-inset {
   padding: 0;
   border: 1px solid var(--movird-card-border);
   border-radius: var(--movird-radius-l);
-  background: var(--movird-white);
+  background: var(--movird-surface);
   box-shadow: var(--movird-shadow-soft);
 
   ion-item {
-    --background: var(--movird-white);
+    --background: var(--movird-surface);
     --border-color: var(--movird-border);
     --min-height: 64px;
     --padding-start: 0;
@@ -229,7 +299,7 @@ ion-list.lista-datos.list-inset {
 
 // Selector: pestañas de Compartir, Lista / Mapa y tipo de parqueo en los filtros
 ion-segment.selector {
-  --background: var(--movird-white);
+  --background: var(--movird-surface);
   padding: 4px;
   border: 1px solid var(--movird-card-border);
   border-radius: var(--movird-radius-pill);
@@ -271,7 +341,7 @@ ion-modal.hoja-auto .ion-page {
 
 // Buscador: píldora blanca de 52; en .buscador-fila va junto al botón de filtros
 ion-searchbar.buscador {
-  --background: var(--movird-white);
+  --background: var(--movird-surface);
   --border-radius: var(--movird-radius-pill);
   --box-shadow: var(--movird-shadow-soft);
   --placeholder-color: var(--movird-muted);
@@ -280,6 +350,11 @@ ion-searchbar.buscador {
   padding: 0;
   // En iOS, Ionic le pone contain: content y la sombra se corta en un rectángulo
   contain: none;
+
+  // Con el espacio de Ionic, el texto se corta en teléfonos de 360 px
+  .searchbar-input {
+    padding-inline: 48px 44px;
+  }
 }
 
 .buscador-fila {
@@ -293,9 +368,11 @@ ion-searchbar.buscador {
 }
 
 ion-button.boton-filtro {
-  --background: var(--movird-red);
+  --background: var(--movird-red-fill);
   --border-radius: var(--movird-radius-pill);
   --color: var(--movird-white);
+  // Dentro de un encabezado, Ionic pinta el ícono con este color y no con --color
+  --ion-toolbar-background: var(--movird-white);
   --padding-start: 0;
   --padding-end: 0;
   position: relative;
@@ -325,6 +402,51 @@ ion-button.boton-filtro {
 ion-searchbar.md .searchbar-clear-button {
   width: 32px;
   inset-inline-end: 8px;
+}
+
+// Parte de una hoja que se esconde al bajarla. El margen de abajo va dentro para irse con ella
+.plegable {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--movird-motion-panel) var(--movird-motion-ease);
+
+  > div {
+    min-height: 0;
+    padding-bottom: 8px;
+    overflow: hidden;
+  }
+
+  &.plegada {
+    grid-template-rows: 0fr;
+
+    > div {
+      padding-bottom: 0;
+    }
+  }
+}
+
+// ✕ de la hoja del Mapa y de su aviso
+button.cerrar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: none;
+  color: var(--movird-muted);
+  font-size: 22px;
+}
+
+// Avisos cortos de abajo («Guardado en favoritos»)
+ion-toast {
+  --background: var(--movird-ink);
+  --color: var(--movird-surface);
+  --button-color: var(--movird-surface);
+  --border-radius: var(--movird-radius-m);
+  --box-shadow: var(--movird-shadow-float);
 }
 
 // Flecha y spinner del pull-to-refresh en el rojo de MoviRD
@@ -387,11 +509,28 @@ ion-refresher-content ion-spinner {
   font-family: inherit;
 }
 
+.ion-palette-dark .leaflet-tile-pane {
+  filter: invert(0.82) hue-rotate(180deg) saturate(0.65) brightness(1.03) contrast(0.96);
+}
+
+.ion-palette-dark .leaflet-container .leaflet-control-attribution {
+  background: rgba(var(--movird-surface-rgb), 0.94);
+  color: var(--movird-muted);
+
+  a {
+    color: var(--movird-ubicacion);
+  }
+}
+
 // Si un panel tapa la parte de abajo del mapa, la página pone su alto en --mapa-abajo y la
 // atribución se queda encima de él
 .leaflet-bottom {
   bottom: var(--mapa-abajo, 0px);
-  transition: bottom 0.25s ease;
+  transition: bottom var(--movird-motion-panel) var(--movird-motion-ease);
+}
+
+.leaflet-fade-anim .leaflet-popup {
+  transition: opacity var(--movird-motion-rapido) var(--movird-motion-ease);
 }
 
 // Leaflet crea los marcadores fuera de los componentes, por eso sus estilos van aquí
@@ -403,7 +542,7 @@ ion-refresher-content ion-spinner {
     height: 32px;
     fill: var(--movird-red);
     filter: drop-shadow(0 1px 1px var(--movird-marker-shadow));
-    transition: transform 0.15s ease;
+    transition: transform var(--movird-motion-rapido) var(--movird-motion-ease);
     transform-origin: 50% 94%;
 
     circle {
@@ -427,7 +566,7 @@ ion-refresher-content ion-spinner {
     left: 50%;
     padding: 4px 10px;
     border-radius: var(--movird-radius-pill);
-    background: var(--movird-red);
+    background: var(--movird-red-fill);
     box-shadow: var(--movird-shadow-float);
     color: var(--movird-white);
     font-size: 12px;
@@ -451,7 +590,7 @@ ion-refresher-content ion-spinner {
   .rumbo {
     position: absolute;
     inset: -14px;
-    transition: transform 0.3s ease;
+    transition: transform var(--movird-motion-panel) var(--movird-motion-ease);
 
     &::before {
       content: '';
@@ -463,6 +602,91 @@ ion-refresher-content ion-spinner {
       border-bottom: 10px solid var(--movird-ubicacion);
       transform: translateX(-50%);
     }
+  }
+}
+
+.toque-ubicacion {
+  border-radius: 50%;
+
+  &:focus-visible {
+    outline: 2px solid var(--movird-ubicacion);
+    outline-offset: 2px;
+  }
+}
+
+.popup-ubicacion {
+  .leaflet-popup-content-wrapper,
+  .leaflet-popup-tip {
+    background: var(--movird-surface);
+    color: var(--movird-ink);
+    box-shadow: var(--movird-shadow-float);
+  }
+
+  .leaflet-popup-content-wrapper {
+    border-radius: var(--movird-radius-l);
+  }
+  .leaflet-popup-content {
+    margin: 13px 14px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  h3 {
+    margin: 0;
+    padding-right: 34px;
+    font-size: 15px;
+    color: var(--movird-ink);
+  }
+  .popup-precision {
+    margin: 3px 0 10px;
+    font-size: 12px;
+    color: var(--movird-muted);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+    margin: 0;
+    padding-top: 11px;
+    border-top: 1px solid var(--movird-border);
+  }
+  dt {
+    font-size: 11px;
+    color: var(--movird-muted);
+  }
+  dd {
+    margin: 2px 0 0;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--movird-ink);
+  }
+
+  // Enlace de texto, con 44 px de alto para tocarlo con el dedo
+  .popup-ver-mas {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--movird-border);
+    background: none;
+    color: var(--movird-red-dark);
+    font:
+      700 13px 'DM Sans',
+      sans-serif;
+    cursor: pointer;
+  }
+
+  a.leaflet-popup-close-button {
+    top: 2px;
+    right: 2px;
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+    color: var(--movird-muted);
+    border-radius: 50%;
   }
 }
 
@@ -489,7 +713,7 @@ ion-refresher-content ion-spinner {
 }
 
 .ruta-borde {
-  stroke: var(--movird-white);
+  stroke: var(--movird-route-border);
   stroke-width: 10;
 }
 
@@ -499,4 +723,30 @@ ion-refresher-content ion-spinner {
   stroke: var(--movird-ubicacion);
   stroke-opacity: 0.35;
   stroke-width: 1;
+}
+
+.gestionar-acceso {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 8px 0 0 auto;
+  --color: var(--movird-red-dark);
+  --padding-start: 8px;
+  --padding-end: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+// Diálogos: texto justificado. Un poco más anchos para que no queden huecos entre palabras
+ion-alert {
+  --max-width: min(320px, 100vw - 40px);
+
+  .alert-wrapper .alert-message {
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: justify;
+  }
 }

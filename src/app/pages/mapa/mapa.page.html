@@ -23,53 +23,67 @@
 
   <div class="buscador-fila">
     <ion-searchbar
+      #buscador
       placeholder="Buscar parqueo o zona"
       class="buscador"
+      enterkeyhint="search"
       [value]="busqueda()"
+      [disabled]="ubicacionDesactivada()"
+      (ionFocus)="enfocarBuscador()"
       (ionInput)="buscar($event.detail.value ?? '')"
+      (keydown.enter)="confirmarBusqueda($event)"
     ></ion-searchbar>
     <ion-button
       class="boton-filtro"
-      [class.activo]="hayFiltros()"
+      [class.activo]="!ubicacionDesactivada() && hayFiltros()"
+      [disabled]="ubicacionDesactivada()"
       aria-label="Filtrar parqueos"
       (click)="abrirFiltros()"
     >
       <ion-icon aria-hidden="true" slot="icon-only" name="options-outline"></ion-icon>
     </ion-button>
+
+    @if (!ubicacionDesactivada() && sugerenciasAbiertas()) {
+      <app-sugerencias-parqueos
+        [parqueos]="cercanos()"
+        (elegir)="elegir($event)"
+      ></app-sugerencias-parqueos>
+    }
   </div>
 
-  <!-- Tarjeta informativa del acelerómetro -->
-<div class="tarjeta-sensor">
-  <div class="sensor-encabezado">
-    <strong>Sensor de movimiento</strong>
-    <span [class.sensor-activo]="movimiento.activo()">
-      {{ movimiento.activo() ? 'Activo' : 'Inactivo' }}
-    </span>
-  </div>
-
-  <div class="sensor-ejes">
-    <span>X: {{ movimiento.lectura().x | number: '1.1-1' }}</span>
-    <span>Y: {{ movimiento.lectura().y | number: '1.1-1' }}</span>
-    <span>Z: {{ movimiento.lectura().z | number: '1.1-1' }}</span>
-  </div>
-
-  @if (movimiento.sacudida()) {
-    <small>¡Sacudida detectada!</small>
+  @if (!ubicacionDesactivada()) {
+    <app-controles-mapa
+      class="controles-movimiento"
+      [visible]="visible()"
+      [conVerMas]="true"
+      (centrar)="centrarSolicitado()"
+      (verMas)="irATuUbicacion()"
+      (abrir)="cerrarPuntoAzul()"
+    ></app-controles-mapa>
   }
-</div>
+  <app-aviso-ubicacion-mapa
+    [style.--mapa-abajo]="altoPanelVisible() + 'px'"
+    [oculto]="avisoOculto()"
+    [resaltado]="avisoResaltado()"
+    [cerrable]="true"
+    (cerrar)="avisoCerrado.set(true)"
+  ></app-aviso-ubicacion-mapa>
 
   <div
     #panel
     class="panel-inferior"
     [class.bajado]="panelBajado()"
+    [class.sin-ubicacion]="ubicacionDesactivada()"
     [class.arrastrando]="arrastrePanel() !== null"
     [style.transform]="arrastrePanel()"
   >
-    <!-- Va pegado al panel, justo encima, para no tapar los marcadores (como Google Maps) -->
+    <!-- Va pegado al panel, justo encima, para no tapar el mapa -->
     <ion-button
       class="boton-redondo recentrar"
-      aria-label="Centrar mapa"
-      (click)="recentrarMapa({ animar: true })"
+      [attr.aria-label]="
+        ubicacionDesactivada() ? 'Activa la ubicación para centrar el mapa' : 'Centrar mapa'
+      "
+      (click)="centrarSolicitado()"
     >
       <ion-icon aria-hidden="true" slot="icon-only" name="navigate-outline"></ion-icon>
     </ion-button>
@@ -79,42 +93,69 @@
       type="button"
       class="agarradera"
       [attr.aria-label]="panelBajado() ? 'Subir el panel' : 'Bajar el panel'"
+      [attr.aria-expanded]="!ubicacionDesactivada() && !panelBajado()"
+      [disabled]="ubicacionDesactivada()"
       (click)="cambiarPanel(!panelBajado())"
-    ></button>
+    >
+      <span>{{ busqueda().trim() || hayFiltros() ? 'Resultados' : 'Cerca de aquí' }}</span>
+      @if (ubicacionDesactivada()) {
+        <small>Activa la ubicación para ver parqueos</small>
+      } @else if (panelBajado()) {
+        <small>{{ seleccionado()?.nombre ?? 'Selecciona un parqueo en el mapa' }}</small>
+      }
+    </button>
 
-    <app-tarjeta-parqueo [parqueo]="seleccionado()">
-      <ion-button
-        class="boton compacto"
-        [routerLink]="['/parqueo', seleccionado().id, 'como-llegar']"
-        (pointerdown)="$event.stopPropagation()"
+    @if (seleccionado(); as parqueo) {
+      <button
+        type="button"
+        class="cerrar"
+        [attr.aria-label]="'Cerrar ' + parqueo.nombre"
+        (click)="quitarSeleccion()"
       >
-        <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
-        Cómo llegar
-      </ion-button>
-    </app-tarjeta-parqueo>
+        <ion-icon aria-hidden="true" name="close-outline"></ion-icon>
+      </button>
+    }
 
-    <p class="panel-titulo">
-      {{ busqueda().trim() || hayFiltros() ? 'Resultados' : 'Cerca de aquí' }}
-    </p>
-    @if (cercanos().length > 0) {
-      <ion-list lines="none" class="cercanos">
-        @for (p of cercanos(); track p.id) {
-          <ion-item
-            button
-            detail="false"
-            [class.activo]="p.id === seleccionado().id"
-            (click)="elegir(p)"
-          >
-            <ion-icon aria-hidden="true" name="location-sharp" slot="start"></ion-icon>
-            <ion-label>{{ p.nombre }}</ion-label>
-            @if (p | distancia; as distancia) {
-              <ion-note slot="end">{{ distancia }}</ion-note>
-            }
-          </ion-item>
+    @if (!ubicacionDesactivada()) {
+      <div
+        class="panel-cuerpo"
+        [class.oculto]="panelBajado() && arrastrePanel() === null"
+        [attr.inert]="panelBajado() ? '' : null"
+      >
+        @if (seleccionado(); as parqueo) {
+          <app-tarjeta-parqueo [parqueo]="parqueo">
+            <ion-button
+              class="boton compacto"
+              [appConUbicacion]="['/parqueo', parqueo.id, 'como-llegar']"
+              (pointerdown)="$event.stopPropagation()"
+            >
+              <ion-icon aria-hidden="true" slot="start" name="navigate-outline"></ion-icon>
+              Cómo llegar
+            </ion-button>
+          </app-tarjeta-parqueo>
         }
-      </ion-list>
-    } @else {
-      <p class="sin-resultados">No hay parqueos que coincidan.</p>
+
+        @if (cercanos().length > 0) {
+          <ion-list lines="none" class="cercanos">
+            @for (p of cercanos(); track p.id) {
+              <ion-item
+                button
+                detail="false"
+                [class.activo]="p.id === seleccionado()?.id"
+                (click)="elegir(p)"
+              >
+                <ion-icon aria-hidden="true" name="location-sharp" slot="start"></ion-icon>
+                <ion-label>{{ p.nombre }}</ion-label>
+                @if (p | distancia; as distancia) {
+                  <ion-note slot="end">{{ distancia }}</ion-note>
+                }
+              </ion-item>
+            }
+          </ion-list>
+        } @else {
+          <p class="sin-resultados">No hay parqueos que coincidan.</p>
+        }
+      </div>
     }
   </div>
 </ion-content>

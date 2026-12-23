@@ -1,10 +1,10 @@
 :host {
   display: block;
-  background: var(--movird-white);
+  background: var(--movird-surface);
 }
 
 ion-toolbar {
-  --background: var(--movird-white);
+  --background: var(--movird-surface);
   --min-height: 56px;
   --padding-start: 16px;
   --padding-end: 8px;
@@ -120,10 +120,10 @@ ion-title {
   overflow-y: auto;
   border: 1px solid var(--movird-card-border);
   border-radius: var(--movird-radius-l);
-  background: var(--movird-white);
+  background: var(--movird-surface);
 
   ion-item {
-    --background: var(--movird-white);
+    --background: var(--movird-surface);
     --min-height: 64px;
     // El relleno derecho va fuera de la línea, así la línea termina 16 antes del borde
     --padding-start: 16px;

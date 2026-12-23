@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, UrlTree, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
+import { NavController } from '@ionic/angular/lazy';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { RutaFalsa, proveerRutaFalsa } from '../../testing/ruta-falsa';
@@ -91,8 +92,23 @@ describe('ComoLlegarPage', () => {
     ubicacion.estado.set('sin-permiso');
     fixture.detectChanges();
 
-    expect(distancia()).toBe('Activa tu ubicación para ver la distancia.');
+    expect(distancia()).toBe('Falta tu ubicación. Configuración');
   });
+
+  it.each(['sin-senal', 'error'] as const)(
+    'con %s ofrece intentar de nuevo, porque Configuración no lo resuelve',
+    (estado) => {
+      ubicacion.estado.set(estado);
+      fixture.detectChanges();
+
+      expect(distancia()).toContain('No pudimos encontrarte.');
+      const boton = pagina().querySelector<HTMLElement>('.distancia ion-button')!;
+      expect(boton.textContent?.trim()).toBe('Intentar de nuevo');
+      const antes = ubicacion.vecesPedida;
+      boton.click();
+      expect(ubicacion.vecesPedida).toBe(antes + 1);
+    },
+  );
 
   it('abre la ruta en Google Maps y en Waze hacia las coordenadas del parqueo', () => {
     const [googleMaps, waze] = Array.from(
@@ -107,15 +123,27 @@ describe('ComoLlegarPage', () => {
     expect(iconosSinOcultar(pagina())).toEqual([]);
   });
 
-  it('«Seguir en MoviRD» abre Siguiendo para este parqueo', () => {
-    const router = TestBed.inject(Router);
-    const navegar = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+  it('«Seguir en MoviRD» abre Siguiendo para este parqueo', async () => {
+    const navegar = vi
+      .spyOn(TestBed.inject(NavController), 'navigateForward')
+      .mockResolvedValue(true);
     const boton = pagina().querySelector<HTMLElement>('.seguir')!;
 
     boton.click();
 
     expect(boton.textContent?.trim()).toBe('Seguir en MoviRD');
-    expect(router.serializeUrl(navegar.mock.calls[0][0] as UrlTree)).toBe('/parqueo/2/siguiendo');
+    await fixture.whenStable();
+    expect(navegar).toHaveBeenCalledWith(['/parqueo', 2, 'siguiendo']);
+  });
+
+  it('al bajar la hoja se esconden las otras apps, no «Seguir en MoviRD»', () => {
+    pagina().querySelector<HTMLElement>('app-agarradera-hoja button')!.click();
+    fixture.detectChanges();
+
+    const plegable = pagina().querySelector('.plegable')!;
+    expect(plegable.hasAttribute('inert')).toBe(true);
+    expect(plegable.querySelector('.apps')).not.toBeNull();
+    expect(plegable.querySelector('.seguir')).toBeNull();
   });
 
   it('sigue tu ubicación solo mientras se ve la pantalla', () => {

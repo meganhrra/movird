@@ -10,7 +10,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
-    "format": "prettier --write src"
+    "format": "prettier --write src",
+    "format:check": "prettier --check src"
   },
   "private": true,
   "dependencies": {
@@ -28,6 +29,7 @@
     "@capacitor/device": "^9.0.2",
     "@capacitor/geolocation": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "9.1.0",
     "@capacitor/keyboard": "^9.0.0",
     "@capacitor/motion": "^9.0.2",
     "@capacitor/network": "^9.0.0",

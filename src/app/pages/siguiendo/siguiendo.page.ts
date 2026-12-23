@@ -35,8 +35,10 @@ import {
 } from '../../data/navegacion';
 import { Coordenadas, PARQUEOS, Parqueo, buscarParqueo } from '../../data/parqueos';
 import { PantallaService } from '../../services/pantalla.service';
+import { MovimientoService } from '../../services/movimiento.service';
 import { RelojService } from '../../services/reloj.service';
 import { Ruta, RutaService } from '../../services/ruta.service';
+import { esProblemaUbicacion } from '../../components/problema-ubicacion/problema-ubicacion.component';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { VibracionService } from '../../services/vibracion.service';
 import { VozService } from '../../services/voz.service';
@@ -83,13 +85,19 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   private voz = inject(VozService);
   private pantalla = inject(PantallaService);
   private vibracion = inject(VibracionService);
+  private movimiento = inject(MovimientoService);
+  protected visible = signal(false);
 
   readonly tu = this.ubicacion.posicion;
+  readonly problemaUbicacion = computed(() => esProblemaUbicacion(this.ubicacion.estado()));
   readonly ruta = signal<Ruta | null>(null);
   readonly buscandoRuta = signal(false);
   // Si la persona movió el mapa con el dedo, ya no la sigue hasta que toque "Volver a centrar"
   readonly movido = signal(false);
   readonly listaAbierta = signal(false);
+  readonly hojaBajada = signal(false);
+  // Si aún no se sabe dónde está la persona, arriba no hay nada que dejar a la vista
+  readonly sePuedeBajar = computed(() => !!this.tu() || !this.problemaUbicacion());
   readonly vozActiva = this.voz.activa;
   // Al llegar, la hoja pregunta si había espacio; si no, muestra otros parqueos cerca
   readonly llegada = signal<'pregunta' | 'otros' | null>(null);
@@ -206,9 +214,10 @@ export class SiguiendoPage implements OnInit, OnDestroy {
     return i ? `${i.accion} ${i.calle}` : '';
   });
 
+  // Solo con ruta: acompaña al tiempo que falta, que se calcula con esa posición
   readonly enVivo = computed(() => {
     const tu = this.tu();
-    return tu && this.ubicacion.estado() === 'en-vivo'
+    return tu && this.avance() && this.ubicacion.estado() === 'en-vivo'
       ? `En vivo · ±${Math.round(tu.precision)} m`
       : null;
   });
@@ -351,6 +360,8 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   }
 
   ionViewWillEnter() {
+    this.visible.set(true);
+    this.movimiento.reanudar();
     this.detenerRastreo = this.ubicacion.seguir(CADA_MS);
     void this.pantalla.mantenerEncendida();
   }
@@ -362,6 +373,8 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   }
 
   ionViewWillLeave() {
+    this.visible.set(false);
+    void this.movimiento.detener();
     this.cancelarEsperaLlegada();
     this.detenerRastreo?.();
     this.voz.callar();
@@ -369,6 +382,9 @@ export class SiguiendoPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    if (this.visible()) {
+      void this.movimiento.detener();
+    }
     this.cancelarEsperaLlegada();
     this.observador?.disconnect();
     this.mapa()?.remove();
@@ -472,7 +488,7 @@ export class SiguiendoPage implements OnInit, OnDestroy {
     const corrimiento = alto / 2 - (libreArriba + libreAbajo) / 2;
     const punto = mapa.project(aLatLng(tu.coordenadas), ZOOM_SIGUIENDO).add([0, corrimiento]);
     mapa.setView(mapa.unproject(punto, ZOOM_SIGUIENDO), ZOOM_SIGUIENDO, {
-      animate: this.yaCentrado,
+      animate: this.yaCentrado && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     });
     this.yaCentrado = true;
   }

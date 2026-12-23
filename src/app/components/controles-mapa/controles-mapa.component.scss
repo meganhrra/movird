@@ -1,0 +1,83 @@
+:host {
+  display: block;
+  width: max-content;
+  pointer-events: none;
+}
+
+.medidores {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+}
+
+.medidor-velocidad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--movird-surface-rgb), 0.9);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--movird-shadow-float);
+  color: var(--movird-ink);
+}
+
+.medidor-velocidad {
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--movird-radius-pill);
+  font-size: 13px;
+  white-space: nowrap;
+
+  ion-icon {
+    color: var(--movird-red);
+    font-size: 18px;
+  }
+
+  strong {
+    font-family: 'Manrope', sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+}
+
+.ventana-sensor {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+
+  // Con el teléfono acostado no cabe debajo
+  @media (max-height: 520px) {
+    top: 0;
+    right: calc(100% + 8px);
+  }
+}
+
+.aviso-movimiento {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  max-width: min(224px, calc(100vw - 32px));
+  pointer-events: none;
+
+  span {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: var(--movird-radius-m);
+    background: rgba(var(--movird-surface-rgb), 0.97);
+    box-shadow: var(--movird-shadow-float);
+    color: var(--movird-ink);
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 500;
+  }
+
+  ion-icon {
+    flex: none;
+    color: var(--movird-red-dark);
+    font-size: 15px;
+  }
+}

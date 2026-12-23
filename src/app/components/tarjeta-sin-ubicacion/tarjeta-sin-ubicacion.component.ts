@@ -1,8 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
-import { IonicModule } from '@ionic/angular/lazy';
+import { IonicModule, NavController } from '@ionic/angular/lazy';
 import { addIcons } from 'ionicons';
-import { locateOutline } from 'ionicons/icons';
-import { BluetoothService } from '../../services/bluetooth.service';
+import { locateOutline, refreshOutline, settingsOutline } from 'ionicons/icons';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { PROBLEMAS_UBICACION } from '../problema-ubicacion/problema-ubicacion.component';
 
@@ -17,39 +16,33 @@ import { PROBLEMAS_UBICACION } from '../problema-ubicacion/problema-ubicacion.co
 })
 export class TarjetaSinUbicacionComponent {
   protected ubicacion = inject(UbicacionService);
-  private bluetooth = inject(BluetoothService);
+  private nav = inject(NavController);
 
   protected readonly buscando = computed(() => this.ubicacion.estado() === 'buscando');
+  // Los problemas se anuncian al lector de pantalla; la invitación a activarla, no
+  protected readonly problema = computed(() => this.ubicacion.estado() in PROBLEMAS_UBICACION);
 
   // Antes de pedir la ubicación (inactivo) y en cada problema
   protected readonly texto = computed(
     () =>
       PROBLEMAS_UBICACION[this.ubicacion.estado()] ?? {
         titulo: 'Activa tu ubicación',
-        ayuda: 'Así ves qué tan lejos queda cada parqueo. MoviRD no la guarda.',
-        accion: 'activar' as const,
+        ayuda: 'Así ves qué tan lejos queda cada parqueo.',
+        accion: 'configuracion' as const,
       },
   );
 
-  protected readonly boton = computed(() => {
-    switch (this.texto().accion) {
-      case 'abrir-ajustes':
-        // En el navegador no hay ajustes que abrir
-        return this.bluetooth.disponible ? 'Abrir ajustes' : null;
-      case 'reintentar':
-        return 'Intentar de nuevo';
-      default:
-        return 'Activar';
-    }
-  });
+  protected readonly boton = computed(() =>
+    this.texto().accion === 'reintentar' ? 'Intentar de nuevo' : 'Configuración',
+  );
 
   constructor() {
-    addIcons({ locateOutline });
+    addIcons({ locateOutline, refreshOutline, settingsOutline });
   }
 
   protected accion() {
-    if (this.texto().accion === 'abrir-ajustes') {
-      void this.bluetooth.abrirPermisos();
+    if (this.texto().accion === 'configuracion') {
+      void this.nav.navigateForward('/configuracion', { queryParams: { acceso: 'ubicacion' } });
     } else {
       void this.ubicacion.pedir();
     }

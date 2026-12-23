@@ -21,42 +21,20 @@ describe('ProblemaBluetoothComponent', () => {
     fixture = TestBed.createComponent(ProblemaBluetoothComponent);
   });
 
-  it('con el Bluetooth apagado lleva a los ajustes de Bluetooth', () => {
-    fixture.componentRef.setInput('estado', 'apagado');
+  it.each([
+    ['apagado', 'bluetooth'],
+    ['sin-permiso', 'bluetooth'],
+    ['desactivado', 'bluetooth'],
+    ['ubicacion-apagada', 'ubicacion'],
+  ] as const)('con %s dirige a Configuración', (estado, acceso) => {
+    const configurar = vi.fn();
+    fixture.componentInstance.configurar.subscribe(configurar);
+    fixture.componentRef.setInput('estado', estado);
     fixture.detectChanges();
-
+    expect(botones()).toHaveLength(1);
     botones()[0].click();
-
-    expect(plugin.llamo('openBluetoothSettings')).toBe(true);
-  });
-
-  it('sin permiso lleva a los ajustes de la app', () => {
-    fixture.componentRef.setInput('estado', 'sin-permiso');
-    fixture.detectChanges();
-
-    botones()[0].click();
-
-    expect(plugin.llamo('openAppSettings')).toBe(true);
-  });
-
-  it('con la ubicación apagada lleva a los ajustes de ubicación', () => {
-    fixture.componentRef.setInput('estado', 'ubicacion-apagada');
-    fixture.detectChanges();
-
-    botones()[0].click();
-
-    expect(plugin.llamo('openLocationSettings')).toBe(true);
-  });
-
-  it('avisa a la pantalla cuando el usuario quiere intentar de nuevo', () => {
-    const reintentar = vi.fn();
-    fixture.componentInstance.reintentar.subscribe(reintentar);
-    fixture.componentRef.setInput('estado', 'apagado');
-    fixture.detectChanges();
-
-    botones()[1].click();
-
-    expect(reintentar).toHaveBeenCalled();
+    expect(configurar).toHaveBeenCalledWith(acceso);
+    expect(plugin.llamo('openAppSettings')).toBe(false);
   });
 
   it('si el teléfono no es compatible no ofrece intentar de nuevo', () => {

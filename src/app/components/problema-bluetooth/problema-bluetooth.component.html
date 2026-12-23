@@ -3,32 +3,28 @@
   <h2>{{ titulo() }}</h2>
 
   @switch (estado()) {
+    @case ('desactivado') {
+      <p>Actívalo para compartir parqueos.</p>
+    }
     @case ('apagado') {
-      <ion-button fill="outline" class="boton" (click)="bluetooth.abrirAjustesBluetooth()">
-        <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
-        Abrir ajustes
-      </ion-button>
+      <p>Enciéndelo en los ajustes del teléfono.</p>
     }
     @case ('sin-permiso') {
       <p>Solo se usa para enviar y recibir parqueos.</p>
-      <ion-button fill="outline" class="boton" (click)="bluetooth.abrirPermisos()">
-        <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
-        Abrir ajustes
-      </ion-button>
     }
     @case ('ubicacion-apagada') {
-      <p>Android la necesita para buscar por Bluetooth. MoviRD no guarda tu ubicación.</p>
-      <ion-button fill="outline" class="boton" (click)="bluetooth.abrirAjustesUbicacion()">
-        <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
-        Abrir ajustes
-      </ion-button>
+      <p>Android la necesita para buscar teléfonos por Bluetooth.</p>
     }
   }
 
   @if (estado() !== 'no-compatible') {
-    <ion-button fill="clear" class="boton compacto" (click)="reintentar.emit()">
-      <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
-      Intentar de nuevo
+    <ion-button
+      fill="outline"
+      class="boton"
+      (click)="configurar.emit(estado() === 'ubicacion-apagada' ? 'ubicacion' : 'bluetooth')"
+    >
+      <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+      Configuración
     </ion-button>
   }
 </div>

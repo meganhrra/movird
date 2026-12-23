@@ -1,0 +1,86 @@
+:host {
+  display: block;
+  height: 100%;
+  --acceso-top: max(var(--ion-safe-area-top, 0px), 32px);
+}
+.acceso-contenido {
+  --background: var(--movird-cream);
+}
+.bienvenida {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--movird-coral);
+}
+.bienvenida-mapa {
+  flex: 1;
+  min-height: 360px;
+  position: relative;
+  overflow: hidden;
+}
+.bienvenida-marca {
+  position: absolute;
+  top: calc(var(--acceso-top) + 20px);
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff;
+  font:
+    800 22px 'Manrope',
+    sans-serif;
+  letter-spacing: -0.7px;
+  img {
+    transform: rotate(-45deg);
+    max-width: none;
+  }
+}
+.bienvenida-panel {
+  position: relative;
+  padding: 32px 16px max(32px, var(--ion-safe-area-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: var(--movird-cream);
+  box-shadow: 0 -6px 10px #73211a14;
+  h1 {
+    font:
+      600 26px/1.4 'Manrope',
+      sans-serif;
+    margin: 8px 0 10px;
+    color: var(--movird-ink);
+    span {
+      color: var(--movird-red);
+    }
+  }
+}
+.bienvenida-ciudad {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  color: var(--movird-red);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.bienvenida-descripcion {
+  margin: 0 0 28px;
+  color: var(--movird-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.bienvenida-acciones {
+  display: grid;
+  gap: 12px;
+  .accion-inactiva {
+    opacity: 1;
+  }
+  .enlace-acceso {
+    --color: var(--movird-red);
+    margin-top: -8px;
+  }
+}
+
+@media (min-width: 600px) {
+  .bienvenida {
+    max-width: 480px;
+    margin: auto;
+  }
+}

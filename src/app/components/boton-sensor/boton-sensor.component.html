@@ -1,0 +1,14 @@
+<button
+  type="button"
+  class="boton-sensor"
+  [class.activo]="activo()"
+  [attr.aria-expanded]="abierto()"
+  [attr.aria-busy]="solicitando()"
+  [disabled]="solicitando()"
+  [attr.aria-label]="etiqueta()"
+  [title]="etiqueta()"
+  (click)="pulsar.emit()"
+>
+  <ion-icon name="pulse-outline" aria-hidden="true"></ion-icon>
+  <span class="estado-sensor" aria-hidden="true"></span>
+</button>

@@ -8,7 +8,7 @@
         Buscando tu ubicación…
       </p>
     } @else {
-      <div class="textos">
+      <div class="textos" [attr.role]="problema() ? 'alert' : null">
         <h2>{{ texto().titulo }}</h2>
         <p>{{ texto().ayuda }}</p>
       </div>
@@ -16,7 +16,12 @@
   </div>
 
   @if (!buscando() && boton(); as etiqueta) {
-    <ion-button fill="outline" class="boton compacto" (click)="accion()">
+    <ion-button class="boton compacto" (click)="accion()">
+      <ion-icon
+        aria-hidden="true"
+        slot="start"
+        [name]="texto().accion === 'reintentar' ? 'refresh-outline' : 'settings-outline'"
+      ></ion-icon>
       {{ etiqueta }}
     </ion-button>
   }

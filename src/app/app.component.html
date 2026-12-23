@@ -1,6 +1,6 @@
 <ion-app>
-  <ion-split-pane contentId="main-content" when="md">
-    <ion-menu contentId="main-content" type="overlay">
+  <ion-split-pane contentId="main-content" when="md" [disabled]="!menuDisponible()">
+    <ion-menu contentId="main-content" type="overlay" [disabled]="!menuDisponible()">
       <ion-header class="ion-no-border">
         <ion-toolbar class="menu-toolbar">
           <div class="logo">
@@ -18,25 +18,38 @@
       </ion-header>
 
       <ion-content>
-        <p class="menu-kicker">Explora</p>
-        <ion-list lines="none">
-          @for (p of appPages; track p.url) {
-            <ion-menu-toggle [autoHide]="false">
-              <ion-item
-                button
-                detail="false"
-                routerDirection="root"
-                [routerLink]="[p.url]"
-                routerLinkActive="selected"
-              >
-                <div class="menu-icon" slot="start">
-                  <ion-icon aria-hidden="true" [name]="p.icon + '-outline'"></ion-icon>
-                </div>
-                <ion-label>{{ p.title }}</ion-label>
-              </ion-item>
-            </ion-menu-toggle>
+        <nav class="menu-secciones" aria-label="Navegación principal">
+          @for (seccion of menuSections; track seccion.id) {
+            <section
+              class="menu-seccion"
+              [class.configuracion]="seccion.id === 'configuracion'"
+              [attr.aria-labelledby]="seccion.title ? 'menu-' + seccion.id : null"
+            >
+              @if (seccion.title) {
+                <h2 class="menu-kicker" [id]="'menu-' + seccion.id">{{ seccion.title }}</h2>
+              }
+              <ion-list lines="none">
+                @for (p of seccion.pages; track p.url) {
+                  <ion-menu-toggle [autoHide]="false">
+                    <ion-item
+                      button
+                      detail="false"
+                      routerDirection="root"
+                      [routerLink]="[p.url]"
+                      routerLinkActive="selected"
+                      ariaCurrentWhenActive="page"
+                    >
+                      <div class="menu-icon" slot="start">
+                        <ion-icon aria-hidden="true" [name]="p.icon + '-outline'"></ion-icon>
+                      </div>
+                      <ion-label>{{ p.title }}</ion-label>
+                    </ion-item>
+                  </ion-menu-toggle>
+                }
+              </ion-list>
+            </section>
           }
-        </ion-list>
+        </nav>
       </ion-content>
     </ion-menu>
 

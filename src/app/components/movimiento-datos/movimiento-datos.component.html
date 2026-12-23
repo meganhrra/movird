@@ -1,0 +1,96 @@
+<section class="movimiento-datos" aria-labelledby="titulo-movimiento">
+  <div class="sensor-encabezado">
+    <h2 id="titulo-movimiento">Movimiento</h2>
+    <app-estado-sensor [conDatos]="!!lecturaMostrada()"></app-estado-sensor>
+  </div>
+
+  <div class="tarjeta-sensor">
+    @if (lecturaMostrada(); as lectura) {
+      <div class="sensor-resumen">
+        <span class="sensor-icono"
+          ><ion-icon name="pulse-outline" aria-hidden="true"></ion-icon
+        ></span>
+        <div class="sensor-medicion">
+          <p class="sensor-etiqueta">Aceleración total</p>
+          <strong class="aceleracion-total"
+            >{{ intensidadMostrada() | number: '1.1-1' }} <span>m/s²</span></strong
+          >
+        </div>
+        <span class="sensor-frecuencia">Cada 3 s</span>
+      </div>
+      <p class="sensor-explicacion">Incluye la gravedad, cerca de 9.8 m/s² en reposo.</p>
+
+      <div class="ejes-detalle">
+        <p class="ejes-titulo">Aceleración por eje <span>m/s²</span></p>
+        <dl class="sensor-ejes" aria-label="Aceleración por eje en metros por segundo al cuadrado">
+          <div>
+            <dt><span>X</span> Lateral</dt>
+            <dd>{{ lectura.x | number: '1.1-1' }}</dd>
+          </div>
+          <div>
+            <dt><span>Y</span> Vertical</dt>
+            <dd>{{ lectura.y | number: '1.1-1' }}</dd>
+          </div>
+          <div>
+            <dt><span>Z</span> Profundidad</dt>
+            <dd>{{ lectura.z | number: '1.1-1' }}</dd>
+          </div>
+        </dl>
+      </div>
+    } @else {
+      <div class="sensor-resumen">
+        <span class="sensor-icono"
+          ><ion-icon name="pulse-outline" aria-hidden="true"></ion-icon
+        ></span>
+        <div class="sensor-medicion">
+          <strong class="sensor-nombre">Acelerómetro</strong>
+          <p class="sensor-explicacion">
+            @if (movimiento.solicitando()) {
+              Activando sensor…
+            } @else if (movimiento.activo()) {
+              Esperando la primera medición.
+            } @else {
+              {{
+                movimiento.error() ??
+                  'Sacude el teléfono dos veces para actualizar tu ubicación o centrar el mapa.'
+              }}
+            }
+          </p>
+        </div>
+      </div>
+    }
+
+    @if (movimiento.activo()) {
+      <div class="sensor-gesto" [class.detectada]="movimiento.sacudida()" role="status">
+        <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+        <span>{{
+          movimiento.sacudida()
+            ? 'Sacudida detectada'
+            : 'Sacude dos veces para actualizar tu ubicación.'
+        }}</span>
+      </div>
+    } @else if (movimiento.habilitado() && !movimiento.solicitando()) {
+      <ion-button
+        fill="clear"
+        size="small"
+        class="gestionar-acceso"
+        aria-label="Activar el sensor de movimiento"
+        (click)="movimiento.activar()"
+      >
+        <ion-icon aria-hidden="true" slot="start" name="pulse-outline"></ion-icon>
+        Activar
+      </ion-button>
+    } @else if (!movimiento.solicitando()) {
+      <ion-button
+        fill="clear"
+        size="small"
+        class="gestionar-acceso"
+        aria-label="Configuración del sensor de movimiento"
+        (click)="gestionar.emit()"
+      >
+        <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+        Configuración
+      </ion-button>
+    }
+  </div>
+</section>

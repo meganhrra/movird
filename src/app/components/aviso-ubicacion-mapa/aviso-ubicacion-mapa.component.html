@@ -1,0 +1,39 @@
+@if (!oculto() && (problema() || buscando())) {
+  <div class="capa" animate.enter="movird-fundido-entrada" animate.leave="movird-fundido-salida">
+    <section class="aviso" [class.resaltado]="resaltado()">
+      @if (problema(); as p) {
+        <span class="icono"><ion-icon name="locate-outline" aria-hidden="true"></ion-icon></span>
+        <div role="alert">
+          <h2>{{ p.titulo }}</h2>
+          <p>{{ p.ayuda }}</p>
+        </div>
+        @if (p.accion === 'configuracion') {
+          <ion-button
+            class="boton compacto"
+            expand="block"
+            routerLink="/configuracion"
+            [queryParams]="{ acceso: 'ubicacion' }"
+          >
+            <ion-icon aria-hidden="true" slot="start" name="settings-outline"></ion-icon>
+            Configuración
+          </ion-button>
+        } @else {
+          <ion-button class="boton compacto" expand="block" (click)="reintentar()">
+            <ion-icon aria-hidden="true" slot="start" name="refresh-outline"></ion-icon>
+            Intentar de nuevo
+          </ion-button>
+          @if (cerrable()) {
+            <button type="button" class="cerrar" aria-label="Cerrar aviso" (click)="cerrar.emit()">
+              <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+            </button>
+          }
+        }
+      } @else {
+        <p class="buscando" role="status">
+          <ion-spinner name="crescent" aria-hidden="true"></ion-spinner>
+          Buscando tu ubicación…
+        </p>
+      }
+    </section>
+  </div>
+}

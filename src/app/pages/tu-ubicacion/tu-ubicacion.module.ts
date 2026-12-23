@@ -7,6 +7,8 @@ import { TuUbicacionPageRoutingModule } from './tu-ubicacion-routing.module';
 import { TuUbicacionPage } from './tu-ubicacion.page';
 import { ProblemaUbicacionComponent } from '../../components/problema-ubicacion/problema-ubicacion.component';
 import { SharedModule } from '../../shared/shared-module';
+import { MiniMapaUbicacionComponent } from '../../components/mini-mapa-ubicacion/mini-mapa-ubicacion.component';
+import { MovimientoDatosComponent } from '../../components/movimiento-datos/movimiento-datos.component';
 
 @NgModule({
   imports: [
@@ -14,6 +16,8 @@ import { SharedModule } from '../../shared/shared-module';
     IonicModule,
     TuUbicacionPageRoutingModule,
     ProblemaUbicacionComponent,
+    MovimientoDatosComponent,
+    MiniMapaUbicacionComponent,
     SharedModule,
   ],
   declarations: [TuUbicacionPage],

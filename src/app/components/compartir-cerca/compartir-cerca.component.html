@@ -29,7 +29,10 @@
   </ng-template>
 
   @if (hayProblema()) {
-    <app-problema-bluetooth [estado]="estado()" (reintentar)="buscar()"></app-problema-bluetooth>
+    <app-problema-bluetooth
+      [estado]="estado()"
+      (configurar)="gestionarPermiso($event)"
+    ></app-problema-bluetooth>
   } @else {
     @switch (estado()) {
       @case ('enviado') {
@@ -41,6 +44,7 @@
           <ng-container *ngTemplateOutlet="tarjetita"></ng-container>
           <ion-button expand="block" class="boton" (click)="cerrar()">Listo</ion-button>
           <ion-button expand="block" fill="clear" class="boton" (click)="buscar()">
+            <ion-icon aria-hidden="true" slot="start" name="paper-plane-outline"></ion-icon>
             Enviar a otro teléfono
           </ion-button>
         </div>

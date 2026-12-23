@@ -1,0 +1,34 @@
+<div class="medidores">
+  <app-boton-sensor
+    [activo]="movimiento.activo()"
+    [solicitando]="movimiento.solicitando()"
+    [abierto]="abierta()"
+    [etiqueta]="'Sensor de movimiento, ' + (movimiento.activo() ? 'activado' : 'desactivado')"
+    (pulsar)="pulsarSensor()"
+  ></app-boton-sensor>
+  @if (mostrarVelocidad()) {
+    <div class="medidor-velocidad" [attr.aria-label]="'Velocidad actual: ' + velocidadTexto()">
+      <ion-icon name="speedometer-outline" aria-hidden="true"></ion-icon>
+      <strong>{{ velocidadTexto() }}</strong>
+    </div>
+  }
+</div>
+
+@if (abierta()) {
+  <app-ventana-sensor
+    class="ventana-sensor"
+    [conVerMas]="conVerMas()"
+    animate.enter="movird-entrada"
+    animate.leave="movird-salida"
+    (verMas)="verMas.emit()"
+  ></app-ventana-sensor>
+}
+
+<div class="aviso-movimiento" role="status">
+  @if (visible() && movimiento.sacudida()) {
+    <span class="aviso-sacudida" animate.enter="movird-entrada" animate.leave="movird-salida">
+      <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+      Sacudida · Mapa centrado
+    </span>
+  }
+</div>

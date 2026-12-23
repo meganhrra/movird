@@ -24,3 +24,6 @@ if (!globalThis.ResizeObserver) {
     disconnect() {}
   };
 }
+
+// Lo que una prueba guarda no debe llegar a la siguiente
+beforeEach(() => localStorage.clear());

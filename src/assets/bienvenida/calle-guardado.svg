@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="394.468" height="150" viewBox="0 0 394.468 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Calle" clip-path="url(#clip0_0_26)">
+<path id="Trazo" d="M47.2614 42.6403C73.8687 29.8106 115.187 20.9157 162.126 17.9123C209.066 14.909 257.782 18.0432 297.557 26.6255C337.332 35.2078 364.908 48.5352 374.22 63.6758C383.531 78.8164 373.814 94.5299 347.207 107.36" stroke-width="33.6" stroke="white" stroke-opacity="0.25"/>
+<g id="Ruta" clip-path="url(#clip1_0_26)">
+<path id="Guiones" d="M160.242 47.3H163.782M318.029 47.3H314.489M168.839 47.3H175.919M180.977 47.3H188.057M193.114 47.3H200.194M205.252 47.3H212.332M217.389 47.3H224.469M229.526 47.3H236.607M241.664 47.3H248.744M253.801 47.3H260.882M265.939 47.3H273.019M278.076 47.3H285.157M290.214 47.3H297.294M302.351 47.3H309.432" stroke-width="2.4" stroke="white" stroke-opacity="0.72"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_26">
+<rect width="394.468" height="150" fill="white"/>
+</clipPath>
+<clipPath id="clip1_0_26">
+<rect width="157.787" height="3" fill="white" transform="translate(160.242 47)"/>
+</clipPath>
+</defs>
+</svg>

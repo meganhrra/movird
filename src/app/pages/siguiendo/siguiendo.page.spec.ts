@@ -1,3 +1,4 @@
+import { DialogoPermisosService } from '../../services/dialogo-permisos.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NavController } from '@ionic/angular/lazy';
@@ -5,6 +6,7 @@ import * as L from 'leaflet';
 import { distanciaMetros } from '../../data/geo';
 import { Coordenadas } from '../../data/parqueos';
 import { RelojService } from '../../services/reloj.service';
+import { MovimientoService, PLUGIN_MOVIMIENTO } from '../../services/movimiento.service';
 import { UbicacionService } from '../../services/ubicacion.service';
 import { iconosSinOcultar } from '../../testing/accesibilidad';
 import { proveerAlmacenamientoFalso } from '../../testing/almacenamiento-falso';
@@ -54,6 +56,7 @@ describe('SiguiendoPage', () => {
     TestBed.configureTestingModule({
       imports: [SiguiendoPageModule],
       providers: [
+        { provide: DialogoPermisosService, useValue: { confirmar: async () => true } },
         provideRouter([]),
         proveerUbicacionFalsa(),
         proveerRutaFalsa(rutas),
@@ -61,6 +64,13 @@ describe('SiguiendoPage', () => {
         proveerPantallaFalsa(pantalla),
         proveerVibracionFalsa(vibracion),
         proveerAlmacenamientoFalso(),
+        {
+          provide: PLUGIN_MOVIMIENTO,
+          useValue: {
+            pedirPermiso: async () => 'granted',
+            escuchar: async () => ({ remove: async () => undefined }),
+          },
+        },
         {
           provide: NavController,
           useValue: { navigateBack: volver, navigateForward: avanzar, navigateRoot: aLaRaiz },
@@ -89,6 +99,55 @@ describe('SiguiendoPage', () => {
     expect(pagina().querySelector('.indicacion')).toBeNull();
   });
 
+  it.each([
+    ['sin-senal', 'No pudimos encontrar tu ubicación', 'Intentar de nuevo'],
+    ['error', 'Algo falló al buscar tu ubicación', 'Intentar de nuevo'],
+    ['sin-permiso', 'Falta el permiso', 'Configuración'],
+    ['apagada', 'Ubicación apagada', 'Configuración'],
+  ] as const)(
+    'con %s no dice que está buscando: avisa y ofrece cómo seguir',
+    (estado, titulo, boton) => {
+      ubicacion.estado.set(estado);
+      fixture.detectChanges();
+
+      expect(pagina().querySelector('.hoja .titulo')).toBeNull();
+      expect(texto('app-aviso-ubicacion-mapa')).toContain(titulo);
+      expect(texto('app-aviso-ubicacion-mapa ion-button')).toBe(boton);
+      expect(pagina().querySelector('app-aviso-ubicacion-mapa .cerrar')).toBeNull();
+      expect(pagina().querySelector('.hoja app-tarjeta-sin-ubicacion')).toBeNull();
+      expect(texto('.destino .nombre')).toBe('Parqueo Centro');
+    },
+  );
+
+  it('la hoja se baja para ver más mapa y deja a la vista cuánto falta', async () => {
+    await estarEn(EN_LAS_CARRERAS);
+    const plegable = () => pagina().querySelector('.hoja .plegable')!;
+    expect(plegable().hasAttribute('inert')).toBe(false);
+
+    pagina().querySelector<HTMLElement>('app-agarradera-hoja button')!.click();
+    fixture.detectChanges();
+
+    expect(plegable().hasAttribute('inert')).toBe(true);
+    expect(plegable().textContent).toContain('Terminar');
+    expect(plegable().querySelector('.titulo')).toBeNull();
+    expect(texto('.hoja .titulo')).not.toBe('');
+  });
+
+  it('si se pierde la señal en el camino, avisa en la hoja sin tapar la ruta, y al volver sigue la guía', async () => {
+    await estarEn(EN_LAS_CARRERAS);
+    const antes = texto('.hoja .titulo');
+    ubicacion.estado.set('sin-senal');
+    fixture.detectChanges();
+    expect(pagina().querySelector('.hoja .titulo')).toBeNull();
+    expect(pagina().querySelector('.hoja app-tarjeta-sin-ubicacion')).not.toBeNull();
+    expect(pagina().querySelector('app-aviso-ubicacion-mapa .aviso')).toBeNull();
+
+    await estarEn(EN_LAS_CARRERAS);
+
+    expect(pagina().querySelector('.hoja app-tarjeta-sin-ubicacion')).toBeNull();
+    expect(texto('.hoja .titulo')).toBe(antes);
+  });
+
   it('pide la ruta desde donde estás hasta el parqueo', async () => {
     await estarEn(EN_LAS_CARRERAS);
 
@@ -106,6 +165,37 @@ describe('SiguiendoPage', () => {
     expect(texto('.indicacion .distancia')).toBe('200 m');
     expect(texto('.indicacion .accion')).toBe('Gira a la izquierda');
     expect(texto('.indicacion .calle')).toBe('Av. Juan Pablo Duarte');
+  });
+
+  it('muestra la velocidad y permite volver a seguir la ruta con una sacudida', async () => {
+    const paginaSiguiendo = fixture.componentInstance;
+    paginaSiguiendo.ionViewWillEnter();
+    await estarEn(EN_LAS_CARRERAS);
+    ubicacion.posicion.set({
+      ...posicionDePrueba(EN_LAS_CARRERAS),
+      velocidad: 12.5,
+      hora: Date.now(),
+    });
+    fixture.detectChanges();
+    expect(texto('.medidor-velocidad')).toBe('45 km/h');
+
+    const boton = pagina().querySelector<HTMLButtonElement>('.boton-sensor')!;
+    boton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    // En camino no hay «Ver más»: sacaría a la persona de la ruta
+    expect(pagina().querySelector('app-ventana-sensor dl')).not.toBeNull();
+    expect(pagina().querySelector('app-ventana-sensor .accion')).toBeNull();
+
+    paginaSiguiendo.movido.set(true);
+    const movimiento = TestBed.inject(MovimientoService);
+    movimiento.sacudida.set(true);
+    movimiento.sacudidasDetectadas.update((cantidad) => cantidad + 1);
+    fixture.detectChanges();
+    expect(paginaSiguiendo.movido()).toBe(false);
+    expect(texto('.aviso-sacudida')).toBe('Sacudida · Mapa centrado');
+    paginaSiguiendo.ionViewWillLeave();
+    expect(movimiento.activo()).toBe(false);
   });
 
   it('abajo, cuánto falta, a qué hora llegas y la precisión del GPS', async () => {
@@ -203,6 +293,7 @@ describe('SiguiendoPage', () => {
       expect(texto('.indicacion .calle')).toBe('En línea recta');
       expect(texto('.hoja .titulo')).toBe('No se pudo cargar la ruta');
       expect(texto('.hoja .detalle')).toBe('Te guiamos en línea recta mientras tanto.');
+      expect(pagina().querySelector('.en-vivo')).toBeNull();
       expect(pagina().querySelector('path.linea-recta')).not.toBeNull();
     });
 

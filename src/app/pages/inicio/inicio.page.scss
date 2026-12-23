@@ -1,16 +1,3 @@
-.avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--movird-coral-soft);
-  color: var(--movird-red-dark);
-  font-size: 12px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .ciudad {
   margin: 0;
   color: var(--movird-red);
@@ -122,11 +109,15 @@ ion-fab {
 }
 
 .fab-ubicacion {
-  --background: var(--movird-red);
+  --background: var(--movird-red-fill);
   --color: var(--movird-white);
 }
 
 // Entre el título "Opciones para ti" y la lista
 .sin-ubicacion {
   margin-bottom: 16px;
+}
+
+.sin-ubicacion.opciones-bloqueadas {
+  margin-bottom: 72px;
 }
