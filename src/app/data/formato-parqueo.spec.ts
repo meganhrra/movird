@@ -13,6 +13,8 @@ import { PARQUEOS } from './parqueos';
 
 const centro = PARQUEOS[0]; // las 24 horas
 const calleDelSol = PARQUEOS[1]; // 7:00 a. m. – 10:00 p. m.
+const supermercadoNacional = PARQUEOS[16];
+const domingo = (hora: number, minuto = 0) => new Date(2026, 11, 13, hora, minuto);
 
 const a = (hora: number, minuto = 0) => new Date(2026, 11, 8, hora, minuto);
 
@@ -35,7 +37,22 @@ describe('estadoHorario', () => {
   it('un parqueo de 24 horas siempre está abierto', () => {
     expect(estadoHorario(centro, a(3))).toEqual({ abierto: true, detalle: 'las 24 horas' });
   });
+  it('respeta el horario especial del domingo', () => {
+    expect(estadoHorario(supermercadoNacional, domingo(7))).toEqual({
+      abierto: false,
+      detalle: 'hasta las 8:00 a. m.',
+    });
 
+    expect(estadoHorario(supermercadoNacional, domingo(8))).toEqual({
+      abierto: true,
+      detalle: 'hasta las 9:00 p. m.',
+    });
+
+    expect(estadoHorario(supermercadoNacional, domingo(21))).toEqual({
+      abierto: false,
+      detalle: 'hasta las 8:00 a. m.',
+    });
+  });
   it('abierto dice hasta qué hora', () => {
     expect(estadoHorario(calleDelSol, a(21, 59))).toEqual({
       abierto: true,
@@ -55,6 +72,11 @@ describe('textoHorarioSemana', () => {
     expect(textoHorarioSemana(centro)).toBe('Todos los días, 24 horas');
     expect(textoHorarioSemana(calleDelSol)).toBe('Todos los días, de 7:00 a. m. a 10:00 p. m.');
   });
+});
+it('muestra el horario especial del domingo', () => {
+  expect(textoHorarioSemana(supermercadoNacional)).toBe(
+    'Lunes a sábado, de 7:00 a. m. a 10:00 p. m.; domingo, de 8:00 a. m. a 9:00 p. m.',
+  );
 });
 
 describe('textoDistanciaMetros', () => {
