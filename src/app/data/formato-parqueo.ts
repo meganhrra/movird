@@ -14,19 +14,38 @@ export function textoHora(hora: number, minutos = 0): string {
 }
 
 export function estadoHorario(parqueo: Parqueo, fecha = new Date()): EstadoHorario {
-  if (abreTodoElDia(parqueo)) {
+  const esDomingo = fecha.getDay() === 0;
+
+  const abre = esDomingo && parqueo.abreDomingo !== undefined ? parqueo.abreDomingo : parqueo.abre;
+
+  const cierra =
+    esDomingo && parqueo.cierraDomingo !== undefined ? parqueo.cierraDomingo : parqueo.cierra;
+
+  if (abre === 0 && cierra === 24) {
     return { abierto: true, detalle: 'las 24 horas' };
   }
+
   if (estaAbierto(parqueo, fecha)) {
-    return { abierto: true, detalle: `hasta las ${textoHora(parqueo.cierra)}` };
+    return { abierto: true, detalle: `hasta las ${textoHora(cierra)}` };
   }
-  return { abierto: false, detalle: `hasta las ${textoHora(parqueo.abre)}` };
+
+  return { abierto: false, detalle: `hasta las ${textoHora(abre)}` };
 }
 
 export function textoHorarioSemana(parqueo: Parqueo): string {
-  return abreTodoElDia(parqueo)
-    ? 'Todos los días, 24 horas'
-    : `Todos los días, de ${textoHora(parqueo.abre)} a ${textoHora(parqueo.cierra)}`;
+  if (abreTodoElDia(parqueo) && parqueo.abreDomingo === undefined) {
+    return 'Todos los días, 24 horas';
+  }
+
+  const horarioNormal = abreTodoElDia(parqueo)
+    ? '24 horas'
+    : `de ${textoHora(parqueo.abre)} a ${textoHora(parqueo.cierra)}`;
+
+  if (parqueo.abreDomingo !== undefined && parqueo.cierraDomingo !== undefined) {
+    return `Lunes a sábado, ${horarioNormal}; domingo, de ${textoHora(parqueo.abreDomingo)} a ${textoHora(parqueo.cierraDomingo)}`;
+  }
+
+  return `Todos los días, ${horarioNormal}`;
 }
 
 export function textoPrecio(parqueo: Parqueo): string {

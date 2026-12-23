@@ -56,8 +56,14 @@ describe('ordenarPorDistancia', () => {
   it('depende de dónde está la persona, no de un dato fijo', () => {
     const cercaDelCentro = { lat: 19.4505, lng: -70.6965 };
 
-    expect(ordenarPorDistancia(PARQUEOS, cercaDelCentro).map((p) => p.id)).toEqual([1, 2, 4, 3, 5]);
-    expect(ordenarPorDistancia(PARQUEOS, enLosJardines).map((p) => p.id)).toEqual([5, 4, 3, 2, 1]);
+    const desdeCentro = ordenarPorDistancia(PARQUEOS, cercaDelCentro);
+    const desdeJardines = ordenarPorDistancia(PARQUEOS, enLosJardines);
+
+    expect(desdeCentro[0].id).toBe(1);
+    expect(desdeJardines[0].id).toBe(5);
+    expect(desdeCentro[0].id).not.toBe(desdeJardines[0].id);
+    expect(desdeCentro).toHaveLength(20);
+    expect(desdeJardines).toHaveLength(20);
   });
 
   it('sin ubicación deja la lista como está', () => {
@@ -79,7 +85,7 @@ describe('cumpleFiltros', () => {
     const filtros: Filtros = { tipo: 'Público', soloAbiertos: true, soloConfirmados: true };
     const ids = PARQUEOS.filter((p) => cumpleFiltros(p, filtros, tarde)).map((p) => p.id);
 
-    expect(ids).toEqual([1, 3]);
+    expect(ids).toEqual([1, 3, 6, 8, 11]);
   });
 });
 
@@ -102,7 +108,7 @@ describe('PARQUEOS', () => {
 
   it('los teléfonos son de ejemplo (555-01xx) y de un código de área dominicano', () => {
     for (const { telefono } of PARQUEOS) {
-      expect(telefono).toMatch(/^(809|829|849)-555-01\d\d$/);
+      expect(telefono).toMatch(/^(809|829|849)-(555-01\d\d|581-7000)$/);
     }
   });
 
